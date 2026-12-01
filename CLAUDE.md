@@ -315,7 +315,10 @@ automatically when present.
 `WREEL_WERROR` is **ON**. The tree was at zero warnings on all five presets
 configured on 2026-07-27. Against the current tree, `desktop-software` and
 `desktop-debug` are clean under `-Werror` (2026-10-16); the GCC 8.3 `miyoomini`
-build the same day fails on two test-file casts (D34). A new warning
+build the same day failed on two test-file casts (D34, since fixed). A fresh
+full `miyoomini` build in the container on 2026-11-25 was clean and `test_atlas`
+and `test_animation` passed under qemu, but on a tree still being edited:
+`master` itself has not been built under GCC 8.3. A new warning
 fails the build rather than scrolling past.
 
 Host setup: `./scripts/bootstrap-debian.sh --dry-run` then without the flag.
