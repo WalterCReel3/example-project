@@ -4,7 +4,7 @@ Eight balls drifting on Lissajous paths, drawn by one full-screen fragment
 shader on `gfx::gles2`, with `data/emerald-droplets.xm` playing. Desktop only:
 it needs GLES 2, which the Miyoo Mini does not have, so
 `WREEL_BUILD_METABALLS` follows `WREEL_BUILD_SKRATCH` and is off wherever
-`WREEL_ENABLE_GLES2` is.
+`WREEL_ENABLE_GLES2` is off.
 
 ```sh
 cmake --preset desktop-debug

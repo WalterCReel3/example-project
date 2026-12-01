@@ -235,6 +235,17 @@ device (sound effects and module playback in orchard and coppers); not logged.
 The mixer's own cost is still not isolated: no `--mute` run has been made to
 compare against.
 
+**Where it is used.** `orchard` (music, and it is in that demo's
+`WREEL_BUNDLE_ASSETS`, so any Onion package carries it) and `metaballs`
+(2026-11-30; a desktop demo, not bundled, so only the desktop install carries it,
+which installs all of `data/`). Not `coppers`, which plays the `.mod` files below.
+Only `metaballs` credits malmen at runtime: a line drawn on screen, in the window
+title and in the log, for as long as the module plays (`--mute` plays nothing and
+shows none). `orchard` shows no credit on screen and does not log one; what
+carries it there is the module's own instrument names and this file. Whether that
+meets the licence's attribution requirement for a shipped `orchard` bundle has not
+been decided, and nothing here decides it.
+
 ### `glyphs-16x16.png`
 
 A 320×48 sheet: 60 cells of 16×16, twenty columns, three rows, ASCII 32–91
@@ -273,7 +284,7 @@ assumed, and so the shipping question is asked once per file rather than never.
 
 | File | Notes |
 |---|---|
-| `Speedy.fon` | Windows 3.x NE font DLL. Loads via SDL_ttf's FreeType `winfnt` driver; used for the HUD. **Ships**: it is in the `coppers` and `orchard` bundles (`WREEL_BUNDLE_ASSETS` in each `CMakeLists.txt`) |
+| `Speedy.fon` | Windows 3.x NE font DLL. Loads via SDL_ttf's FreeType `winfnt` driver; used for the HUD. **Ships**: it is in the `coppers` and `orchard` bundles (`WREEL_BUNDLE_ASSETS` in each `CMakeLists.txt`). Also loaded by the desktop-only `skratch` and `metaballs`, which are not bundled |
 | `FreebooterUpdated.ttf` | TrueType. Unused so far |
 | `complications.mod`, `complications ii.mod`, `her bloody weekend.mod` | Tracker modules. **Tracker authors are normally named and retain rights**, so these are a clearer attribution question than the anonymous glyph sheet, not a vaguer one. Two of the three were untracked until 2026-07-27. All three ship in the `coppers` bundle |
 | `cavernes.png`, `darknes.png`, `test-pattern.jpg` | Images |

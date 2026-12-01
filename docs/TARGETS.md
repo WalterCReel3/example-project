@@ -263,7 +263,7 @@ Consequences:
   runs, so it has to be good enough to be the baseline
   everywhere. `WREEL_ENABLE_GLES2` is rejected outright on this target.
 - `WREEL_ENABLE_GLES2` is **rejected** here rather than silently downgraded, and
-  `WREEL_BUILD_DEMOS` turns itself off because `skratch` needs that renderer. The
+  `WREEL_BUILD_DEMOS` turns itself off because `skratch` and `metaballs` need that renderer. The
   2016 fixed-function code that could never compile for this target is gone
   entirely.
 - RAM is **128 MB total**, shared with the OS. Asset budgets are tight and
@@ -305,7 +305,7 @@ a build compiles both and each executable chooses. Full reasoning in
 | Renderer | Built | API | Draws | Status |
 |---|---|---|---|---|
 | `gfx::renderer` | **always** | `SDL_Renderer` | textures, atlases, tilemaps, text — the game | **implemented** — the baseline |
-| `gfx::gles2` | `WREEL_ENABLE_GLES2` | GLES 2.0 context we own | anything a shader can express; 3D | **implemented**, and `skratch` renders through it. Never run on a device |
+| `gfx::gles2` | `WREEL_ENABLE_GLES2` | GLES 2.0 context we own | anything a shader can express; 3D | **implemented**, and `skratch` and `metaballs` render through it. Never run on a device |
 | `gl33` | — | GL 3.3 core | — | only if Steam needs something `gles2` cannot give |
 
 A window is driven by one renderer or the other. `SDL_Renderer` owns its window's
@@ -357,23 +357,25 @@ further than `gfx` itself:
 | `gfx` | `animation.cc`, `atlas.cc`, `tilemap.cc`, `system.cc`, `renderer/` | plus `gles2/` |
 | `loaders` | `animations.cc`, `image.cc`, `obj.cc`, `sparrow.cc`, `tmx.cc` | — |
 | `rig` | `assets.cc`, `input.cc`, `timing.cc` | — |
-| `skratch` demo | **not built** | built |
+| `skratch` and `metaballs` demos | **not built** | built |
 | `wreel-probe` | built | built |
 | tests | built | built |
 
-`skratch` is the only thing here that needs `gles2`, and until 2026-07-27 its
-requirement was expressed as `WREEL_BUILD_DEMOS=OFF` — which switched off *all*
+`skratch` and `metaballs` are the only things here that need `gles2`. Until
+2026-07-27 `skratch`'s requirement was expressed as `WREEL_BUILD_DEMOS=OFF` — which switched off *all*
 demos on exactly the targets where a `gfx::renderer` demo is most wanted. The
 requirement now sits on `WREEL_BUILD_SKRATCH`, and `WREEL_BUILD_DEMOS` is the
-umbrella.
+umbrella. `metaballs` has its own `WREEL_BUILD_METABALLS` with the same condition,
+a separate variable so that either can be given a stricter one later (a minimum
+GLES version, say) without the other following it.
 
 Nothing in `loaders` is gated any more. `obj.cc` used to be, because it filled a
 `gfx::ObjModel` holding `GLuint` buffer handles — a text parser that transitively
 included `SDL_opengl.h`. It produces `gfx::Mesh` now, so it builds and is tested on
 every target including the GPU-less one.
 
-`skratch` needs `gfx::gles2`, so the configure step disables the demo on a target
-without a GPU rather than failing.
+`skratch` and `metaballs` need `gfx::gles2`, so the configure step disables them on a
+target without a GPU rather than failing.
 
 ## Audio
 

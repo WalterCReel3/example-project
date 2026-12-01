@@ -188,6 +188,7 @@ coppers/            demo: copper bars and a fill-rate measurement
 sprites/            demo: atlas, animation and tilemap
 orchard/            the game: game:: put together, plus player, rules, cues
 skratch/            demo: gfx::gles2
+metaballs/          demo: gfx::gles2 fragment shaders, with a tracker module
 probe/              wreel-probe — device capability diagnostic
 diag/               wreel-diag  — device BEHAVIOUR diagnostic (draws, reads back)
 tests/              doctest suite, run from the repo root against data/
@@ -222,7 +223,7 @@ cmake --preset desktop-software
 cmake --build --preset desktop-software
 ctest --preset desktop-software
 
-# Native build with both renderers, so the skratch demo builds
+# Native build with both renderers, so the skratch and metaballs demos build
 cmake --preset desktop-debug
 cmake --build --preset desktop-debug
 
@@ -253,7 +254,7 @@ building the same dependencies for several targets.
 | `WREEL_TARGET_FIRMWARE` | empty | handheld bundle layout: `onion`, or empty/`none` for a plain install tree. `onion` adds the `bundle-onion` target |
 | `WREEL_ONION_DROP_GLES` | `ON` | strip the bundled SDL2's unused `libGLESv2.so` `DT_NEEDED` entry |
 | `WREEL_BUILD_TESTS` | `ON` | build the doctest suite |
-| `WREEL_BUILD_DEMOS` | `ON` | build the demo applications. Gated per demo: `skratch` is skipped where `gfx::gles2` is unavailable, but a `gfx::renderer` demo builds on every target |
+| `WREEL_BUILD_DEMOS` | `ON` | build the demo applications. Gated per demo: `skratch` and `metaballs` are skipped where `gfx::gles2` is unavailable (each has its own computed `WREEL_BUILD_SKRATCH` / `WREEL_BUILD_METABALLS`, the same condition today, not cache options), but a `gfx::renderer` demo builds on every target |
 | `WREEL_BUILD_PROBE` | `ON` | build `wreel-probe` and `wreel-diag` |
 | `WREEL_WERROR` | `ON` | treat warnings as errors. The tree is at zero warnings on all five configured presets, verified 2026-07-27. **Changing this default does not change an existing build directory** — `option()` will not overwrite a cache entry, so a directory configured before 2026-07-26 kept `OFF` and reported it in the configure summary. Pass `-DWREEL_WERROR=ON` once, or check the summary. Recorded as D19 |
 | `WREEL_STATIC_CXX` | `OFF` | static-link libstdc++/libgcc. Forced `ON` by every device toolchain |
@@ -628,7 +629,7 @@ Two inherited quirks these files intentionally settle:
 | `game::Level` | **verified on the dev box** — what is solid and what to place, built from a loaded TMX: the collision layer and the spawn objects. `test_level`, 19 cases, headless. Ran on the device inside `orchard` |
 | `orchard` | **ran on the Miyoo Mini** (OnionOS, from the bundle's `App/Orchard`, `--software --verbose`): GCC 8.3.0, SDL 2.32.10, **4383 frames at 59.7 fps**, played to the goal and ended by the rules. Per frame: step 0.045 ms, clear 1.378, tilemap 2.274, entities 0.119, HUD 0.299, present 12.582; longest frame 37.9 ms, none clamped. The run was capped at 60, so present is not a cost. The binary is the 2026-10-06 build; the device clock is unset, so the run date is not recorded. Root `stdout.log`, written up in [results.md](../planning/2026-07-25-target-validation/results.md) § 2026-10-06. On the dev box, `test_orchard` has 30 cases and crosses the real `data/orchard.tmx` headless, compiling `player`, `actors` and `rules` into the test. `player` has no `gfx` or `rig` in it; `actors` and `rules` reach `gfx` through `game/entities.hpp`, and the test links `gfx` and `rig`. **On `master` since #19 (`0d760e5`, 2026-11-25)**: `orchard/` was committed 2026-10-16 on `feature/orchard-demo` from `3af0cb9` (feat(orchard): add the orchard platformer demo) and landed as one squash, so the branch's own SHAs are not ancestors of `master`. `git diff 37bd1bb HEAD` over the source and test directories shows only #20's changes, so `master` carries the branch tip's code. The log shows the cues and `emerald-droplets.xm` executing (`voices 8 configured, peak 2 concurrent, 0 dropped`); 2026-10-16: confirmed audible by the user on the device (sound effects and module playback in orchard and coppers); not logged, firmware not stated. Not run: the `Miyoo Mini` render driver, mute versus unmuted cost (the mixer's cost is still unisolated), and the 2026-10-09 mirroring changes on a device. Under qemu on the GCC 8.3 build, 2026-10-16, `test_orchard` passed with its facing cases. The tree as a whole did not build there then (D34, since fixed, see the `miyoomini` **device** toolchain row); `test_orchard` has not been re-run under qemu since |
 | Onion bundle | **built under GCC 8.3 on 2026-10-06; `Orchard` has run from this build on the device** (`Coppers` and `WreelDiag` ran from the earlier bundles; `Sprites` has never run there) — four entries (`Coppers`, `Orchard`, `Sprites`, `WreelDiag`) in `pkg/wreel-0.2.0-onion.tar.gz`, since it stopped being one demo's bundle. Staged binaries are **stripped**: a Release build here still carries debug info from the toolchain's static libstdc++, which took `sprites` to 8.79 MB for 1.67 MB of code. Stripped, `orchard` is 2.29 MB, `sprites` 1.71, `coppers` 1.63 and `wreel-diag` 0.16, and the tarball is **5.59 MB with four apps**; the three-app one was 3.72 and the two-app one 3.17 |
-| doctest suite | **26 executables. 26/26 on `desktop-software` and on `desktop-debug`, 2026-10-16**, both with `WREEL_WERROR` on and zero warnings, against the working tree including the unstaged layer, committed the same day through `9921511`. `desktop-software` was a full compile with ccache disabled. `desktop-debug` recompiled 35 TUs (ccache misses). Under qemu, on the GCC 8.3 `miyoomini` build, 2026-10-16: **20 of 24 runnable suites pass**. `test_atlas` and `test_animation` didn't build there (D34, since fixed; both passed under qemu on 2026-11-25, and the other 24 were not re-run). The failing four are the same as September's 22 of 26 (that figure is relayed from the orchard handoff; no log of it is in the tree). `test_audio` and `test_playlist` fail because that SDL2 has no dummy audio driver, `test_renderer` fails 3 of 8 cases (`:78`/`:79` and `:117` assert `software`, `:102` expects `Accelerated` to throw) because the grafted `Miyoo Mini` driver is picked and reports itself accelerated, and `test_entities` is D33. Run detail in [results.md](../planning/2026-07-25-target-validation/results.md) § 2026-10-16. What the three premise failures should assert on that target is open. `rk3326` and `h700` have not run the suites added since the 15-suite pass |
+| doctest suite | **26 executables. 26/26 on `desktop-software` and on `desktop-debug`, 2026-10-16**, both with `WREEL_WERROR` on and zero warnings, against the working tree including the unstaged layer, committed the same day through `9921511`. `desktop-software` was a full compile with ccache disabled. `desktop-debug` recompiled 35 TUs (ccache misses). Under qemu, on the GCC 8.3 `miyoomini` build, 2026-10-16: **20 of 24 runnable suites pass**. `test_atlas` and `test_animation` didn't build there (D34, since fixed; both passed under qemu on 2026-11-25, and the other 24 were not re-run). The failing four are the same as September's 22 of 26 (that figure is relayed from the orchard handoff; no log of it is in the tree). `test_audio` and `test_playlist` fail because that SDL2 has no dummy audio driver, `test_renderer` fails 3 of 8 cases (`:78`/`:79` and `:117` assert `software`, `:102` expects `Accelerated` to throw) because the grafted `Miyoo Mini` driver is picked and reports itself accelerated, and `test_entities` is D33. Run detail in [results.md](../planning/2026-07-25-target-validation/results.md) § 2026-10-16. What the three premise failures should assert on that target is open. `rk3326` and `h700` have not run the suites added since the 15-suite pass. **Since then** `test_rig_input` (`962f53a`, on `feat/metaballs-and-cleanup`), `test_gles2` and `test_metaballs` have been added, making 27 suites on every target and 29 where `gfx::gles2` is built; see the 2026-11-30 row of *Later runs* for the 29/29 and 27/27 results |
 | `util::ascii` predicates | **verified** — `test_ascii`, 12 cases / 1017 assertions; replaces the `<ctype.h>` predicates in `string.hpp` |
 | `util::logging` | **verified** — `test_logging`, 11 cases / 38 assertions. printf-style, no iostreams; armv7 `wreel-probe` dropped 865 KB (28%) |
 | `util::xml` | **verified** — `test_xml`, 19 cases / 116 assertions against the real Sparrow atlas in `data/`. pugixml `v1.16`, XPath compiled out, and confirmed private to `util/xml.cc`: no consumer of `wreel::util` gets pugixml's include path |
@@ -637,7 +638,9 @@ Two inherited quirks these files intentionally settle:
 | `rig::asset_path` | **verified for the shipped layout** — `test_assets` covers the `WREEL_DATA_DIR` override, caching and separator handling; the "beside the executable" rule was confirmed against a real `cmake --install` tree run from `/tmp`, which resolved `bin/data/` and rendered. That invocation failed before |
 | `rk3326` / `h700` toolchains | **verified** — cross-build plus `ctest` under qemu |
 | `miyoomini` toolchain, compile-check mode | **verified** — Debian's armv7 cross-GCC, build + `ctest` under qemu-arm. The device toolchain (GCC 8.3) is the separate row above |
-| `gfx::gles2` | **verified on the dev box** — `skratch` renders a 20×20 grid through it, confirmed with `--screenshot`. ES 2.0 profile from Mesa. No GL library linked; entry points come from `SDL_GL_GetProcAddress`. Never run on a device |
+| `gfx::gles2` | **verified on the dev box** — `skratch` renders a 20×20 grid through it, confirmed with `--screenshot`, and `metaballs` renders through it (rows below). ES 2.0 profile from Mesa. No GL library linked; entry points come from `SDL_GL_GetProcAddress`. Never run on a device |
+| `gfx::gles2::Program` vec4 uniforms | **verified on the dev box, offscreen** — `set_uniform(name, glm::vec4)` and `(name, const glm::vec4*, count)`, added for `metaballs`; `GetUniformfv` joined `WREEL_GLES2_FUNCTIONS` so a test can read an upload back. **That is a new required entry point on every driver**: `gfx/gles2/api.cc` resolves the whole list through `SDL_GL_GetProcAddress` and a missing one makes the load throw. It is core ES 2.0, so none is expected to lack it, but no driver other than Mesa llvmpipe's has been asked. `test_gles2`, 3 cases / 10 assertions (round trip, every array element read back, absent uniform a no-op); the array case was mutation-checked by forcing the `Uniform4fv` count to 1. **Both this test and `test_metaballs` return without asserting when no GLES2 context can be made**, printing `SKIPPED` on stderr, so a machine without EGL reports them green having tested nothing; they ran for real in the 2026-11-30 run below |
+| `metaballs` demo | **verified offscreen on the dev box; never seen on a real display or heard on a real audio device** — eight balls on Lissajous paths in one full-screen fragment shader, three GLSL ES 1.00 variants (lava, chrome, neon) with analytic gradient normals and field-distance anti-aliasing, so no `GL_OES_standard_derivatives`. `emerald-droplets.xm` plays through `audio::Music`, looped, with the malmen credit on screen, in the window title and in the log; the radius pulse is phased from `Music::position()`. Desktop only: `WREEL_BUILD_METABALLS` has `skratch`'s condition. Branch `feat/metaballs-and-cleanup`, `220678f`, 2026-11-30. **Ran:** `desktop-debug` full build, zero warnings under `-Werror` (GCC 12.2), 29/29 including `test_metaballs` (2 cases / 6 assertions: all three programs compile and link, and each draws a ball at the centre and not in the corner; mutation-checked with the iso threshold set to 40, which failed all three variants); `--variant 1\|2\|3 --seconds N --screenshot`, with and without `--mute`, 1280×720 BMPs converted to PNG and looked at, exit 0; `desktop-software` configured with the demo off (skip line printed), built and passed 27/27. **Only under SDL's `offscreen` driver on Mesa 22.3.6 llvmpipe (OpenGL ES 3.2), and with `SDL_AUDIODRIVER=dummy`**: the fullscreen takeover, the real audio path, whether the eight-row pulse lines up with what is audible (the period is a choice by eye; 62.1 ms per row comes from the XM header's speed 4 / 161 BPM and a throwaway read of the pattern data that found no tempo changes), and frame rate on a GPU are all unobserved. **Not run:** `miyoomini`, whose configure stops at `Dependencies.cmake:199` in the builder's setup because the shared `sdl2-src` it was pointed at lacks the Miyoo patch, so the gating was seen only as the `needs gfx::gles2 ... skipping` status line printed before that stop; GCC 8.3, so the demo is unchecked against the toolchain that sets the language ceiling; `desktop-release`; anything under qemu. `FrameClock` clamps its delta to 0.1 s, so below about 10 fps the animation runs slow |
 | 2016 fixed-function backend | **deleted** 2026-07-26 with GLEW and GLU, once `skratch` was ported |
 | `steam` preset | not run — needs the sniper container |
 | `docker/miyoomini.Dockerfile` | **built** — it is the `wreel-miyoomini` image behind every GCC 8.3 result above, from 2026-07-27 to the 2026-10-06 bundle |
@@ -675,6 +678,7 @@ Later runs, each recorded in its Status row above:
 | `desktop-software` full compile → `ctest` | 2026-10-16: `CCACHE_DISABLE=1`, `--clean-first`, 658/658 steps, zero warnings, **26/26** |
 | Offline worktree, `desktop-software` configure → build → `ctest` | 2026-11-25, in a sandboxed session, with `WREEL_DEP_CACHE` pointing at a cache populated from local clones (not from github.com). Configure cloned from the cache; 658/658 steps, no compiler warnings under `WREEL_WERROR`; **23/26** tests. `test_renderer`, `test_atlas` and `test_animation` fail only because they write a hardcoded `/tmp/wreel-test-*.bmp` and the sandbox's `/tmp` is read-only. Not run as `new-worktree.sh`'s own verify step: the worktree was made with `--no-verify` from `37bd1bb` and the uncommitted files copied in, so the script's configure/build/ctest path itself is unrun |
 | `desktop-debug` build → `ctest` | 2026-10-16: 35 TUs recompiled (ccache misses), zero warnings, **26/26** |
+| `metaballs` tree, `desktop-debug` and `desktop-software` | 2026-11-30, out-of-tree builds under `$TMPDIR` with ccache redirected (the sandbox's `~/.cache/ccache` is read-only) and dependencies from the main checkout's pristine `_deps` sources, via `FETCHCONTENT_SOURCE_DIR_*`; branch `feat/metaballs-and-cleanup` at `220678f`, GCC 12.2. `desktop-debug`: zero warnings under `WREEL_WERROR`, **29/29**, `test_gles2` and `test_metaballs` asserting rather than skipping (10 and 6 assertions). `desktop-software`: configures with `skratch` and `metaballs` off, zero warnings, **27/27**, neither binary built. Relayed from the builder's task result; the suite counts agree with `tests/CMakeLists.txt`, but nothing was rebuilt when this row was written. Not run: `miyoomini`, GCC 8.3, real display, real audio device |
 
 Two things this pass found and fixed, both of which had been asserted as working
 without being tested:
@@ -732,11 +736,12 @@ which is the intended presentation, not an accident.
 ./build/desktop-debug/bin/skratch --screenshot /tmp/frame.bmp
 ```
 
-That renders two frames, writes the second to a BMP and exits 0. It is the only
-automated evidence that this renderer draws anything — there is no headless GL, so
-`gfx::gles2` has no unit tests, and "the process did not crash" is not the same as
-"geometry appeared". It is also how a handheld gets checked over SSH, where nobody
-can see the panel.
+That renders two frames, writes the second to a BMP and exits 0. It is the
+automated evidence that `skratch` draws anything — "the process did not crash"
+is not the same as "geometry appeared". It is also how a handheld gets checked
+over SSH, where nobody can see the panel. (`gfx::gles2` has since gained two
+context-owning tests, `test_gles2` and `test_metaballs`, which run under SDL's
+`offscreen` video driver; see the `gfx::gles2` row in Status.)
 
 **Three things that will bite otherwise:**
 
@@ -786,6 +791,26 @@ started at the origin, which is exactly where its first instance sits, so it ope
 from *inside* an icosahedron with one model's gradient filling the screen. The port
 reproduced that faithfully before the starting position was changed.
 
+### Running the `metaballs` demo
+
+Desktop only, like `skratch`, and built by the same preset. Like it, it takes the
+display over by default; `--windowed` does not.
+
+```sh
+cmake --preset desktop-debug && cmake --build --preset desktop-debug
+./build/desktop-debug/bin/metaballs --windowed
+./build/desktop-debug/bin/metaballs --variant 1 --seconds 3 \
+    --screenshot /tmp/mb.bmp --mute          # no display or audio device needed
+```
+
+`1` `2` `3` pick a shader, Space cycles, Esc quits; flags and the shaders are in
+[metaballs/README.md](../metaballs/README.md). `--screenshot` needs a GL context
+but not a display, because SDL falls back to its `offscreen` driver. The music is
+`data/emerald-droplets.xm`, whose licence requires crediting malmen: the credit
+is drawn on screen, set in the window title and logged for as long as it plays,
+and `--mute` plays nothing and so shows none. The log goes to
+`rig::pref_path("metaballs")`.
+
 ### Still not run
 
 - **`steam`** — needs the sniper container.
@@ -795,6 +820,9 @@ reproduced that faithfully before the starting position was changed.
   accelerated `opengles2` render driver and `gfx::gles2` have never run on a
   device.
 - **The Miyoo Mini Flip** (752×560).
+- **`metaballs` anywhere but SDL's `offscreen` driver and the `dummy` audio
+  driver**: not on a real display, not through a real audio device, not under
+  GCC 8.3, and its `miyoomini` skip seen only as a status line.
 - **On the Miyoo Mini:** `sprites`, `wreel-probe`, the `sprites --tilemap` sweep,
   `orchard` on the `Miyoo Mini` render driver, and five of the seven added pad
   bindings.
