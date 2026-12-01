@@ -58,9 +58,12 @@ matches the field.
 ### Cost
 
 At 32^3, about 3 900 triangles a frame (up to about 4 800 over a long run),
-extraction takes **about 1.5 ms** a frame and the upload 0.04 ms, measured on a
-`desktop-release` (`-O2`) build on a busy 16-core x86-64 host, so a quiet machine
-should do a little better. The other grid sizes, same build and conditions:
+extraction takes **about 1.5 ms** a frame and the upload 0.04 ms. That is a
+**relayed** figure, from the demo's builder, on a `desktop-release` (`-O2`) build
+on a busy 16-core x86-64 host; it has not been reproduced. The only independent
+measurement is at `-O0` (`desktop-debug`), where extraction took a mean of
+15.98 ms (worst 28.59 ms) and the upload 0.05 ms at 32^3. The other grid sizes
+are the builder's too, same build and conditions:
 
 | `--cells` | triangles | extraction, mean |
 |---|---|---|
