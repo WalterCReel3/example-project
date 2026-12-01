@@ -22,6 +22,8 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
+#include "temp_path.hpp"
+
 #include <gfx/renderer/context.hpp>
 #include <gfx/renderer/layer.hpp>
 #include <gfx/system.hpp>
@@ -140,7 +142,8 @@ TEST_CASE("a layer without read-back refuses to save rather than writing "
     gfx::renderer::Layer layer(context, 32, 16);
 
     CHECK_FALSE(layer.readback());
-    CHECK_FALSE(layer.save_bmp("/tmp/wreel-test-should-not-exist.bmp"));
+    CHECK_FALSE(
+        layer.save_bmp(test::temp_path("wreel-test-should-not-exist.bmp")));
 }
 
 TEST_CASE("a layer with read-back saves what was plotted")
@@ -169,7 +172,7 @@ TEST_CASE("a layer with read-back saves what was plotted")
         }
     }
 
-    const std::string path = "/tmp/wreel-test-layer.bmp";
+    const std::string path = test::temp_path("wreel-test-layer.bmp");
     REQUIRE(layer.save_bmp(path));
 
     SDL_Surface* loaded = SDL_LoadBMP(path.c_str());
@@ -204,5 +207,6 @@ TEST_CASE("turning read-back off releases the buffer and disables saving")
     layer.set_readback(false);
 
     CHECK_FALSE(layer.readback());
-    CHECK_FALSE(layer.save_bmp("/tmp/wreel-test-should-not-exist.bmp"));
+    CHECK_FALSE(
+        layer.save_bmp(test::temp_path("wreel-test-should-not-exist.bmp")));
 }
