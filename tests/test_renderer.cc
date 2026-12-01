@@ -14,6 +14,13 @@
 // the code. A test whose result depends on how it was invoked is worse than no
 // test.
 //
+// SDL_RENDER_DRIVER is cleared for the same reason. SDL honours that hint by
+// name and never checks the requested flags against the driver it names, so
+// with it set `Driver::Accelerated` would not throw whatever the driver list
+// says. cmake/Testing.cmake sets it under an emulator (to keep the other suites
+// off the Miyoo Mini render driver), and this is the one suite that is about
+// the selection and so has to see SDL's own choice.
+//
 // What this cannot test is the accelerated path itself. Nothing headless can:
 // there is no GL under the dummy driver. Whether rk3326 actually gets opengles2
 // is answered by wreel-probe on hardware — see
@@ -22,17 +29,46 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
+#include "temp_path.hpp"
+
 #include <gfx/renderer/context.hpp>
 #include <gfx/renderer/layer.hpp>
 #include <gfx/system.hpp>
 
 #include <SDL.h>
 
+#include <cstdlib>
+#include <cstring>
 #include <memory>
 #include <string>
 
 namespace
 {
+
+// The miyoomini SDL2 registers a render driver, "Miyoo Mini", ahead of
+// software. It claims SDL_RENDERER_ACCELERATED and, unlike opengl/opengles2,
+// creates under the dummy video driver, so there "accelerated if you can" has
+// an answer and the software fallback is never reached. The cases that assert
+// the fallback assert the selection on that target instead. The list needs no
+// initialised subsystem.
+bool mini_render_driver_listed()
+{
+    const int count = SDL_GetNumRenderDrivers();
+    for (int i = 0; i < count; ++i) {
+        SDL_RendererInfo info;
+        if (SDL_GetRenderDriverInfo(i, &info) == 0 &&
+            std::strcmp(info.name, "Miyoo Mini") == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// What an unconstrained request resolves to under the dummy video driver.
+std::string default_driver_name()
+{
+    return mini_render_driver_listed() ? "Miyoo Mini" : "software";
+}
 
 // Pins the video driver, then brings the subsystems up. SDL reads
 // SDL_VIDEODRIVER during SDL_Init, so the order matters and gfx::System cannot
@@ -41,6 +77,7 @@ struct VideoFixture {
     VideoFixture()
     {
         SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);
+        unsetenv("SDL_RENDER_DRIVER");
         system.reset(new gfx::System());
     }
 
@@ -67,7 +104,8 @@ TEST_CASE("a context reports the driver it actually got")
 
 // Under the dummy video driver there is no GL, so the default must resolve to
 // software rather than failing. This is the property that keeps a handheld with
-// broken vendor blobs bootable.
+// broken vendor blobs bootable. Where the Miyoo Mini driver is listed there is
+// nothing to fall back from: the request takes it, and says so.
 TEST_CASE("PreferAccelerated falls back to software rather than throwing")
 {
     VideoFixture video;
@@ -75,8 +113,8 @@ TEST_CASE("PreferAccelerated falls back to software rather than throwing")
     gfx::renderer::Context context("test", 320, 240, false,
                                    gfx::renderer::Driver::PreferAccelerated);
 
-    CHECK(context.driver_name() == "software");
-    CHECK_FALSE(context.accelerated());
+    CHECK(context.driver_name() == default_driver_name());
+    CHECK(context.accelerated() == mini_render_driver_listed());
 }
 
 TEST_CASE("Software forces the software driver")
@@ -97,6 +135,17 @@ TEST_CASE("Accelerated refuses to downgrade when no GPU driver exists")
 {
     VideoFixture video;
 
+    if (mini_render_driver_listed()) {
+        // The Miyoo Mini driver satisfies the request, so there is no
+        // downgrade to refuse; what is left to pin is that it is the one
+        // taken.
+        const gfx::renderer::Context context(
+            "test", 320, 240, false, gfx::renderer::Driver::Accelerated);
+        CHECK(context.driver_name() == "Miyoo Mini");
+        CHECK(context.accelerated());
+        return;
+    }
+
     CHECK_THROWS_AS(gfx::renderer::Context("test", 320, 240, false,
                                            gfx::renderer::Driver::Accelerated),
                     std::runtime_error);
@@ -114,7 +163,7 @@ TEST_CASE("clear and present run against the software driver")
     // Nothing to assert about the pixels through this interface; the point is
     // that the calls are wired to a live renderer and do not crash. A real
     // pixel assertion needs the Texture work in software-2d-sprites-tiling.
-    CHECK(context.driver_name() == "software");
+    CHECK(context.driver_name() == default_driver_name());
 }
 
 // ---------------------------------------------------------------------------
@@ -140,7 +189,8 @@ TEST_CASE("a layer without read-back refuses to save rather than writing "
     gfx::renderer::Layer layer(context, 32, 16);
 
     CHECK_FALSE(layer.readback());
-    CHECK_FALSE(layer.save_bmp("/tmp/wreel-test-should-not-exist.bmp"));
+    CHECK_FALSE(
+        layer.save_bmp(test::temp_path("wreel-test-should-not-exist.bmp")));
 }
 
 TEST_CASE("a layer with read-back saves what was plotted")
@@ -169,7 +219,7 @@ TEST_CASE("a layer with read-back saves what was plotted")
         }
     }
 
-    const std::string path = "/tmp/wreel-test-layer.bmp";
+    const std::string path = test::temp_path("wreel-test-layer.bmp");
     REQUIRE(layer.save_bmp(path));
 
     SDL_Surface* loaded = SDL_LoadBMP(path.c_str());
@@ -204,5 +254,6 @@ TEST_CASE("turning read-back off releases the buffer and disables saving")
     layer.set_readback(false);
 
     CHECK_FALSE(layer.readback());
-    CHECK_FALSE(layer.save_bmp("/tmp/wreel-test-should-not-exist.bmp"));
+    CHECK_FALSE(
+        layer.save_bmp(test::temp_path("wreel-test-should-not-exist.bmp")));
 }

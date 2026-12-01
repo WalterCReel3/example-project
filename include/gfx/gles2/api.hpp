@@ -79,6 +79,7 @@
     X(UniformMatrix4fv)          \
     X(Uniform1i)                 \
     X(Uniform4fv)                \
+    X(GetUniformfv)              \
     /* buffers */                \
     X(GenBuffers)                \
     X(BindBuffer)                \

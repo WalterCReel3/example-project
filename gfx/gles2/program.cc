@@ -191,5 +191,22 @@ void Program::set_uniform(const char* name, int value) const
     gl::Uniform1i(location, value);
 }
 
+void Program::set_uniform(const char* name, const glm::vec4& value) const
+{
+    set_uniform(name, &value, 1);
+}
+
+void Program::set_uniform(const char* name, const glm::vec4* values,
+                          int count) const
+{
+    const int location = uniform_location(name);
+    if (location < 0) {
+        return;
+    }
+    // glm::vec4 is four contiguous floats with no padding, which is what
+    // Uniform4fv reads.
+    gl::Uniform4fv(location, count, glm::value_ptr(*values));
+}
+
 } // namespace gles2
 } // namespace gfx

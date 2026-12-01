@@ -23,6 +23,8 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
+#include "temp_path.hpp"
+
 #include <gfx/atlas.hpp>
 #include <gfx/system.hpp>
 #include <loaders/image.hpp>
@@ -106,7 +108,7 @@ class Screenshot
 {
 public:
     explicit Screenshot(const gfx::renderer::Context& context)
-        : path_("/tmp/wreel-test-atlas.bmp")
+        : path_(test::temp_path("wreel-test-atlas.bmp"))
         , surface_(nullptr)
     {
         // Before present(): the back buffer's contents are not guaranteed to

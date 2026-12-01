@@ -13,6 +13,8 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
+#include "audio_driver.hpp"
+
 #include <SDL.h>
 
 #include <string>
@@ -22,6 +24,13 @@
 
 namespace
 {
+
+// Read when the test cases register, before main(). Where SDL has no dummy
+// audio driver (the miyoomini build) no device opens, so the cases that need
+// playback are skipped and the silent-degradation case runs instead; see
+// audio_driver.hpp.
+const doctest::skip needs_dummy_audio(!test::dummy_audio_compiled());
+const doctest::skip lacks_dummy_audio(test::dummy_audio_compiled());
 
 // SDL_Init is needed for the audio subsystem; the dummy driver comes from the
 // test environment.
@@ -41,7 +50,8 @@ std::vector<std::string> real_tracks()
 
 } // namespace
 
-TEST_CASE("the three tracks load and step in order, wrapping at the end")
+TEST_CASE("the three tracks load and step in order, wrapping at the end" *
+          needs_dummy_audio)
 {
     const SdlAudio sdl;
     coppers::Playlist playlist(real_tracks());
@@ -72,7 +82,7 @@ TEST_CASE("the three tracks load and step in order, wrapping at the end")
     CHECK(playlist.playing());
 }
 
-TEST_CASE("previous steps backwards and wraps at the start")
+TEST_CASE("previous steps backwards and wraps at the start" * needs_dummy_audio)
 {
     const SdlAudio sdl;
     coppers::Playlist playlist(real_tracks());
@@ -88,7 +98,8 @@ TEST_CASE("previous steps backwards and wraps at the start")
     CHECK(playlist.playing());
 }
 
-TEST_CASE("a missing track is skipped rather than stopping the music")
+TEST_CASE("a missing track is skipped rather than stopping the music" *
+          needs_dummy_audio)
 {
     const SdlAudio sdl;
 
@@ -106,7 +117,7 @@ TEST_CASE("a missing track is skipped rather than stopping the music")
     CHECK(playlist.playing());
 }
 
-TEST_CASE("a track that is not a module is skipped too")
+TEST_CASE("a track that is not a module is skipped too" * needs_dummy_audio)
 {
     const SdlAudio sdl;
 
@@ -158,4 +169,24 @@ TEST_CASE("an empty playlist is not a special case for the caller")
     playlist.next();
     playlist.previous();
     CHECK(playlist.current().empty());
+}
+
+// With no audio driver there is no device, and the contract in the header of
+// this file is what is left: nothing throws, nothing plays, and stepping is
+// safe. These are real track names, so the silence is the device's and not the
+// files'.
+TEST_CASE("without a dummy audio driver the playlist stays silent, not broken" *
+          lacks_dummy_audio)
+{
+    const SdlAudio sdl;
+    coppers::Playlist playlist(real_tracks());
+
+    CHECK(playlist.size() == 3);
+    CHECK(playlist.current().empty());
+    CHECK_FALSE(playlist.playing());
+
+    CHECK_NOTHROW(playlist.next());
+    CHECK_NOTHROW(playlist.previous());
+    CHECK(playlist.current().empty());
+    CHECK_FALSE(playlist.playing());
 }

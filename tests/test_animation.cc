@@ -26,6 +26,8 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
+#include "temp_path.hpp"
+
 #include <gfx/animation.hpp>
 #include <gfx/system.hpp>
 #include <loaders/animations.hpp>
@@ -477,7 +479,7 @@ namespace
 // BMP does not carry alpha, which is the allowance tests/test_atlas.cc makes.
 std::vector<std::uint32_t> read_back(const gfx::renderer::Context& context)
 {
-    const std::string path = "/tmp/wreel-test-animation.bmp";
+    const std::string path = test::temp_path("wreel-test-animation.bmp");
     REQUIRE(context.save_screenshot(path));
 
     SDL_Surface* loaded = SDL_LoadBMP(path.c_str());

@@ -29,6 +29,17 @@
 //      button 3 is on an unrecognised device — so it is logged as one.
 //   3. The keyboard, always, in parallel with either.
 //
+// ANALOGUE AXES
+//
+// The left stick (SDL_CONTROLLERAXISMOTION on path 1; axes 0 and 1 of a raw
+// joystick on path 2 — as much a guess as the button order, and the place a pad
+// that reports its dpad as two axes lands) drives Left/Right/Up/Down, the same
+// buttons the dpad and the arrow keys reach. A direction counts as held while
+// the axis is beyond axis_dead_zone. The stick contributes edges only when it
+// crosses that line, so jitter inside the dead zone never disturbs a dpad
+// direction that is held at the same time. There is no hysteresis: a stick
+// resting on the threshold can chatter.
+//
 // Path 2 is the one that matters here. planning/2026-07-25-target-validation/
 // predicts that a Miyoo Mini will not have an SDL mapping, and skratch's
 // hard-coded Xbox 360 axis indices are what that document says "certainly gets
@@ -75,6 +86,11 @@ enum class Button {
 
 const char* button_name(Button button);
 
+// How far an axis must be pushed, out of SDL's +-32767 range, before it counts
+// as a direction. About a quarter of travel: past the drift of a worn stick,
+// short of a dpad-on-axis pad's full-scale +-32767.
+constexpr int axis_dead_zone = 8000;
+
 class Pad
 {
 public:
@@ -97,6 +113,12 @@ public:
     // Went down during this frame. What a menu or a toggle wants.
     bool pressed(Button button) const;
 
+    // Went up during this frame — the mirror of pressed(). A button released
+    // this frame reads down() == false and pressed() == false, which a button
+    // that has been up for a minute does too; this is the only one that tells
+    // them apart.
+    bool released(Button button) const;
+
     // SDL_QUIT, or a window close. Distinct from Start/Select so a demo can
     // decide what quitting means.
     bool quit_requested() const { return _quit; }
@@ -114,6 +136,7 @@ private:
     void open_first_device();
     void close_device();
     void set(Button button, bool is_down);
+    void set_axis(int axis, int value);
 
     SDL_GameController* _controller; // when _mapped
     SDL_Joystick* _joystick;         // when not
@@ -121,6 +144,11 @@ private:
 
     bool _down[static_cast<int>(Button::Count)];
     bool _pressed[static_cast<int>(Button::Count)];
+    bool _released[static_cast<int>(Button::Count)];
+
+    // What the stick alone holds: [x, y][negative, positive]. Kept apart from
+    // _down so an axis settling to centre does not release a dpad direction.
+    bool _axis_down[2][2];
 
     std::string _description;
     bool _mapped;

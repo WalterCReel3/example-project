@@ -25,6 +25,8 @@ wreel_add_test(test_string  LIBS wreel::util)
 # that keeps it in this group. See include/loaders/sparrow.hpp.
 wreel_add_test(test_sparrow LIBS wreel::loaders wreel::posix)
 wreel_add_test(test_xml     LIBS wreel::util wreel::posix)
+# Where SDL has no dummy audio driver (miyoomini) the playback cases skip and one
+# case asserts the silent contract instead; see audio_driver.hpp.
 wreel_add_test(test_audio   LIBS wreel::audio)
 
 # wreel::rig links SDL2, but neither of these initialises a subsystem:
@@ -32,6 +34,11 @@ wreel_add_test(test_audio   LIBS wreel::audio)
 # SDL_GetBasePath plus a stat.
 wreel_add_test(test_assets  LIBS wreel::rig)
 wreel_add_test(test_timing  LIBS wreel::rig)
+
+# rig::Pad under synthetic events. A Pad initialises the game-controller
+# subsystem, which needs no video device and finds no pad on a headless box; a
+# machine with one attached makes the axis cases skip themselves.
+wreel_add_test(test_rig_input LIBS wreel::rig)
 
 # Free functions over a TileLayer and two rectangles, so despite linking
 # wreel::game — and through it wreel::gfx — it opens no window, loads no
@@ -63,12 +70,16 @@ wreel_add_test(test_glyphs
 
 # Opens the mixer under the dummy audio driver and loads the real .mod files, so
 # it covers libxmp actually accepting and rejecting them rather than a stand-in.
+# Without a dummy audio driver (miyoomini) the playback cases skip and a silence
+# case runs in their place.
 wreel_add_test(test_playlist
                SOURCES test_playlist.cc ../coppers/playlist.cc
                LIBS wreel::audio wreel::rig)
 
 # Needs a video subsystem, so it runs under SDL_VIDEODRIVER=dummy like the audio
-# tests run under the dummy audio driver.
+# tests run under the dummy audio driver. It clears SDL_RENDER_DRIVER, which
+# cmake/Testing.cmake sets under an emulator, and expects the miyoomini "Miyoo
+# Mini" render driver there instead of software.
 wreel_add_test(test_renderer LIBS wreel::gfx)
 
 # Same, and for a stronger reason: half of it reads back rendered pixels through
@@ -113,6 +124,33 @@ wreel_add_test(test_orchard
                        ../orchard/rules.cc
                LIBS wreel::game wreel::gfx wreel::loaders wreel::rig
                     wreel::posix)
+
+# --- Needs a GLES2 context ---------------------------------------------------
+#
+# These open a real GL context under SDL's offscreen video driver (Mesa's
+# llvmpipe on a dev box) and return without asserting when there is none; see
+# gles2_fixture.hpp. Not built where gfx::gles2 is not.
+if(WREEL_ENABLE_GLES2)
+    wreel_add_test(test_gles2 LIBS wreel::gfx)
+endif()
+
+# metaballs/shaders.cc is compiled in rather than linked, for the reason
+# test_bars gives.
+if(WREEL_BUILD_METABALLS)
+    wreel_add_test(test_metaballs
+                   SOURCES test_metaballs.cc ../metaballs/shaders.cc
+                   LIBS wreel::gfx)
+endif()
+
+# marchingcubes/mc.cc and shaders.cc are compiled in for the same reason. Most
+# of this test is pure arithmetic on a grid; the cases that need a GLES2 context
+# return without asserting when there is none, like test_metaballs.
+if(WREEL_BUILD_MARCHINGCUBES)
+    wreel_add_test(test_marchingcubes
+                   SOURCES test_marchingcubes.cc ../marchingcubes/mc.cc
+                           ../marchingcubes/shaders.cc
+                   LIBS wreel::gfx)
+endif()
 
 # --- Priority queue ----------------------------------------------------------
 #

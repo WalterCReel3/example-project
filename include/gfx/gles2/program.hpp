@@ -4,6 +4,7 @@
 #include <string>
 
 #include <glm/mat4x4.hpp>
+#include <glm/vec4.hpp>
 
 //============================================================================
 //
@@ -64,6 +65,14 @@ public:
 
     void set_uniform(const char* name, const glm::mat4& value) const;
     void set_uniform(const char* name, int value) const;
+
+    // A vec4, or an array of `count` of them for `uniform vec4 name[count]`.
+    // vec4 is the only vector width offered: a vec2 or vec3 fits in one, and
+    // GLSL ES 1.00 packs uniforms by vec4 slot anyway, so a narrower overload
+    // would save nothing on the GPU and add an entry point to load.
+    void set_uniform(const char* name, const glm::vec4& value) const;
+    void set_uniform(const char* name, const glm::vec4* values,
+                     int count) const;
 
     unsigned int id() const { return _program; }
 

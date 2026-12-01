@@ -4,12 +4,14 @@
 and built into the Onion bundle under GCC 8.3, and device run 1 has been done
 and recorded ([results.md](../2026-07-25-target-validation/results.md)
 § 2026-10-06). Runs 2 and 3 have no log. The tree is committed on
-`feature/orchard-demo` as eight commits, `3af0cb9`..`37bd1bb` (2026-10-16;
-pushed per the local reflog — see [Where the tree is](#where-the-tree-is)), and
-has moved on since the bundle was built (group 7, `1b811fd`).
-Group 7 does not build under GCC 8.3 (2026-10-16, D34) and has to be fixed
-before it ships.
-**Written:** 2026-10-06; status, commit plan and tasks updated 2026-10-16
+`feature/orchard-demo` as eight commits, `3af0cb9`..`37bd1bb` (2026-10-16),
+which reached `master` squashed in #19 (`0d760e5`, 2026-11-25) — see
+[Where the tree is](#where-the-tree-is). The tree has moved on since the bundle
+was built (group 7, `1b811fd`). Group 7 did not build under GCC 8.3
+(2026-10-16, D34); D34 is fixed (#20); the task to rebuild the bundle is
+still open below.
+**Written:** 2026-10-06; status, commit plan and tasks updated 2026-10-16;
+merge state corrected 2026-11-30
 
 This is a handoff. The session that wrote it could edit and build on the dev box
 but was refused `git commit` and every `docker` command by its permission mode,
@@ -41,8 +43,9 @@ into 6, then `37bd1bb`, which records them in the status lines.
 
 **Pushed, per the local record:** `git reflog` shows `update by push` for
 `origin/feature/orchard-demo` at `9921511` (12:50 -0400) and `37bd1bb` (12:52)
-on 2026-10-16, and that remote-tracking ref equals `37bd1bb`. The remote itself
-was not checked, and whether a PR exists is unknown.
+on 2026-10-16, and that remote-tracking ref equals `37bd1bb`. The branch
+landed on `master` as #19 (`0d760e5`), a squash, so these SHAs are not
+ancestors of `master`; whether the remote branch still exists was not checked.
 
 The plan is kept below as it was written, before the commits. Before them, the
 index held the game as the September builders staged it and the working tree
@@ -222,7 +225,9 @@ died on an API error after finishing the GCC 8.3 build and before reporting.
   bundle build, five minutes before the tarball; nothing records which command
   produced it. Both are SIGSEGV with the same pc and lr. Recorded as
   [D33](../2026-07-25-cxx17-modernization/defects.md) on 2026-10-16, cause still
-  not pinned.
+  not pinned. *Since then (2026-11-30):* the cause was read from a fresh core,
+  a null `vid_win` in `Mini_QueueCopy`, and the remedy is the D35 test setup,
+  which has not run under qemu; D33 has the evidence and its limits.
 - **`tools/make_tilemap.py` rewrites `data/tileset.png` from the pack**, which
   would silently erase the fourteen baked cloud tiles. No guard, no failing test.
 - **`check_layout()` in `make_orchard_level.py`** checks that a branch is not
@@ -295,7 +300,9 @@ workload, which is what the first run measures.
       build pass, the same four failing; `test_entities` crashes in the case at
       `:774` and passes 31/31 with `SDL_RENDER_DRIVER=software` (results.md
       § 2026-10-16, D33). Still open: pinning the cause, and the premise-failure
-      decision
+      decision. (As of 2026-11-30 the cause is read from a core and the
+      premise-failure decision is D35; neither remedy has run under qemu. See
+      D33.)
 - [x] Fix D34 (2026-11-25), the two `-Wcast-align` errors that stop group 7 building under
       GCC 8.3 (found 2026-10-16), then build `test_atlas` and `test_animation`
       there and run them under qemu
@@ -308,7 +315,7 @@ workload, which is what the first run measures.
 - [x] Device run 1 below — the user's. Root `stdout.log`; recorded in
       [results.md](../2026-07-25-target-validation/results.md) § 2026-10-06
 - [ ] Device runs 2 and 3 below — the user's. No log in the tree for either
-- [ ] Rebuild the bundle under GCC 8.3 once D34 is fixed (group 7 is
+- [ ] Rebuild the bundle under GCC 8.3 (D34 is fixed as of 2026-11-25; group 7 is
       committed, `1b811fd`): the bundle on the card predates it, so mirroring has not
       been seen on the `Miyoo Mini` driver
 
@@ -343,7 +350,7 @@ the loader prefix (the host's binfmt registration supplies qemu itself):
 
 ```sh
 sg docker -c 'docker run --rm -v "$PWD":"$PWD" -w "$PWD" -u "$(id -u):$(id -g)" \
-    -e QEMU_LD_PREFIX=/opt/miyoomini-toolchain/arm-linux-gnueabihf/sysroot \
+    -e QEMU_LD_PREFIX=/opt/miyoomini-toolchain/usr/arm-linux-gnueabihf/sysroot \
     wreel-miyoomini sh -c "\
       cmake --build build/miyoomini-83 && \
       ctest --test-dir build/miyoomini-83 --output-on-failure"'
@@ -452,6 +459,7 @@ still works. The `--verbose` log then names the keysym that did arrive.
 > 5. The `test_entities` fault is D33 in `defects.md`, with both cores at the
 >    root. Open them in gdb if the container has one; pin the cause or say it is
 >    not pinned, and update D33 either way.
+>    (Done 2026-11-30: D33 now records the cause read from a fresh core.)
 > 6. Tell me exactly what to copy to the card and how to do runs 2 and 3; run 1
 >    is recorded. I run
 >    the device and bring back `stdout.log` files to the repository root; when

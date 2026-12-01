@@ -68,6 +68,8 @@ one way: `loaders` and `game` → `gfx`; `gfx`, `rig` and `audio` → `util` →
 | [sprites/](sprites/) | executable | 2D game-path demo — atlas, animation, tilemap |
 | [coppers/](coppers/) | executable | copper-bar cracktro over `gfx::renderer`; also a fill-rate instrument |
 | [skratch/](skratch/) | executable | free camera over a model grid through `gfx::gles2`; needs a GPU |
+| [metaballs/](metaballs/) | executable | full-screen metaballs shaders on `gfx::gles2`, with `emerald-droplets.xm` playing; needs a GPU |
+| [marchingcubes/](marchingcubes/) | executable | metaballs as a 3D surface, extracted on the CPU by marching cubes every frame and drawn through `gfx::gles2` from an orbiting camera, with `emerald-droplets.xm` playing; needs a GPU |
 | [probe/](probe/) | executable | `wreel-probe` — what the device's SDL says it offers |
 | [diag/](diag/) | executable | `wreel-diag` — what the device's SDL actually draws, read back |
 | [tests/](tests/) | CTest suite | doctest, run from repo root against `data/` |
@@ -119,7 +121,7 @@ on a Miyoo Mini. Validation is currently narrowed to desktop and `miyoomini`
 - [x] `probe/` → `wreel-probe`, replacing `project1/`
 - [x] `gfx::renderer` — the SDL_Renderer path, on every target. `software` or
       `Miyoo Mini` driver on the Miyoo Mini, `opengles2` on the Mali handhelds
-- [x] doctest suite — 26 suites
+- [x] doctest suite — 27 suites on every target, 30 where `gfx::gles2` is built (`test_gles2`, `test_metaballs` and `test_marchingcubes`; their GL cases return green without asserting if no GLES2 context can be made)
 - [x] Audio as a base requirement — SDL2_mixer, tiered codecs, tracker-first ([why](docs/TARGETS.md#audio))
 - [x] C++17 cleanup of the 2016 sources — **167 warnings to zero**, `WREEL_WERROR=ON`
 - [x] `util::xml` — pugixml behind a facade, so Sparrow atlases and TMX are read as
@@ -138,12 +140,16 @@ What has been run, and where:
 
 - **Dev box:** `desktop-software` (full compile, ccache disabled) and
   `desktop-debug` both build with zero warnings under `WREEL_WERROR` and pass
-  26/26 suites, 2026-10-16, on the tree since committed through `9921511`.
-- **GCC 8.3 (`miyoomini` device toolchain), 2026-10-16:** the same tree
-  does **not** build under `-Werror`: two `-Wcast-align` errors in the
-  mirroring tests, committed in `1b811fd` (D34 in
-  [defects.md](planning/2026-07-25-cxx17-modernization/defects.md), open).
-  Incremental build; library and demo code compiled.
+  26/26 suites, 2026-10-16, on the tree since committed through `9921511`
+  (those branch commits reached `master` squashed, in #19).
+- **GCC 8.3 (`miyoomini` device toolchain), 2026-10-16:** the same tree did
+  **not** build under `-Werror`: two `-Wcast-align` errors in the mirroring
+  tests (D34 in
+  [defects.md](planning/2026-07-25-cxx17-modernization/defects.md)). Incremental
+  build; library and demo code compiled. **Fixed in #20.** On 2026-11-25 a fresh
+  full `miyoomini` build in the container built clean under `-Werror`, and
+  `test_atlas` and `test_animation` passed under qemu. That was the tree
+  mid-edit, not `master`, and the rest of the suite was not run after the fix.
 - **Miyoo Mini hardware**, from the GCC 8.3 bundle: `coppers` and `wreel-diag`
   (2026-07-28 to 2026-08-08; `coppers` on stock firmware as well as OnionOS),
   and `orchard`, played to the goal at 59.7 fps on the `software` driver under
@@ -151,11 +157,33 @@ What has been run, and where:
   2026-10-06 entry).
 - **Under qemu only:** the `rk3326` and `h700` cross builds and their tests,
   last on 2026-07-27 when the suite was 15. The GCC 8.3 `miyoomini` build
-  under qemu, 2026-10-16: 20 of the 24 suites that build pass; `test_audio`,
+  under qemu, 2026-10-16: 20 of the 24 suites that built passed (`test_atlas` and
+  `test_animation` did not build then, D34); `test_audio`,
   `test_playlist` and `test_renderer` fail on that target's premises, and
-  `test_entities` segfaults (D33, open).
+  `test_entities` segfaults (D33, open: the cause was read from a core on
+  2026-11-30, and the remedy, forcing the software render driver under an
+  emulator, has not run under qemu).
+- **`metaballs`, 2026-11-30, on branch `feat/metaballs-and-cleanup` at `220678f`
+  (not yet on `master`):** `desktop-debug` built with zero warnings under
+  `WREEL_WERROR` and passed 29/29, including `test_gles2` and `test_metaballs`
+  executing for real; `desktop-software` configured with the demo off, built and
+  passed 27/27. The demo ran only under SDL's `offscreen` driver on Mesa
+  llvmpipe and with the `dummy` audio driver: no real display and no real audio
+  device. The `miyoomini` gating was seen only as the configure
+  step's skip line, and GCC 8.3 has not compiled it.
+- **`marchingcubes`, 2026-11-30, on branch `feat/metaballs-and-cleanup` at
+  `83d4efc` (not yet on `master`; figures relayed from the builder's result):**
+  `desktop-debug` built with zero warnings under `WREEL_WERROR` and passed 30/30,
+  the GL cases executing rather than skipping; `desktop-software` configured with
+  all three `gfx::gles2` demos off, built and passed 27/27. Same limits as
+  `metaballs`: only SDL's `offscreen` driver on Mesa llvmpipe and the `dummy`
+  audio driver, no real display, no real audio device, no GPU frame rate; the
+  `miyoomini`, `rk3326`, `h700` and `steam` presets were not configured with it
+  present, and GCC 8.3 has not compiled it.
 - **Never run:** anything on the Mali handhelds (`rk3326`, `h700`), the `steam`
-  preset, the Mini Flip, and `sprites` and `wreel-probe` on any device.
+  preset, the Mini Flip, and `sprites` and `wreel-probe` on any device;
+  `metaballs` and `marchingcubes` on a real display or heard through a real audio
+  device.
 
 [docs/DEVELOPMENT.md § Status](docs/DEVELOPMENT.md#status) has the per-component
 detail.

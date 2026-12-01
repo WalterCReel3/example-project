@@ -1,7 +1,7 @@
 # C++17 modernization of the 2016 sources
 
 **Status:** `done` — D5 and D6 were fixed 2026-11-25. Still open in
-[defects.md](defects.md) (read 2026-11-25): D19, D31 and D33, and the one
+[defects.md](defects.md) (read 2026-11-30): D31 and D33 (D33's cause was read from a core on 2026-11-30; its remedy has not run under qemu), and the one
 remaining part of D27, its 100-entry texture table. D34, the GCC 8.3
 `-Wcast-align` build break, is fixed on desktop and verified under GCC 8.3 for
 `test_atlas` and `test_animation` only (an operator-run build and qemu run,

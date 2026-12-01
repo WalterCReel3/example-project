@@ -168,7 +168,8 @@ There is no build option to flip.
 
 ### `rig` handles no axis input of any kind
 
-Checked two ways. `grep -i axis` over `rig/` and `include/rig/` returns only two
+*As of 2026-09-01; closed 2026-11-30 for the left stick and raw axes 0 and 1 —
+see the task list.* Checked two ways. `grep -i axis` over `rig/` and `include/rig/` returns only two
 hits, both in prose comments. `Pad::handle_event` switches on exactly `SDL_QUIT`,
 `SDL_KEYDOWN`/`SDL_KEYUP`, `SDL_CONTROLLERBUTTONDOWN`/`UP`,
 `SDL_JOYBUTTONDOWN`/`UP` and `SDL_JOYHATMOTION` — and the hat case additionally
@@ -325,10 +326,63 @@ which the header itself flags for memory-constrained environments — 128 MB
 total on the Mini; and a later mapping for a known GUID **overwrites** the one
 already loaded.
 
-What is **not** verified and must not be written down as if it were: the
-precedence between the two hints and the two calls when more than one supplies a
-mapping for the same GUID, and whether the grafted SSD202D drivers in
-`platform/miyoomini/sdl2/` touch any of this. Both are Open questions below.
+**Which source wins is answered below, from `SDL_gamecontroller.c`.** What is
+still **not** verified and must not be written down as if it were: whether the
+grafted SSD202D drivers in `platform/miyoomini/sdl2/` touch any of this. That is
+an Open question below.
+
+#### Mapping precedence, read from the pinned source (2026-11-30)
+
+Pin confirmed: `cmake/Dependencies.cmake` sets `WREEL_PIN_SDL2` to
+`release-2.32.10`, and `SDL_version.h` in `_deps/sdl2-src` agrees. Everything
+below is `src/joystick/SDL_gamecontroller.c` in that tree.
+
+**Precedence is a priority, not a load order.** Every mapping carries an
+`SDL_ControllerMappingPriority`, declared in ascending order:
+`SDL_CONTROLLER_MAPPING_PRIORITY_DEFAULT`, `..._API`, `..._USER`. When a mapping
+arrives for a GUID that already has one, `SDL_PrivateAddMappingForGUID` replaces
+it only `if (pControllerMapping->priority <= priority)` — the same or higher —
+and otherwise frees the new string and leaves the old one. In that case the
+caller learns nothing: `SDL_PrivateGameControllerAddMapping` returns `0` for
+"existing", the same value as a successful overwrite.
+
+Who supplies what priority, all on the path `SDL_JoystickInit` →
+`SDL_GameControllerInitMappings`, in this order:
+
+| Order | Source | Where | Priority |
+|---|---|---|---|
+| 1 | SDL's built-in database (`s_ControllerMappings`) | `SDL_GameControllerInitMappings` | `DEFAULT` |
+| 2 | the file named by `SDL_GAMECONTROLLERCONFIG_FILE` | `SDL_GetControllerMappingFilePath`, then `SDL_GameControllerAddMappingsFromFile` | **`API`** — `AddMappingsFromRW` calls the public `SDL_GameControllerAddMapping` per line |
+| 3 | the `SDL_GAMECONTROLLERCONFIG` hint, newline separated | `SDL_GameControllerLoadHints` | `USER` |
+| later | any `SDL_GameControllerAddMapping` / `AddMappingsFromFile` call | `SDL_GameControllerAddMapping` | `API` |
+
+Consequences, each a direct reading of the `<=` test:
+
+- **`SDL_GAMECONTROLLERCONFIG` beats everything**, including an
+  `SDL_GameControllerAddMapping` call made afterwards. That later call returns
+  `0` and changes nothing.
+- **The config file and `SDL_GameControllerAddMapping` are the same priority**,
+  so the later one wins: the file loads at init, so an `AddMapping` made once
+  SDL is up overwrites it. The header's "a later mapping overwrites" is true
+  only within one priority.
+- **Both beat the built-in database whatever the order.** An `AddMapping`
+  made *before* init still survives `InitMappings`, because the built-in `DEFAULT`
+  entry is then the one that fails the `<=` test.
+- The hint is read once, in `SDL_JoystickInit`; setting it after the subsystem
+  is up does nothing. `SDL_GAMECONTROLLERCONFIG` exported from a launcher script
+  is therefore always early enough; `SDL_SetHint` in code has to precede the
+  first `SDL_InitSubSystem` that brings joysticks up.
+
+**Recommendation.** Ship a compiled-in string through
+`SDL_GameControllerAddMapping`, called before the first `rig::Pad` is
+constructed, and leave `SDL_GAMECONTROLLERCONFIG` unused by the code: it is the
+field override for free, because `USER` beats our `API` string with no rebuild.
+Do not ship the string through the config-file hint as well — the two are the
+same priority and which one is live would depend on call order. Add the string
+only when `SDL_IsGameController` is false for the device, so a later SDL that
+recognises it keeps its own entry; see Risks, where the old "load order decides"
+reasoning is corrected. Not run: this is a reading of the source, and no
+experiment with a real or synthetic GUID has confirmed any row above.
 
 ### 4. Deferred, for two independent reasons
 
@@ -392,9 +446,10 @@ the single funnel for all three input paths. `_released` is the exact mirror of
 today breaks, and `down`/`pressed`/`released` is the standard triple, so it
 completes an existing idiom rather than inventing generality.
 
-Deferred, but not for the reason the mapping work is: nothing in the tree binds
-a verb to anything yet, so there is no consumer to break. No device log would
-change that.
+Deferred when written, but not for the reason the mapping work was: nothing in
+the tree bound a verb to anything yet, so there was no consumer to break. No
+device log would change that. Implemented 2026-11-30 as described, with no
+consumer yet.
 
 ## Tasks
 
@@ -469,14 +524,23 @@ in value.
       `SDL_IsGameController(0)` in `Pad`'s constructor, so a mapping added after a
       `Pad` exists does not affect that `Pad`. Whichever route wins has to run
       before construction.
-- [ ] **Handle axis input.** No `SDL_JOYAXISMOTION` or `SDL_CONTROLLERAXISMOTION`
-      case exists. Needed for analogue sticks, and needed for the dpad-on-an-axis
+- [x] **Handle axis input.** Done 2026-11-30: `Pad::handle_event` takes
+      `SDL_CONTROLLERAXISMOTION` (left stick) and `SDL_JOYAXISMOTION` (raw axes 0
+      and 1, when no controller is open) into Left/Right/Up/Down through
+      `Pad::set_axis`, past `rig::axis_dead_zone` (8000 of 32767, strict).
+      Covered by `tests/test_rig_input.cc` under synthetic events; **no real
+      stick or dpad-on-axis pad has been tried**. Not handled: hat 1 and up,
+      axes 2 and up (so a dpad on axes 6/7 is still dead), the right stick and
+      triggers, and hysteresis. Original entry: no `SDL_JOYAXISMOTION` or
+      `SDL_CONTROLLERAXISMOTION` case existed. Needed for analogue sticks, and needed for the dpad-on-an-axis
       case in Risks, which no per-device button table can fix. Independent of the
       mapping work. Under the current target scope what it buys on a target being
       built is a desktop analogue stick: the dpad-on-an-axis case belongs to
       `rk3326` and `h700`, so it is not the near-term argument it reads as.
-- [ ] **Add `released()` to `rig::Pad`** when a consumer wants multi-bind.
-      Decision 5 above; deferred with it.
+- [x] **Add `released()` to `rig::Pad`.** Done 2026-11-30, ahead of a consumer
+      that wants multi-bind, as decision 5 specified: `_released[]` set in
+      `Pad::set()` on a down-to-up transition, cleared in `begin_frame()`.
+      Covered by `tests/test_rig_input.cc`.
 
 ## Risks
 
@@ -509,10 +573,13 @@ any code: press each control once on each firmware and keep the log.
 
 **A device-specific mapping we author can go stale.** SDL's own database gains
 entries upstream, and a pinned SDL that later recognises a device would find our
-mapping overriding its own. Since a later mapping overwrites an earlier one for
-the same GUID (decision 3), the load order decides who wins, and the shipping
-route chosen determines the load order. Worth settling when that task is taken,
-not before.
+mapping overriding its own. Corrected 2026-11-30 against `SDL_gamecontroller.c`: what decides who wins is
+the priority, not the load order — a mapping we add with
+`SDL_GameControllerAddMapping` (`API`) overrides SDL's built-in entry
+(`DEFAULT`) always, and is overridden only by `SDL_GAMECONTROLLERCONFIG`
+(`USER`). So a mapping of ours would keep overriding a better upstream one for
+as long as it stays in the tree, which is why the recommendation in decision 3 is
+to add it only when `SDL_IsGameController` is false for the device.
 
 **Adding a mapping makes `mapped()` report `true` where it used to report
 `false`.** That is the intent, but `Pad::mapped()` is currently also the thing
@@ -532,11 +599,10 @@ Each with the check that would answer it, so it does not have to be re-derived.
 
 - **Which shipping route for a mapping?** Compiled-in string, sidecar file via
   `SDL_GameControllerAddMappingsFromFile` and `rig::asset_path()`, or
-  `SDL_GAMECONTROLLERCONFIG` in the launcher. *Check:* the declarations are
-  confirmed (decision 3); what is not is the **precedence** when more than one
-  supplies a mapping for the same GUID. Read `SDL_gamecontroller.c` in the pinned
-  tree, not the headers — the headers state the overwrite rule for repeated
-  `AddMappings` calls but not the hint-versus-call ordering.
+  `SDL_GAMECONTROLLERCONFIG` in the launcher. **Precedence answered 2026-11-30**
+  (decision 3, "Mapping precedence"): a priority, `USER` hint over `API` calls
+  and file over the `DEFAULT` database. The recommendation there is the
+  compiled-in string; the choice itself waits on a device to have a string for.
 - **Does the vendored Miyoo SDL2 change any of this?** *Partially checked:* the
   `miyoomini` preset's generated `SDL_config.h` has `SDL_JOYSTICK_LINUX 1`, so the
   evdev backend is compiled in and the absent joystick is a device fact rather
@@ -630,6 +696,14 @@ without a `util::log_info` of its own: it changes the layer size, and
 row rests on the root `stdout.log`, `orchard`'s first device run (results.md
 § 2026-10-06), read on 2026-10-16: its per-key debug lines resolve `Space` to
 `a` 36 times, `Right` 25, `Left` 13 and `Up` 2, and nothing logged `unmapped`.
+
+**2026-11-30:** `Pad::released()` and the axis handling (left stick, raw axes 0
+and 1) were added to `rig/input.cc` and are covered by `tests/test_rig_input.cc`:
+9 cases, 61 assertions, driven by synthetic `SDL_Event`s fed to `handle_event`,
+passing on `desktop-software` at zero warnings under `WREEL_WERROR`, 27/27 in
+ctest. The cases skip themselves if a pad is attached. **No real stick or pad has
+produced these events**, `miyoomini` and GCC 8.3 were not built, and the mapping
+precedence above is read, not run.
 
 The one code change referenced above — the `guid` line in `probe/main.cc` —
 compiles clean on `desktop-software` with `WREEL_WERROR` on, and that is the

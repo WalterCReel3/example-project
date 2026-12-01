@@ -12,7 +12,8 @@ replacement, D12 and D13 while clearing warnings from the same files, and D14–
 while replacing the logger. D3's resolution changed at the same time. D6 carried a
 factual error and **D4 turned out not to be a defect at all** — both corrected in
 place. Everything else is as originally written, apart from the fixes recorded in
-the entries themselves: D5, D6, D11, D13, D26, D29 and D34 on 2026-11-25.
+the entries themselves: D5, D6, D11, D13, D26, D29 and D34 on 2026-11-25, and D19
+on 2026-11-30.
 
 ---
 
@@ -744,7 +745,7 @@ still lists only `libm.so.6` and `libc.so.6` as `NEEDED`. No bootstrap change.
 
 ## D19 — `WREEL_WERROR=ON` took effect in no existing build directory
 
-**WRONG.** [`cmake/ProjectOptions.cmake:51`](../../cmake/ProjectOptions.cmake)
+**WRONG.** [`cmake/ProjectOptions.cmake`](../../cmake/ProjectOptions.cmake)
 
 ```cmake
 option(WREEL_WERROR "Treat warnings as errors" ON)
@@ -781,12 +782,50 @@ tree really was as clean as claimed. The defect is that this was not *verified* 
 the builds that claimed to verify it — every "zero warnings under `-Werror`" line
 in the status table was produced by a build with `-Werror` off.
 
-**Not yet fixed.** The options are to `FORCE` the cache value like
-`Dependencies.cmake` does for the SDL GL flags, to set it in `CMakePresets.json`
-where a preset's `cacheVariables` are applied on every configure, or to leave the
-default alone and accept that flipping one is a per-developer reconfigure. Worth
-deciding rather than patching, because the general question — which of these
-options are settings and which are defaults — applies to all of them.
+**Fixed** 2026-11-30 by setting `WREEL_WERROR` to `ON` in the `base` configure
+preset in [`CMakePresets.json`](../../CMakePresets.json), which every preset
+inherits. A preset's `cacheVariables` are applied on every `cmake --preset`, so
+the value reaches a build directory configured long ago, and a `-D` on the command
+line still beats it. Of the three remedies:
+
+- **`FORCE` in `ProjectOptions.cmake`: rejected.** It would reach every directory,
+  including ones configured without a preset, but it also overrides an explicit
+  `-DWREEL_WERROR=OFF`, so the opt-out the default exists alongside would stop
+  working. `Dependencies.cmake` forces the SDL GL flags because those are derived
+  from device capability and nobody is meant to set them; this one is a
+  developer's setting, which is the difference between the two cases.
+- **The preset: taken.** The documented ways in are presets (`CLAUDE.md`,
+  `docs/DEVELOPMENT.md`), the setting is in the file that already names each
+  configuration, and nothing about `option()` changes.
+- **Leave it: rejected.** It is the state that hid the defect for a day.
+
+The `option()` default stays `ON` so that a configure with no preset, a fresh
+clone included, behaves the same way. The one remaining gap is a directory
+configured by hand, without a preset, with `-DWREEL_WERROR=OFF`: it stays `OFF`
+until someone says otherwise, which is what an explicit setting should do.
+Likewise `cmake --preset X -DWREEL_WERROR=OFF` holds until the next plain
+`cmake --preset X`, which puts it back to `ON`; that is intended, so an opt-out
+has to be repeated rather than forgotten.
+
+Reproduced and checked 2026-11-30 on `desktop-software`, configure only, in
+scratch directories outside the tree, with the dependency sources supplied
+through `FETCHCONTENT_SOURCE_DIR_*`:
+
+| Step | Cache `WREEL_WERROR` | `-Werror` in `build.ninja` |
+|---|---|---|
+| configure with `-DWREEL_WERROR=OFF` | `OFF` | 0 |
+| plain `cmake <dir>` afterwards (default is `ON`) | `OFF`, summary says `OFF` | 0 |
+| `cmake --preset desktop-software -B <dir>` on that directory | `ON` | 84 |
+| the same with `-DWREEL_WERROR=OFF` added | `OFF` | 0 |
+| `cmake --preset desktop-debug` into a fresh directory | `ON` | not counted |
+
+The second row is the defect, the third is the fix and the fourth is the opt-out
+surviving it. Not run: the cross presets (`steam`, `miyoomini`, `rk3326`, `h700`),
+which need toolchains this sandbox lacks. They inherit `base` and so receive the
+same variable, but no run of theirs shows it, and no build was done on any preset
+for this change. The general question the entry ends on, which options are
+settings and which are defaults, is not answered by this: only this one option was
+looked at.
 
 ## D20 — `~Music` halted whichever track was playing, not its own
 
@@ -1893,12 +1932,14 @@ is caught. `ctest --preset desktop-software` is 25/25.
 
 ## D33 — `test_entities` segfaults under `qemu-arm` on the `miyoomini` build
 
-**UB — cause not pinned.** A SIGSEGV is an invalid memory access, undefined
-behaviour in whichever library it occurs; nothing narrower is known.
-`tests/test_entities.cc`, inside the case at line 774; the faulting statement is
-not known. Seen only as `build/miyoomini-83/bin/test_entities` (GCC 8.3,
-`-DWREEL_TARGET_FIRMWARE=onion`) under `qemu-arm`. Not seen on any
-desktop preset, and nothing records the test binaries being run on the device.
+**UB — a null dereference in the grafted `Miyoo Mini` render driver, reached
+only when the video driver is not `Mini`. Cause read from a core on 2026-11-30;
+see § Core read.** `tests/test_entities.cc`, inside the case at line 774; the
+fault itself is in `Mini_QueueCopy` (`platform/miyoomini/sdl2/src/render/mini/SDL_render_mini.c`),
+which reads `vid_win->w` with `vid_win` null. Seen only as
+`build/miyoomini-83/bin/test_entities` (GCC 8.3, `-DWREEL_TARGET_FIRMWARE=onion`)
+under `qemu-arm`. Not seen on any desktop preset, and nothing records the test
+binaries being run on the device.
 
 **Reproduced 2026-10-16, by running it.** The current working tree, built
 incrementally into `build/miyoomini-83` under GCC 8.3, then run under `qemu-arm`
@@ -1962,29 +2003,91 @@ it was again 22/26. It is stamped five minutes before
 `pkg/wreel-0.2.0-onion.tar.gz` (22:53), the GCC 8.3 bundle that ran on the
 device, so it most likely comes from the same container session.
 
-**Inference, labelled as such and untested:**
+**Core read, 2026-11-30.** A fresh run in the `wreel-miyoomini` container
+(operator-run command `cmd-20261201T032858Z-49698c973a3b`: the 2026-10-16
+`bin/test_entities` under `qemu-arm`, restricted to this one case) crashed the
+default-driver run, `test case CRASHED: SIGSEGV` at `test_entities.cc:774`, exit
+139, with `REQUIRE( surface != nullptr )` at `:664` the last assertion to pass.
+The same case with `SDL_RENDER_DRIVER=software` passed, 10/10 assertions. The
+core it wrote was read by parsing its `NT_PRSTATUS` note and disassembling the
+library; no `gdb`.
 
-- The grafted `Miyoo Mini` render driver is the cause. Unset, the `miyoomini`
-  SDL2 picks that driver, and forcing `software` passes: that correlation was
-  run on 2026-10-16. The causation is inferred. The handoff's working guess is
-  that driver running without its video driver's initialisation, because
-  `SDL_VIDEODRIVER=dummy` replaces `Mini`.
-- The identical `pc` across the two root cores suggests the same fault site, most likely
-  in a shared library rather than the test binary, given the address — whether
-  the binary was rebuilt between them is not known.
-- If that is the cause, no shipped configuration reaches it: on the device the
-  `Mini` video driver is always initialised. That is unverified.
+*Verified (read from the core and the library):*
 
-**Not fixed; open.** Recorded 2026-10-16. The run each way with
-`SDL_RENDER_DRIVER` is done and locates the case, not the cause. Settling it
-needs `gdb` on a core with `build/miyoomini-83/bin/test_entities` and the
-toolchain sysroot, or the span after `white_pixel()`'s `REQUIRE` narrowed by
-running it. Whether the suite should force `software` on this target is the
-same open question the handoff raises for the three premise failures.
+- Signal 11. `pc = 0x3fefc4cc`, `lr = 0x3fef85c8`, **`r0 = 0`**. The `pc` and
+  `lr` are the same two values as in both cores at the repository root, so all
+  three crash at one instruction.
+- The core's r-x segment at `0x3fe93000` is `0x11c000` long, which is the text
+  `LOAD` of `build/miyoomini-83/lib/libSDL2-2.0.so.0.3200.10` (`memsz 0x11b44c`,
+  page-rounded). Taking that as the library's base, `pc` is offset `0x694cc`.
+  qemu's cores carry no `NT_FILE` note, so the base is matched by size, not read
+  from the core.
+- Offset `0x694cc` is inside `Mini_QueueCopy` (`0x69430`–`0x69668`, from the
+  library's symbol table) and is `ldr r9, [r0, #24]`, directly after
+  `ldr r0, [r0]` loads a global through the GOT. The next instruction is
+  `ldr sl, [r0, #28]`, and the two results are the divisors of two `__divsi3`
+  calls. `SDL_Window` has `w` at offset 24 and `h` at 28 (`SDL_sysvideo.h`), and
+  the source's first statements are `FB_W / vid_win->w` and `FB_H / vid_win->h`.
+  So the fault is the read of `vid_win->w`, with `vid_win == NULL`.
+- `lr` is the return address of `blx r6` in `SDL_RenderCopyF_REAL`, the call of
+  `renderer->QueueCopy`.
+- `vid_win` is defined at `SDL_video_mini.c:43` and assigned in exactly one place,
+  `Mini_CreateWindow` (`:272`), the `Mini` video driver's `CreateSDLWindow` hook.
+  `SDL_render_mini.c` only declares it `extern` and reads it, four times, all in
+  `Mini_QueueCopy`. `Mini_CreateRenderer` takes a `window` and does not look at
+  `vid_win`.
+
+*Inferred, not observed:*
+
+- That `Mini_CreateWindow` never ran in that process. It follows from
+  `SDL_VIDEODRIVER=dummy`, whose driver creates the window, and from `r0 = 0`;
+  nothing logged a call. This is the handoff's guess, now with the register
+  behind it.
+- That the library was built from the source now in the tree. It is dated
+  2026-09-21 and the two files have no commit after 2026-08-09, and the
+  disassembly matches the source's opening statements, but nothing records the
+  library's build input.
+- That the *default* run reached `Mini_QueueCopy` through `entities.draw` and not
+  an earlier call. The lines before it in the case construct a texture and clear;
+  `Mini_QueueFillRects` and `Mini_RunCommandQueue` do nothing, so they cannot
+  fault. The `lr` says a copy was queued, which `draw` does.
+
+**Reach.** A real `Mini` window always runs `Mini_CreateWindow`, so on the device
+`vid_win` is set before a renderer can draw, and no shipped configuration is
+known to reach this. Unverified: nothing here ran on the device. The state is not
+only `vid_win`. `FB_W`, `FB_H` and `gfx` are set in `Mini_VideoInit` (`:401`–`:419`)
+and are also zero under another video driver, and `Mini_RenderPresent` calls
+`GFX_Flip` on that unset `gfx`. A null test in `Mini_QueueCopy` alone would
+leave `present()` to fault next.
+
+**Remedy, decided 2026-11-30: the test setup, not the driver.** Under an
+emulator every suite runs with `SDL_RENDER_DRIVER=software`
+(`cmake/Testing.cmake`, recorded in D35). That is the same
+setting the run above passed with, and `test_entities` is registered through
+`wreel_add_test`, so it needs no change of its own. The suite reads the
+rendered pixels back with `SDL_RenderReadPixels`, which the `Mini` driver does
+not implement (`Mini_RenderReadPixels` returns `SDL_Unsupported`), so the `Mini`
+driver is not what `test_entities` is testing.
+
+**A guard in the grafted driver is the operator's call, not made here.** It
+would be a change to the SDL2 that ships on the device, for a path the device
+does not take. If wanted, the narrow form is in `Mini_CreateRenderer`: fail with
+`SDL_SetError` when `vid_win` is null. `SDL_CreateRenderer` with no named driver
+then falls through to the next one (`SDL_render.c`, the loop over
+`render_drivers`), which would make the test pass with no environment variable.
+A guard in `Mini_QueueCopy` instead is not enough, for the `GFX_Flip` reason
+above. The grafted sources are the project's own and unchanged since 2026-08-09.
+
+**Status: cause pinned by reading a core; remedy recorded and not run under
+`qemu-arm`.** The setup was written 2026-11-30 for D35 and has been run on no
+`miyoomini` build. Whether `test_entities` passes under qemu with it set by
+`ctest` rather than by hand is not known; the 10/10 above was the case run
+directly with the variable exported. That needs one more container run of
+`ctest`.
 
 ---
 
-## D34 — two test row casts fail `-Wcast-align` under GCC 8.3 armhf, so the tree does not build there
+## D34 — two test row casts fail `-Wcast-align` under GCC 8.3 armhf, so the tree did not build there
 
 **HYGIENE — but it fails the build.** `tests/test_atlas.cc:489`,
 `tests/test_animation.cc:493`
@@ -2050,3 +2153,80 @@ ABI `note:` lines, no errors), then `test_atlas` and `test_animation` under
 qemu through `ctest`: 2/2 passed. That run started while the other fixes of the
 same day were still going in, so it compiled the tree as it stood then; the
 rest of the suite was not run under qemu.
+
+---
+
+## D35 — `test_audio`, `test_playlist` and `test_renderer` assert a target the `miyoomini` build is not
+
+**HYGIENE — test setup, not code.** `tests/test_audio.cc`,
+`tests/test_playlist.cc`, `tests/test_renderer.cc`, `cmake/Testing.cmake`
+
+Under `qemu-arm` on the `miyoomini` build these three suites failed on
+2026-09 and 2026-10-16 (D33's other premise failures; the run is recorded in
+[results.md](../2026-07-25-target-validation/results.md) § 2026-10-16). The code
+under test did what it says. The suites assumed two things that hold on every
+desktop preset and not there.
+
+**Audio: there is no dummy driver to request.** `cmake/Testing.cmake` has always
+set `SDL_AUDIODRIVER=dummy`, so "force the dummy driver" was never missing. The
+`miyoomini` SDL2 is built with `SDL_DUMMYAUDIO OFF` (`cmake/Dependencies.cmake`),
+so the request names a driver SDL does not have, `SDL_InitSubSystem(SDL_INIT_AUDIO)`
+fails with *Audio target 'dummy' not available* (read in `SDL_AudioInit`), and
+`audio::Device::available()` is false whatever the environment says. Nothing an
+environment variable or a `setenv` can do changes that.
+
+**Render: the "Miyoo Mini" driver wins the selection.** It is listed ahead of
+`software`, claims `SDL_RENDERER_ACCELERATED`, and creates under the dummy video
+driver. So `PreferAccelerated` has nothing to fall back from and `Accelerated`
+has nothing to refuse, which is correct behaviour and not what the three
+assertions expected.
+
+**Decision, 2026-11-30 (not fixed in the library, because nothing there is
+broken):**
+
+- **Do not enable `SDL_DUMMYAUDIO` for `miyoomini`.** That changes the SDL2 that
+  ships and reverses a recorded choice (`Dependencies.cmake`: no silent
+  fallbacks). Nobody has weighed it, and the tests do not need it.
+- **`test_audio` and `test_playlist` detect the missing driver** with
+  `SDL_GetNumAudioDrivers`/`SDL_GetAudioDriver` (`tests/audio_driver.hpp`), which
+  needs no initialised subsystem. Where `dummy` is absent the cases that need an
+  open device are skipped through `doctest::skip`, so they show as skipped in the
+  summary rather than passing, and one case in each suite asserts the contract
+  that is left: the `Device` is absent with driver `(none)`, nothing throws,
+  `Sound` and `Music` load silently, nothing plays, and `Playlist` reports no
+  current track and steps safely. Detection is by capability, not by "is this
+  qemu": a device that really had a dummy driver would run the full cases.
+- **`test_renderer` pins what it is testing.** `VideoFixture` now unsets
+  `SDL_RENDER_DRIVER`, because SDL honours that hint by name without checking
+  the requested flags, so with it set `Driver::Accelerated` never throws
+  (`SDL_CreateRenderer`, read). Where a render driver named `Miyoo Mini` is
+  listed, the three cases assert that `PreferAccelerated` and `Accelerated`
+  resolve to it and report `accelerated()`, and that an unconstrained request
+  gets it. Elsewhere they assert exactly what they did.
+- **Under an emulator, every suite gets `SDL_RENDER_DRIVER=software`**
+  (`cmake/Testing.cmake`, when `CMAKE_CROSSCOMPILING_EMULATOR` is set). This is
+  the setup D33 needs: `test_entities` segfaults with the default driver and
+  passes with `software`. It is not set for a native run, and it covers the
+  other suites that build textures, which previously ran on the Mini driver.
+  `test_renderer` is the one that clears it. This records the setup; it does
+  not settle D33's cause.
+
+**What ran, 2026-11-30, on `desktop-software` (GCC 12), out of tree:** a build
+of the five affected suites under `WREEL_WERROR` with no warnings, and
+`test_audio`, `test_playlist`, `test_renderer`, `test_atlas` and `test_entities`
+5/5 through `ctest`. `test_renderer` also passes with `SDL_RENDER_DRIVER=software`
+exported, as the emulator environment now sets it. The silent-contract cases
+were run by building `test_audio` and `test_playlist` with
+`dummy_audio_compiled()` forced false and `SDL_AUDIODRIVER=dummy_nonexistent`,
+which is the condition the `miyoomini` build is in: 4 + 3 cases ran, 6 + 4
+skipped, all green. That header edit was reverted.
+
+**Not run:** anything on the `miyoomini` build. No GCC 8.3 build, no `qemu-arm`,
+and so none of the following has been seen: that the Mini driver is listed under
+that name by the real SDL2 (read from `SDL_render_mini.c`, `.name = "Miyoo
+Mini"`, and from the 2026-10-16 failure messages), that `Accelerated` creates
+it under the dummy video driver, that `SDL_RENDER_DRIVER=software` leaves
+`test_atlas`, `test_animation` and `test_tmx` green under qemu (they passed
+without it), and that the extra skipped cases are the only difference from the
+2026-10-16 counts. Those need the `wreel-miyoomini` container, so the setup is
+**unrun on the target** until someone runs `ctest` there.

@@ -4,11 +4,17 @@
 // deterministic in CI and under qemu rather than depending on whether the
 // machine has a sound card.
 //
+// Where SDL has no dummy driver at all (the miyoomini build), no device can
+// open and the cases that need one are skipped; "without a dummy audio driver
+// ..." asserts what that target does instead. See audio_driver.hpp.
+//
 // The WAV fixture is synthesised at runtime rather than committed, so the test
 // is self-contained and still exercises real decoding.
 
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
+
+#include "audio_driver.hpp"
 
 #include <audio/device.hpp>
 #include <audio/music.hpp>
@@ -78,6 +84,10 @@ std::string write_test_wav(const std::string& path, int duration_ms = 100,
     return path;
 }
 
+// Read when the test cases register, before main(); see audio_driver.hpp.
+const doctest::skip needs_dummy_audio(!test::dummy_audio_compiled());
+const doctest::skip lacks_dummy_audio(test::dummy_audio_compiled());
+
 } // namespace
 
 TEST_CASE("Spec picks up the build-configured mixer profile")
@@ -103,7 +113,8 @@ TEST_CASE("compiled_codecs reports at least WAV and tracker support")
           codecs.end());
 }
 
-TEST_CASE("Device opens against the dummy driver and reports what it got")
+TEST_CASE("Device opens against the dummy driver and reports what it got" *
+          needs_dummy_audio)
 {
     audio::Device device;
 
@@ -123,7 +134,8 @@ TEST_CASE("volume setters clamp without throwing")
     CHECK_NOTHROW(device.set_music_volume(0.0f));
 }
 
-TEST_CASE("a WAV loads, reports a plausible duration, and plays")
+TEST_CASE("a WAV loads, reports a plausible duration, and plays" *
+          needs_dummy_audio)
 {
     audio::Device device;
     REQUIRE(device.available());
@@ -144,7 +156,7 @@ TEST_CASE("a WAV loads, reports a plausible duration, and plays")
     std::remove(path.c_str());
 }
 
-TEST_CASE("loading a missing sound throws")
+TEST_CASE("loading a missing sound throws" * needs_dummy_audio)
 {
     audio::Device device;
     REQUIRE(device.available());
@@ -153,7 +165,7 @@ TEST_CASE("loading a missing sound throws")
                     std::runtime_error);
 }
 
-TEST_CASE("loading missing music throws with a codec hint")
+TEST_CASE("loading missing music throws with a codec hint" * needs_dummy_audio)
 {
     audio::Device device;
     REQUIRE(device.available());
@@ -171,7 +183,8 @@ TEST_CASE("loading missing music throws with a codec hint")
     CHECK(threw);
 }
 
-TEST_CASE("releasing a replaced track does not stop the one that replaced it")
+TEST_CASE("releasing a replaced track does not stop the one that replaced it" *
+          needs_dummy_audio)
 {
     // Regression, 2026-07-27. ~Music guarded its halt on Mix_PlayingMusic(),
     // which answers "is ANY music playing" — SDL_mixer has one music channel
@@ -210,7 +223,8 @@ TEST_CASE("releasing a replaced track does not stop the one that replaced it")
     CHECK(replacement->playing());
 }
 
-TEST_CASE("Device is destroyed cleanly while a sound is still playing")
+TEST_CASE("Device is destroyed cleanly while a sound is still playing" *
+          needs_dummy_audio)
 {
     const std::string path = write_test_wav("test_tone_loop.wav", 100);
 
@@ -230,4 +244,33 @@ TEST_CASE("Device is destroyed cleanly while a sound is still playing")
     }
 
     std::remove(path.c_str());
+}
+
+// What a build without the dummy driver does with the SDL_AUDIODRIVER=dummy the
+// test environment asks for: the named driver does not exist, the device does
+// not open, and everything built on it degrades to silence instead of throwing.
+// This is the contract audio::Device documents, and coppers::Playlist leans on.
+TEST_CASE("without a dummy audio driver the device is absent and the rest is "
+          "silent" *
+          lacks_dummy_audio)
+{
+    audio::Device device;
+
+    CHECK_FALSE(device.available());
+    CHECK(device.driver_name() == "(none)");
+    CHECK_NOTHROW(device.set_sound_volume(0.5f));
+    CHECK_NOTHROW(device.set_music_volume(0.5f));
+
+    // A load that fails because no device is open is not the caller's mistake,
+    // so neither a missing nor a real file throws.
+    CHECK_NOTHROW(audio::Sound("data/definitely-not-here.wav"));
+    CHECK_NOTHROW(audio::Music("data/definitely-not-here.ogg"));
+
+    audio::Music music("data/complications.mod");
+    CHECK_NOTHROW(music.play());
+    CHECK_FALSE(music.playing());
+
+    audio::Sound sound("data/definitely-not-here.wav");
+    CHECK(sound.duration() == 0.0);
+    CHECK(sound.play() == -1);
 }

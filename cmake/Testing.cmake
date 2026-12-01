@@ -52,7 +52,25 @@ function(wreel_add_test name)
 
     # Tests must be headless-safe: they run in CI, under qemu, and over SSH where
     # there is no display and no audio hardware. The dummy drivers make SDL
-    # succeed deterministically instead of depending on the machine.
-    set_tests_properties(${name} PROPERTIES
-        ENVIRONMENT "WREEL_DATA_DIR=${WREEL_TEST_WORKING_DIRECTORY}/data;SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
+    # succeed deterministically instead of depending on the machine. The
+    # miyoomini SDL2 has no dummy *audio* driver (SDL_DUMMYAUDIO is off there),
+    # so on that target SDL_AUDIODRIVER=dummy names nothing and no device opens;
+    # test_audio and test_playlist assert silence there rather than playback
+    # (tests/audio_driver.hpp).
+    set(test_environment
+        "WREEL_DATA_DIR=${WREEL_TEST_WORKING_DIRECTORY}/data"
+        "SDL_VIDEODRIVER=dummy"
+        "SDL_AUDIODRIVER=dummy")
+
+    # Under an emulator, force SDL's software render driver. The miyoomini SDL2
+    # lists its own "Miyoo Mini" render driver first and picks it under the dummy
+    # video driver, where test_entities then segfaults (D33); software passes.
+    # Not set for a native run, which has no such driver and where software is
+    # already what the dummy video driver gets. test_renderer clears it for
+    # itself, because it is the suite that tests the selection.
+    if(CMAKE_CROSSCOMPILING_EMULATOR)
+        list(APPEND test_environment "SDL_RENDER_DRIVER=software")
+    endif()
+
+    set_tests_properties(${name} PROPERTIES ENVIRONMENT "${test_environment}")
 endfunction()

@@ -33,7 +33,8 @@ if(WREEL_ENABLE_GLES2)
         gles2/program.cc
         gles2/mesh_buffer.cc
         gles2/sprite_renderer.cc
-        gles2/texture.cc)
+        gles2/texture.cc
+        gles2/triangle_stream.cc)
 endif()
 
 add_library(wreel_gfx STATIC ${WREEL_GFX_SOURCES})
