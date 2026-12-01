@@ -1932,12 +1932,14 @@ is caught. `ctest --preset desktop-software` is 25/25.
 
 ## D33 — `test_entities` segfaults under `qemu-arm` on the `miyoomini` build
 
-**UB — cause not pinned.** A SIGSEGV is an invalid memory access, undefined
-behaviour in whichever library it occurs; nothing narrower is known.
-`tests/test_entities.cc`, inside the case at line 774; the faulting statement is
-not known. Seen only as `build/miyoomini-83/bin/test_entities` (GCC 8.3,
-`-DWREEL_TARGET_FIRMWARE=onion`) under `qemu-arm`. Not seen on any
-desktop preset, and nothing records the test binaries being run on the device.
+**UB — a null dereference in the grafted `Miyoo Mini` render driver, reached
+only when the video driver is not `Mini`. Cause read from a core on 2026-11-30;
+see § Core read.** `tests/test_entities.cc`, inside the case at line 774; the
+fault itself is in `Mini_QueueCopy` (`platform/miyoomini/sdl2/src/render/mini/SDL_render_mini.c`),
+which reads `vid_win->w` with `vid_win` null. Seen only as
+`build/miyoomini-83/bin/test_entities` (GCC 8.3, `-DWREEL_TARGET_FIRMWARE=onion`)
+under `qemu-arm`. Not seen on any desktop preset, and nothing records the test
+binaries being run on the device.
 
 **Reproduced 2026-10-16, by running it.** The current working tree, built
 incrementally into `build/miyoomini-83` under GCC 8.3, then run under `qemu-arm`
@@ -2001,25 +2003,87 @@ it was again 22/26. It is stamped five minutes before
 `pkg/wreel-0.2.0-onion.tar.gz` (22:53), the GCC 8.3 bundle that ran on the
 device, so it most likely comes from the same container session.
 
-**Inference, labelled as such and untested:**
+**Core read, 2026-11-30.** A fresh run in the `wreel-miyoomini` container
+(operator-run command `cmd-20261201T032858Z-49698c973a3b`: the 2026-10-16
+`bin/test_entities` under `qemu-arm`, restricted to this one case) crashed the
+default-driver run, `test case CRASHED: SIGSEGV` at `test_entities.cc:774`, exit
+139, with `REQUIRE( surface != nullptr )` at `:664` the last assertion to pass.
+The same case with `SDL_RENDER_DRIVER=software` passed, 10/10 assertions. The
+core it wrote was read by parsing its `NT_PRSTATUS` note and disassembling the
+library; no `gdb`.
 
-- The grafted `Miyoo Mini` render driver is the cause. Unset, the `miyoomini`
-  SDL2 picks that driver, and forcing `software` passes: that correlation was
-  run on 2026-10-16. The causation is inferred. The handoff's working guess is
-  that driver running without its video driver's initialisation, because
-  `SDL_VIDEODRIVER=dummy` replaces `Mini`.
-- The identical `pc` across the two root cores suggests the same fault site, most likely
-  in a shared library rather than the test binary, given the address — whether
-  the binary was rebuilt between them is not known.
-- If that is the cause, no shipped configuration reaches it: on the device the
-  `Mini` video driver is always initialised. That is unverified.
+*Verified (read from the core and the library):*
 
-**Not fixed; open.** Recorded 2026-10-16. The run each way with
-`SDL_RENDER_DRIVER` is done and locates the case, not the cause. Settling it
-needs `gdb` on a core with `build/miyoomini-83/bin/test_entities` and the
-toolchain sysroot, or the span after `white_pixel()`'s `REQUIRE` narrowed by
-running it. Whether the suite should force `software` on this target is the
-same open question the handoff raises for the three premise failures.
+- Signal 11. `pc = 0x3fefc4cc`, `lr = 0x3fef85c8`, **`r0 = 0`**. The `pc` and
+  `lr` are the same two values as in both cores at the repository root, so all
+  three crash at one instruction.
+- The core's r-x segment at `0x3fe93000` is `0x11c000` long, which is the text
+  `LOAD` of `build/miyoomini-83/lib/libSDL2-2.0.so.0.3200.10` (`memsz 0x11b44c`,
+  page-rounded). Taking that as the library's base, `pc` is offset `0x694cc`.
+  qemu's cores carry no `NT_FILE` note, so the base is matched by size, not read
+  from the core.
+- Offset `0x694cc` is inside `Mini_QueueCopy` (`0x69430`–`0x69668`, from the
+  library's symbol table) and is `ldr r9, [r0, #24]`, directly after
+  `ldr r0, [r0]` loads a global through the GOT. The next instruction is
+  `ldr sl, [r0, #28]`, and the two results are the divisors of two `__divsi3`
+  calls. `SDL_Window` has `w` at offset 24 and `h` at 28 (`SDL_sysvideo.h`), and
+  the source's first statements are `FB_W / vid_win->w` and `FB_H / vid_win->h`.
+  So the fault is the read of `vid_win->w`, with `vid_win == NULL`.
+- `lr` is the return address of `blx r6` in `SDL_RenderCopyF_REAL`, the call of
+  `renderer->QueueCopy`.
+- `vid_win` is defined at `SDL_video_mini.c:43` and assigned in exactly one place,
+  `Mini_CreateWindow` (`:272`), the `Mini` video driver's `CreateSDLWindow` hook.
+  `SDL_render_mini.c` only declares it `extern` and reads it, four times, all in
+  `Mini_QueueCopy`. `Mini_CreateRenderer` takes a `window` and does not look at
+  `vid_win`.
+
+*Inferred, not observed:*
+
+- That `Mini_CreateWindow` never ran in that process. It follows from
+  `SDL_VIDEODRIVER=dummy`, whose driver creates the window, and from `r0 = 0`;
+  nothing logged a call. This is the handoff's guess, now with the register
+  behind it.
+- That the library was built from the source now in the tree. It is dated
+  2026-09-21 and the two files have no commit after 2026-08-09, and the
+  disassembly matches the source's opening statements, but nothing records the
+  library's build input.
+- That the *default* run reached `Mini_QueueCopy` through `entities.draw` and not
+  an earlier call. The lines before it in the case construct a texture and clear;
+  `Mini_QueueFillRects` and `Mini_RunCommandQueue` do nothing, so they cannot
+  fault. The `lr` says a copy was queued, which `draw` does.
+
+**Reach.** A real `Mini` window always runs `Mini_CreateWindow`, so on the device
+`vid_win` is set before a renderer can draw, and no shipped configuration is
+known to reach this. Unverified: nothing here ran on the device. The state is not
+only `vid_win`. `FB_W`, `FB_H` and `gfx` are set in `Mini_VideoInit` (`:401`–`:419`)
+and are also zero under another video driver, and `Mini_RenderPresent` calls
+`GFX_Flip` on that unset `gfx`. A null test in `Mini_QueueCopy` alone would
+leave `present()` to fault next.
+
+**Remedy, decided 2026-11-30: the test setup, not the driver.** Under an
+emulator every suite runs with `SDL_RENDER_DRIVER=software`
+(`cmake/Testing.cmake`, recorded in D35). That is the same
+setting the run above passed with, and `test_entities` is registered through
+`wreel_add_test`, so it needs no change of its own. The suite reads the
+rendered pixels back with `SDL_RenderReadPixels`, which the `Mini` driver does
+not implement (`Mini_RenderReadPixels` returns `SDL_Unsupported`), so the `Mini`
+driver is not what `test_entities` is testing.
+
+**A guard in the grafted driver is the operator's call, not made here.** It
+would be a change to the SDL2 that ships on the device, for a path the device
+does not take. If wanted, the narrow form is in `Mini_CreateRenderer`: fail with
+`SDL_SetError` when `vid_win` is null. `SDL_CreateRenderer` with no named driver
+then falls through to the next one (`SDL_render.c`, the loop over
+`render_drivers`), which would make the test pass with no environment variable.
+A guard in `Mini_QueueCopy` instead is not enough, for the `GFX_Flip` reason
+above. The grafted sources are the project's own and unchanged since 2026-08-09.
+
+**Status: cause pinned by reading a core; remedy recorded and not run under
+`qemu-arm`.** The setup was written 2026-11-30 for D35 and has been run on no
+`miyoomini` build. Whether `test_entities` passes under qemu with it set by
+`ctest` rather than by hand is not known; the 10/10 above was the case run
+directly with the variable exported. That needs one more container run of
+`ctest`.
 
 ---
 

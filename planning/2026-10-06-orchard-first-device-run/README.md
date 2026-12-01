@@ -346,7 +346,7 @@ the loader prefix (the host's binfmt registration supplies qemu itself):
 
 ```sh
 sg docker -c 'docker run --rm -v "$PWD":"$PWD" -w "$PWD" -u "$(id -u):$(id -g)" \
-    -e QEMU_LD_PREFIX=/opt/miyoomini-toolchain/arm-linux-gnueabihf/sysroot \
+    -e QEMU_LD_PREFIX=/opt/miyoomini-toolchain/usr/arm-linux-gnueabihf/sysroot \
     wreel-miyoomini sh -c "\
       cmake --build build/miyoomini-83 && \
       ctest --test-dir build/miyoomini-83 --output-on-failure"'
