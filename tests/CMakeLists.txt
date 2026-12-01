@@ -33,6 +33,11 @@ wreel_add_test(test_audio   LIBS wreel::audio)
 wreel_add_test(test_assets  LIBS wreel::rig)
 wreel_add_test(test_timing  LIBS wreel::rig)
 
+# rig::Pad under synthetic events. A Pad initialises the game-controller
+# subsystem, which needs no video device and finds no pad on a headless box; a
+# machine with one attached makes the axis cases skip themselves.
+wreel_add_test(test_rig_input LIBS wreel::rig)
+
 # Free functions over a TileLayer and two rectangles, so despite linking
 # wreel::game — and through it wreel::gfx — it opens no window, loads no
 # texture and reads no fixture. The layers are built in the test.

@@ -172,6 +172,8 @@ Pad::Pad()
 {
     std::memset(_down, 0, sizeof(_down));
     std::memset(_pressed, 0, sizeof(_pressed));
+    std::memset(_released, 0, sizeof(_released));
+    std::memset(_axis_down, 0, sizeof(_axis_down));
 
     // JOYSTICK may already be up — gfx::System initialises it — but
     // GAMECONTROLLER usually is not, and SDL_GameControllerOpen needs it.
@@ -264,6 +266,7 @@ void Pad::close_device()
 void Pad::begin_frame()
 {
     std::memset(_pressed, 0, sizeof(_pressed));
+    std::memset(_released, 0, sizeof(_released));
 }
 
 void Pad::set(Button button, bool is_down)
@@ -278,7 +281,26 @@ void Pad::set(Button button, bool is_down)
     if (is_down && !_down[index]) {
         _pressed[index] = true;
     }
+    if (!is_down && _down[index]) {
+        _released[index] = true;
+    }
     _down[index] = is_down;
+}
+
+// axis 0 is horizontal, 1 is vertical; SDL's y grows downward, so the positive
+// end of axis 1 is Down.
+void Pad::set_axis(int axis, int value)
+{
+    static const Button directions[2][2] = {{Button::Left, Button::Right},
+                                            {Button::Up, Button::Down}};
+    const bool held[2] = {value<-axis_dead_zone, value> axis_dead_zone};
+    for (int side = 0; side < 2; ++side) {
+        // Only a crossing of the dead zone is passed on; see _axis_down.
+        if (held[side] != _axis_down[axis][side]) {
+            _axis_down[axis][side] = held[side];
+            set(directions[axis][side], held[side]);
+        }
+    }
 }
 
 void Pad::handle_event(const SDL_Event& event)
@@ -358,6 +380,28 @@ void Pad::handle_event(const SDL_Event& event)
         break;
     }
 
+    case SDL_CONTROLLERAXISMOTION: {
+        if (event.caxis.which != _instance) {
+            break;
+        }
+        if (event.caxis.axis == SDL_CONTROLLER_AXIS_LEFTX) {
+            set_axis(0, event.caxis.value);
+        } else if (event.caxis.axis == SDL_CONTROLLER_AXIS_LEFTY) {
+            set_axis(1, event.caxis.value);
+        }
+        break;
+    }
+
+    case SDL_JOYAXISMOTION: {
+        // Ignored when a controller is open, for the reason given at
+        // SDL_JOYBUTTONDOWN.
+        if (_mapped || event.jaxis.which != _instance || event.jaxis.axis > 1) {
+            break;
+        }
+        set_axis(event.jaxis.axis, event.jaxis.value);
+        break;
+    }
+
     default:
         break;
     }
@@ -373,6 +417,12 @@ bool Pad::pressed(Button button) const
 {
     const int index = static_cast<int>(button);
     return (index >= 0 && index < button_count) && _pressed[index];
+}
+
+bool Pad::released(Button button) const
+{
+    const int index = static_cast<int>(button);
+    return (index >= 0 && index < button_count) && _released[index];
 }
 
 } // namespace rig
