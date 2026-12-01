@@ -159,7 +159,9 @@ What has been run, and where:
   under qemu, 2026-10-16: 20 of the 24 suites that built passed (`test_atlas` and
   `test_animation` did not build then, D34); `test_audio`,
   `test_playlist` and `test_renderer` fail on that target's premises, and
-  `test_entities` segfaults (D33, open).
+  `test_entities` segfaults (D33, open: the cause was read from a core on
+  2026-11-30, and the remedy, forcing the software render driver under an
+  emulator, has not run under qemu).
 - **`metaballs`, 2026-11-30, on branch `feat/metaballs-and-cleanup` at `220678f`
   (not yet on `master`):** `desktop-debug` built with zero warnings under
   `WREEL_WERROR` and passed 29/29, including `test_gles2` and `test_metaballs`

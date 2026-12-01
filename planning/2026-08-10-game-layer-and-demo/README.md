@@ -213,6 +213,9 @@ qemu run does.**
   September session's transcript; no log of it is in the tree. The segfault is
   [D33](../2026-07-25-cxx17-modernization/defects.md#d33--test_entities-segfaults-under-qemu-arm-on-the-miyoomini-build),
   which also records a second core from 2026-10-06 stopped at the same `pc`.
+  *Since then (2026-11-30)* D33 records the cause read from a fresh core, a null
+  `vid_win` in the grafted driver's `Mini_QueueCopy`; its remedy, the D35 test
+  setup, has not run under qemu.
 - **Under `qemu-arm`, 2026-10-16**, on the current working tree, with its logs
   in a scratch directory outside the repository: the build fails on D34, so `test_atlas` and `test_animation` were excluded. 20 of
   the other 24 pass, `test_orchard` among them; the same four fail.

@@ -225,7 +225,9 @@ died on an API error after finishing the GCC 8.3 build and before reporting.
   bundle build, five minutes before the tarball; nothing records which command
   produced it. Both are SIGSEGV with the same pc and lr. Recorded as
   [D33](../2026-07-25-cxx17-modernization/defects.md) on 2026-10-16, cause still
-  not pinned.
+  not pinned. *Since then (2026-11-30):* the cause was read from a fresh core,
+  a null `vid_win` in `Mini_QueueCopy`, and the remedy is the D35 test setup,
+  which has not run under qemu; D33 has the evidence and its limits.
 - **`tools/make_tilemap.py` rewrites `data/tileset.png` from the pack**, which
   would silently erase the fourteen baked cloud tiles. No guard, no failing test.
 - **`check_layout()` in `make_orchard_level.py`** checks that a branch is not
@@ -298,7 +300,9 @@ workload, which is what the first run measures.
       build pass, the same four failing; `test_entities` crashes in the case at
       `:774` and passes 31/31 with `SDL_RENDER_DRIVER=software` (results.md
       § 2026-10-16, D33). Still open: pinning the cause, and the premise-failure
-      decision
+      decision. (As of 2026-11-30 the cause is read from a core and the
+      premise-failure decision is D35; neither remedy has run under qemu. See
+      D33.)
 - [x] Fix D34 (2026-11-25), the two `-Wcast-align` errors that stop group 7 building under
       GCC 8.3 (found 2026-10-16), then build `test_atlas` and `test_animation`
       there and run them under qemu
@@ -455,6 +459,7 @@ still works. The `--verbose` log then names the keysym that did arrive.
 > 5. The `test_entities` fault is D33 in `defects.md`, with both cores at the
 >    root. Open them in gdb if the container has one; pin the cause or say it is
 >    not pinned, and update D33 either way.
+>    (Done 2026-11-30: D33 now records the cause read from a fresh core.)
 > 6. Tell me exactly what to copy to the card and how to do runs 2 and 3; run 1
 >    is recorded. I run
 >    the device and bring back `stdout.log` files to the repository root; when
