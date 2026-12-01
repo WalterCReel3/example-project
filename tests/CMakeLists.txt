@@ -25,6 +25,8 @@ wreel_add_test(test_string  LIBS wreel::util)
 # that keeps it in this group. See include/loaders/sparrow.hpp.
 wreel_add_test(test_sparrow LIBS wreel::loaders wreel::posix)
 wreel_add_test(test_xml     LIBS wreel::util wreel::posix)
+# Where SDL has no dummy audio driver (miyoomini) the playback cases skip and one
+# case asserts the silent contract instead; see audio_driver.hpp.
 wreel_add_test(test_audio   LIBS wreel::audio)
 
 # wreel::rig links SDL2, but neither of these initialises a subsystem:
@@ -68,12 +70,16 @@ wreel_add_test(test_glyphs
 
 # Opens the mixer under the dummy audio driver and loads the real .mod files, so
 # it covers libxmp actually accepting and rejecting them rather than a stand-in.
+# Without a dummy audio driver (miyoomini) the playback cases skip and a silence
+# case runs in their place.
 wreel_add_test(test_playlist
                SOURCES test_playlist.cc ../coppers/playlist.cc
                LIBS wreel::audio wreel::rig)
 
 # Needs a video subsystem, so it runs under SDL_VIDEODRIVER=dummy like the audio
-# tests run under the dummy audio driver.
+# tests run under the dummy audio driver. It clears SDL_RENDER_DRIVER, which
+# cmake/Testing.cmake sets under an emulator, and expects the miyoomini "Miyoo
+# Mini" render driver there instead of software.
 wreel_add_test(test_renderer LIBS wreel::gfx)
 
 # Same, and for a stronger reason: half of it reads back rendered pixels through

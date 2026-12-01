@@ -2089,3 +2089,80 @@ ABI `note:` lines, no errors), then `test_atlas` and `test_animation` under
 qemu through `ctest`: 2/2 passed. That run started while the other fixes of the
 same day were still going in, so it compiled the tree as it stood then; the
 rest of the suite was not run under qemu.
+
+---
+
+## D35 — `test_audio`, `test_playlist` and `test_renderer` assert a target the `miyoomini` build is not
+
+**HYGIENE — test setup, not code.** `tests/test_audio.cc`,
+`tests/test_playlist.cc`, `tests/test_renderer.cc`, `cmake/Testing.cmake`
+
+Under `qemu-arm` on the `miyoomini` build these three suites failed on
+2026-09 and 2026-10-16 (D33's other premise failures; the run is recorded in
+[results.md](../2026-07-25-target-validation/results.md) § 2026-10-16). The code
+under test did what it says. The suites assumed two things that hold on every
+desktop preset and not there.
+
+**Audio: there is no dummy driver to request.** `cmake/Testing.cmake` has always
+set `SDL_AUDIODRIVER=dummy`, so "force the dummy driver" was never missing. The
+`miyoomini` SDL2 is built with `SDL_DUMMYAUDIO OFF` (`cmake/Dependencies.cmake`),
+so the request names a driver SDL does not have, `SDL_InitSubSystem(SDL_INIT_AUDIO)`
+fails with *Audio target 'dummy' not available* (read in `SDL_AudioInit`), and
+`audio::Device::available()` is false whatever the environment says. Nothing an
+environment variable or a `setenv` can do changes that.
+
+**Render: the "Miyoo Mini" driver wins the selection.** It is listed ahead of
+`software`, claims `SDL_RENDERER_ACCELERATED`, and creates under the dummy video
+driver. So `PreferAccelerated` has nothing to fall back from and `Accelerated`
+has nothing to refuse, which is correct behaviour and not what the three
+assertions expected.
+
+**Decision, 2026-11-30 (not fixed in the library, because nothing there is
+broken):**
+
+- **Do not enable `SDL_DUMMYAUDIO` for `miyoomini`.** That changes the SDL2 that
+  ships and reverses a recorded choice (`Dependencies.cmake`: no silent
+  fallbacks). Nobody has weighed it, and the tests do not need it.
+- **`test_audio` and `test_playlist` detect the missing driver** with
+  `SDL_GetNumAudioDrivers`/`SDL_GetAudioDriver` (`tests/audio_driver.hpp`), which
+  needs no initialised subsystem. Where `dummy` is absent the cases that need an
+  open device are skipped through `doctest::skip`, so they show as skipped in the
+  summary rather than passing, and one case in each suite asserts the contract
+  that is left: the `Device` is absent with driver `(none)`, nothing throws,
+  `Sound` and `Music` load silently, nothing plays, and `Playlist` reports no
+  current track and steps safely. Detection is by capability, not by "is this
+  qemu": a device that really had a dummy driver would run the full cases.
+- **`test_renderer` pins what it is testing.** `VideoFixture` now unsets
+  `SDL_RENDER_DRIVER`, because SDL honours that hint by name without checking
+  the requested flags, so with it set `Driver::Accelerated` never throws
+  (`SDL_CreateRenderer`, read). Where a render driver named `Miyoo Mini` is
+  listed, the three cases assert that `PreferAccelerated` and `Accelerated`
+  resolve to it and report `accelerated()`, and that an unconstrained request
+  gets it. Elsewhere they assert exactly what they did.
+- **Under an emulator, every suite gets `SDL_RENDER_DRIVER=software`**
+  (`cmake/Testing.cmake`, when `CMAKE_CROSSCOMPILING_EMULATOR` is set). This is
+  the setup D33 needs: `test_entities` segfaults with the default driver and
+  passes with `software`. It is not set for a native run, and it covers the
+  other suites that build textures, which previously ran on the Mini driver.
+  `test_renderer` is the one that clears it. This records the setup; it does
+  not settle D33's cause.
+
+**What ran, 2026-11-30, on `desktop-software` (GCC 12), out of tree:** a build
+of the five affected suites under `WREEL_WERROR` with no warnings, and
+`test_audio`, `test_playlist`, `test_renderer`, `test_atlas` and `test_entities`
+5/5 through `ctest`. `test_renderer` also passes with `SDL_RENDER_DRIVER=software`
+exported, as the emulator environment now sets it. The silent-contract cases
+were run by building `test_audio` and `test_playlist` with
+`dummy_audio_compiled()` forced false and `SDL_AUDIODRIVER=dummy_nonexistent`,
+which is the condition the `miyoomini` build is in: 4 + 3 cases ran, 6 + 4
+skipped, all green. That header edit was reverted.
+
+**Not run:** anything on the `miyoomini` build. No GCC 8.3 build, no `qemu-arm`,
+and so none of the following has been seen: that the Mini driver is listed under
+that name by the real SDL2 (read from `SDL_render_mini.c`, `.name = "Miyoo
+Mini"`, and from the 2026-10-16 failure messages), that `Accelerated` creates
+it under the dummy video driver, that `SDL_RENDER_DRIVER=software` leaves
+`test_atlas`, `test_animation` and `test_tmx` green under qemu (they passed
+without it), and that the extra skipped cases are the only difference from the
+2026-10-16 counts. Those need the `wreel-miyoomini` container, so the setup is
+**unrun on the target** until someone runs `ctest` there.
