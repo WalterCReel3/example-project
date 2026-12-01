@@ -142,6 +142,16 @@ if(WREEL_BUILD_METABALLS)
                    LIBS wreel::gfx)
 endif()
 
+# marchingcubes/mc.cc and shaders.cc are compiled in for the same reason. Most
+# of this test is pure arithmetic on a grid; the cases that need a GLES2 context
+# return without asserting when there is none, like test_metaballs.
+if(WREEL_BUILD_MARCHINGCUBES)
+    wreel_add_test(test_marchingcubes
+                   SOURCES test_marchingcubes.cc ../marchingcubes/mc.cc
+                           ../marchingcubes/shaders.cc
+                   LIBS wreel::gfx)
+endif()
+
 # --- Priority queue ----------------------------------------------------------
 #
 # test_string.cc above is the important one and is not yet complete.
