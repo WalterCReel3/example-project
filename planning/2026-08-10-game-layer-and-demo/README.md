@@ -8,9 +8,9 @@ end as of 2026-09-14 — see
 had its cues and music since 2026-09-15. It has run once on a Miyoo Mini, from
 the GCC 8.3 Onion bundle, and was played to the goal
 ([results.md](../2026-07-25-target-validation/results.md), 2026-10-06).
-`orchard/` and everything after #18 is committed on `feature/orchard-demo` as
-`3af0cb9`..`37bd1bb` (2026-10-16), pushed per the local reflog (remote not
-checked, PR existence unknown). See
+`orchard/` and everything after #18 was committed on `feature/orchard-demo` as
+`3af0cb9`..`37bd1bb` (2026-10-16) and reached `master` squashed in #19
+(`0d760e5`, 2026-11-25). See
 [Where this stands](#where-this-stands-2026-10-16).
 **Written:** 2026-08-10
 **Blocked by:** nothing. The frame-name question that held the art ingest and
@@ -33,11 +33,11 @@ The **layer** is complete, one piece smaller than it was, and all of it is
 committed: everything through `game::Camera` merged as `a9ca839` on PR #16;
 `game::Level` and `game::Action` merged as `c1a1c00` on PR #17, which also
 carried D28–D30; the deletion of `game::Action` merged as `62714da` on PR #18,
-2026-09-04. Nothing after that is on `master`.
+2026-09-04. Nothing after that was on `master` on 2026-10-16; the game arrived
+with #19 (`0d760e5`, 2026-11-25, squashed, so the SHAs below are not on `master`).
 
-The **game** exists and is committed on `feature/orchard-demo` (cut from
-`62714da` on 2026-10-06), pushed per the local reflog; the remote was not
-checked and no PR is known. `orchard` has the level, the player,
+The **game** exists and was committed on `feature/orchard-demo` (cut from
+`62714da` on 2026-10-06); it is on `master` since #19. `orchard` has the level, the player,
 the cast, the rules, the HUD, the cues and the music; the table below has each
 slice. It was committed 2026-10-16 in the groups
 [orchard-first-device-run](../2026-10-06-orchard-first-device-run/) laid out:
@@ -64,7 +64,7 @@ disabled, and `desktop-debug`, 35 TUs recompiled (ccache misses), both build the
 current working tree with zero warnings under `WREEL_WERROR` and pass **26/26**
 ([results.md § 2026-10-16](../2026-07-25-target-validation/results.md)).
 
-**Under GCC 8.3, 2026-10-16, the current tree does not build.** An incremental
+**Under GCC 8.3, 2026-10-16, the tree did not build.** An incremental
 build in `build/miyoomini-83` stops on two `-Wcast-align` errors in the
 mirroring tests below,
 [D34](../2026-07-25-cxx17-modernization/defects.md), since fixed 2026-11-25. Under `qemu-arm`, 20 of the
@@ -88,8 +88,8 @@ whose commit plan has since been extended to eight groups; this is group 7
 Not run on a device. The 2026-10-16 desktop runs above compiled and passed its
 tests. Under GCC 8.3 its library code compiles but `test_atlas` and
 `test_animation` do not (D34), so their new cases have not run there;
-`test_orchard`, with its facing cases, passed under `qemu-arm`. It needs D34
-fixed before it goes into a bundle.
+`test_orchard`, with its facing cases, passed under `qemu-arm`. D34 has since
+been fixed; per the handoff's task list the bundle has not been rebuilt to carry it.
 
 The rest of this section is the 2026-09-01 account of the layer, with its
 statements of state brought up to date.
@@ -1842,7 +1842,7 @@ honoured — see decision 11.
       run once on a Miyoo Mini, played to the goal**
       ([results.md](../2026-07-25-target-validation/results.md)). The
       `docs/DEVELOPMENT.md § Status` rows for `orchard` and the Onion bundle
-      exist, and the work is committed (`3af0cb9`..`37bd1bb`, 2026-10-16). What
+      exist, and the work is committed (`3af0cb9`..`37bd1bb`, 2026-10-16; on `master` squashed in #19). What
       the device run has not covered is in
       [orchard-first-device-run](../2026-10-06-orchard-first-device-run/)
 

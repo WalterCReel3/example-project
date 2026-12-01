@@ -4,12 +4,14 @@
 and built into the Onion bundle under GCC 8.3, and device run 1 has been done
 and recorded ([results.md](../2026-07-25-target-validation/results.md)
 § 2026-10-06). Runs 2 and 3 have no log. The tree is committed on
-`feature/orchard-demo` as eight commits, `3af0cb9`..`37bd1bb` (2026-10-16;
-pushed per the local reflog — see [Where the tree is](#where-the-tree-is)), and
-has moved on since the bundle was built (group 7, `1b811fd`).
-Group 7 does not build under GCC 8.3 (2026-10-16, D34) and has to be fixed
-before it ships.
-**Written:** 2026-10-06; status, commit plan and tasks updated 2026-10-16
+`feature/orchard-demo` as eight commits, `3af0cb9`..`37bd1bb` (2026-10-16),
+which reached `master` squashed in #19 (`0d760e5`, 2026-11-25) — see
+[Where the tree is](#where-the-tree-is). The tree has moved on since the bundle
+was built (group 7, `1b811fd`). Group 7 did not build under GCC 8.3
+(2026-10-16, D34); D34 is fixed (#20); the task to rebuild the bundle is
+still open below.
+**Written:** 2026-10-06; status, commit plan and tasks updated 2026-10-16;
+merge state corrected 2026-11-30
 
 This is a handoff. The session that wrote it could edit and build on the dev box
 but was refused `git commit` and every `docker` command by its permission mode,
@@ -41,8 +43,9 @@ into 6, then `37bd1bb`, which records them in the status lines.
 
 **Pushed, per the local record:** `git reflog` shows `update by push` for
 `origin/feature/orchard-demo` at `9921511` (12:50 -0400) and `37bd1bb` (12:52)
-on 2026-10-16, and that remote-tracking ref equals `37bd1bb`. The remote itself
-was not checked, and whether a PR exists is unknown.
+on 2026-10-16, and that remote-tracking ref equals `37bd1bb`. The branch
+landed on `master` as #19 (`0d760e5`), a squash, so these SHAs are not
+ancestors of `master`; whether the remote branch still exists was not checked.
 
 The plan is kept below as it was written, before the commits. Before them, the
 index held the game as the September builders staged it and the working tree
@@ -308,7 +311,7 @@ workload, which is what the first run measures.
 - [x] Device run 1 below — the user's. Root `stdout.log`; recorded in
       [results.md](../2026-07-25-target-validation/results.md) § 2026-10-06
 - [ ] Device runs 2 and 3 below — the user's. No log in the tree for either
-- [ ] Rebuild the bundle under GCC 8.3 once D34 is fixed (group 7 is
+- [ ] Rebuild the bundle under GCC 8.3 (D34 is fixed as of 2026-11-25; group 7 is
       committed, `1b811fd`): the bundle on the card predates it, so mirroring has not
       been seen on the `Miyoo Mini` driver
 

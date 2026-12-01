@@ -1984,7 +1984,7 @@ same open question the handoff raises for the three premise failures.
 
 ---
 
-## D34 — two test row casts fail `-Wcast-align` under GCC 8.3 armhf, so the tree does not build there
+## D34 — two test row casts fail `-Wcast-align` under GCC 8.3 armhf, so the tree did not build there
 
 **HYGIENE — but it fails the build.** `tests/test_atlas.cc:489`,
 `tests/test_animation.cc:493`

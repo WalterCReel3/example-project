@@ -138,12 +138,16 @@ What has been run, and where:
 
 - **Dev box:** `desktop-software` (full compile, ccache disabled) and
   `desktop-debug` both build with zero warnings under `WREEL_WERROR` and pass
-  26/26 suites, 2026-10-16, on the tree since committed through `9921511`.
-- **GCC 8.3 (`miyoomini` device toolchain), 2026-10-16:** the same tree
-  does **not** build under `-Werror`: two `-Wcast-align` errors in the
-  mirroring tests, committed in `1b811fd` (D34 in
-  [defects.md](planning/2026-07-25-cxx17-modernization/defects.md), open).
-  Incremental build; library and demo code compiled.
+  26/26 suites, 2026-10-16, on the tree since committed through `9921511`
+  (those branch commits reached `master` squashed, in #19).
+- **GCC 8.3 (`miyoomini` device toolchain), 2026-10-16:** the same tree did
+  **not** build under `-Werror`: two `-Wcast-align` errors in the mirroring
+  tests (D34 in
+  [defects.md](planning/2026-07-25-cxx17-modernization/defects.md)). Incremental
+  build; library and demo code compiled. **Fixed in #20.** On 2026-11-25 a fresh
+  full `miyoomini` build in the container built clean under `-Werror`, and
+  `test_atlas` and `test_animation` passed under qemu. That was the tree
+  mid-edit, not `master`, and the rest of the suite was not run after the fix.
 - **Miyoo Mini hardware**, from the GCC 8.3 bundle: `coppers` and `wreel-diag`
   (2026-07-28 to 2026-08-08; `coppers` on stock firmware as well as OnionOS),
   and `orchard`, played to the goal at 59.7 fps on the `software` driver under
@@ -151,7 +155,8 @@ What has been run, and where:
   2026-10-06 entry).
 - **Under qemu only:** the `rk3326` and `h700` cross builds and their tests,
   last on 2026-07-27 when the suite was 15. The GCC 8.3 `miyoomini` build
-  under qemu, 2026-10-16: 20 of the 24 suites that build pass; `test_audio`,
+  under qemu, 2026-10-16: 20 of the 24 suites that built passed (`test_atlas` and
+  `test_animation` did not build then, D34); `test_audio`,
   `test_playlist` and `test_renderer` fail on that target's premises, and
   `test_entities` segfaults (D33, open).
 - **Never run:** anything on the Mali handhelds (`rk3326`, `h700`), the `steam`
