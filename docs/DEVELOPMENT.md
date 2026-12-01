@@ -453,7 +453,10 @@ cmake --preset desktop-software              # or -DWREEL_DEP_CACHE=...
 
 **Refreshing after a pin changes.** Edit the `WREEL_PIN_*` line, then re-run the
 same `fetch-deps-cache.sh` command with network. It fetches only what is
-missing and leaves the rest. Until it has been re-run, configure stops with the
+missing and leaves the rest: a ref the mirror already has is reported as `have`
+and skipped, so re-running on an existing directory with unchanged pins fetches
+nothing and verifies nothing (it still prints `cache ready`). "Refresh" is true
+only for new pins; to re-fetch, use a fresh `--cache` directory. Until it has been re-run, configure stops with the
 command to run, rather than failing inside a git checkout of a tag the cache
 never fetched: the script writes `PINS` last, and configure compares it with the
 pins it is about to use. Old tags stay in the mirrors; delete the directory to
@@ -546,9 +549,9 @@ three things here:
 - **ccache.** `~/.cache/ccache` is read-only, and ccache *fails the compile*
   rather than falling back. `export CCACHE_DISABLE=1` (the script does this when
   it finds the directory unwritable), or point `CCACHE_DIR` into the worktree.
-- **`/tmp`.** `test_renderer`, `test_atlas` and `test_animation` write
-  `/tmp/wreel-test-*.bmp` by hard-coded path and fail on a read-only `/tmp`; the
-  other 23 suites pass. Not fixed here, and not a defect in the build.
+- **`/tmp`.** `test_renderer`, `test_atlas` and `test_animation` write their
+  scratch BMPs under `$TMPDIR` when it is set and non-empty, else `/tmp`
+  (`tests/temp_path.hpp`), so a read-only `/tmp` no longer fails them.
 - **The cache and the main checkout** are readable but not writable, which is
   all the build asks of them. Populating or refreshing the cache needs network
   and write access, so it is an operator step.
@@ -676,7 +679,7 @@ Later runs, each recorded in its Status row above:
 | `miyoomini` under GCC 8.3, the 2026-10-16 tree, default target | 2026-10-16, incremental, in `build/miyoomini-83`: **fails under `-Werror`**, two `-Wcast-align` errors in test code (D34) |
 | `miyoomini` under GCC 8.3, after D34's fix | 2026-11-25, operator-run in the `wreel-miyoomini` container (`cmd-20261125T200652Z-90db24650172`, as recorded in D34): a fresh configure and full build of the `miyoomini` preset with `WREEL_WERROR` on built clean, 555 steps, the log carrying only GCC 7.1 ABI `note:` lines; `test_atlas` and `test_animation` 2/2 under qemu through `ctest`. The tree was still being edited that day, so this is not a build of `master`; the rest of the suite was not run under qemu, and no log of the run is in the tree beyond D34's account |
 | `desktop-software` full compile → `ctest` | 2026-10-16: `CCACHE_DISABLE=1`, `--clean-first`, 658/658 steps, zero warnings, **26/26** |
-| Offline worktree, `desktop-software` configure → build → `ctest` | 2026-11-25, in a sandboxed session, with `WREEL_DEP_CACHE` pointing at a cache populated from local clones (not from github.com). Configure cloned from the cache; 658/658 steps, no compiler warnings under `WREEL_WERROR`; **23/26** tests. `test_renderer`, `test_atlas` and `test_animation` fail only because they write a hardcoded `/tmp/wreel-test-*.bmp` and the sandbox's `/tmp` is read-only. Not run as `new-worktree.sh`'s own verify step: the worktree was made with `--no-verify` from `37bd1bb` and the uncommitted files copied in, so the script's configure/build/ctest path itself is unrun |
+| Offline worktree, `desktop-software` configure → build → `ctest` | 2026-11-30, in a sandboxed session (`/tmp` read-only, ccache directory unwritable), as `scripts/new-worktree.sh`'s own verify step (not `--no-verify`) from `5cc9549`, run twice, once per cache directory: `~/.cache/wreel-deps` (populated 2026-11-25) and `~/.cache/wreel-deps-github` (fetched by `scripts/fetch-deps-cache.sh` from github.com, operator-run, exit 0, 18 s, 11 `fetch` lines, 66 MB). Each log shows `cloning from the offline cache`, the `CCACHE_DISABLE` branch taken, 658/658 steps, no line matching `warning:` or `error:` under `WREEL_WERROR`, `100% tests passed, 0 tests failed out of 26`, `worktree ready and verified`, no network. The two caches have identical `PINS` and all 11 mirror `HEAD`s agree, so the 2026-11-25 cache, whose provenance was recorded as local clones, held the same upstream commits. The script takes `WREEL_DEP_CACHE`, else `${XDG_CACHE_HOME:-$HOME/.cache}/wreel-deps`, and exports it to its own configure; a bare `cmake --preset` finds a cache only when `WREEL_DEP_CACHE` is set, and the default directory is still the 2026-11-25 one. Relayed from the `deps-cache-offline` task result; not re-run when this row was written. Not run: `desktop-debug` or `miyoomini` against the cache, the `docker run -v "$WREEL_DEP_CACHE":/cache:ro` path, a ccache-enabled build, `--venv create`, `--sunny` |
 | `desktop-debug` build → `ctest` | 2026-10-16: 35 TUs recompiled (ccache misses), zero warnings, **26/26** |
 | `metaballs` tree, `desktop-debug` and `desktop-software` | 2026-11-30, out-of-tree builds under `$TMPDIR` with ccache redirected (the sandbox's `~/.cache/ccache` is read-only) and dependencies from the main checkout's pristine `_deps` sources, via `FETCHCONTENT_SOURCE_DIR_*`; branch `feat/metaballs-and-cleanup` at `220678f`, GCC 12.2. `desktop-debug`: zero warnings under `WREEL_WERROR`, **29/29**, `test_gles2` and `test_metaballs` asserting rather than skipping (10 and 6 assertions). `desktop-software`: configures with `skratch` and `metaballs` off, zero warnings, **27/27**, neither binary built. Relayed from the builder's task result; the suite counts agree with `tests/CMakeLists.txt`, but nothing was rebuilt when this row was written. Not run: `miyoomini`, GCC 8.3, real display, real audio device |
 
