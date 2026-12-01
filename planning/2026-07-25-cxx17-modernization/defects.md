@@ -12,7 +12,8 @@ replacement, D12 and D13 while clearing warnings from the same files, and D14–
 while replacing the logger. D3's resolution changed at the same time. D6 carried a
 factual error and **D4 turned out not to be a defect at all** — both corrected in
 place. Everything else is as originally written, apart from the fixes recorded in
-the entries themselves: D5, D6, D11, D13, D26, D29 and D34 on 2026-11-25.
+the entries themselves: D5, D6, D11, D13, D26, D29 and D34 on 2026-11-25, and D19
+on 2026-11-30.
 
 ---
 
@@ -744,7 +745,7 @@ still lists only `libm.so.6` and `libc.so.6` as `NEEDED`. No bootstrap change.
 
 ## D19 — `WREEL_WERROR=ON` took effect in no existing build directory
 
-**WRONG.** [`cmake/ProjectOptions.cmake:51`](../../cmake/ProjectOptions.cmake)
+**WRONG.** [`cmake/ProjectOptions.cmake`](../../cmake/ProjectOptions.cmake)
 
 ```cmake
 option(WREEL_WERROR "Treat warnings as errors" ON)
@@ -781,12 +782,50 @@ tree really was as clean as claimed. The defect is that this was not *verified* 
 the builds that claimed to verify it — every "zero warnings under `-Werror`" line
 in the status table was produced by a build with `-Werror` off.
 
-**Not yet fixed.** The options are to `FORCE` the cache value like
-`Dependencies.cmake` does for the SDL GL flags, to set it in `CMakePresets.json`
-where a preset's `cacheVariables` are applied on every configure, or to leave the
-default alone and accept that flipping one is a per-developer reconfigure. Worth
-deciding rather than patching, because the general question — which of these
-options are settings and which are defaults — applies to all of them.
+**Fixed** 2026-11-30 by setting `WREEL_WERROR` to `ON` in the `base` configure
+preset in [`CMakePresets.json`](../../CMakePresets.json), which every preset
+inherits. A preset's `cacheVariables` are applied on every `cmake --preset`, so
+the value reaches a build directory configured long ago, and a `-D` on the command
+line still beats it. Of the three remedies:
+
+- **`FORCE` in `ProjectOptions.cmake`: rejected.** It would reach every directory,
+  including ones configured without a preset, but it also overrides an explicit
+  `-DWREEL_WERROR=OFF`, so the opt-out the default exists alongside would stop
+  working. `Dependencies.cmake` forces the SDL GL flags because those are derived
+  from device capability and nobody is meant to set them; this one is a
+  developer's setting, which is the difference between the two cases.
+- **The preset: taken.** The documented ways in are presets (`CLAUDE.md`,
+  `docs/DEVELOPMENT.md`), the setting is in the file that already names each
+  configuration, and nothing about `option()` changes.
+- **Leave it: rejected.** It is the state that hid the defect for a day.
+
+The `option()` default stays `ON` so that a configure with no preset, a fresh
+clone included, behaves the same way. The one remaining gap is a directory
+configured by hand, without a preset, with `-DWREEL_WERROR=OFF`: it stays `OFF`
+until someone says otherwise, which is what an explicit setting should do.
+Likewise `cmake --preset X -DWREEL_WERROR=OFF` holds until the next plain
+`cmake --preset X`, which puts it back to `ON`; that is intended, so an opt-out
+has to be repeated rather than forgotten.
+
+Reproduced and checked 2026-11-30 on `desktop-software`, configure only, in
+scratch directories outside the tree, with the dependency sources supplied
+through `FETCHCONTENT_SOURCE_DIR_*`:
+
+| Step | Cache `WREEL_WERROR` | `-Werror` in `build.ninja` |
+|---|---|---|
+| configure with `-DWREEL_WERROR=OFF` | `OFF` | 0 |
+| plain `cmake <dir>` afterwards (default is `ON`) | `OFF`, summary says `OFF` | 0 |
+| `cmake --preset desktop-software -B <dir>` on that directory | `ON` | 84 |
+| the same with `-DWREEL_WERROR=OFF` added | `OFF` | 0 |
+| `cmake --preset desktop-debug` into a fresh directory | `ON` | not counted |
+
+The second row is the defect, the third is the fix and the fourth is the opt-out
+surviving it. Not run: the cross presets (`steam`, `miyoomini`, `rk3326`, `h700`),
+which need toolchains this sandbox lacks. They inherit `base` and so receive the
+same variable, but no run of theirs shows it, and no build was done on any preset
+for this change. The general question the entry ends on, which options are
+settings and which are defaults, is not answered by this: only this one option was
+looked at.
 
 ## D20 — `~Music` halted whichever track was playing, not its own
 
