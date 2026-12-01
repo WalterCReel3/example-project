@@ -119,6 +119,23 @@ wreel_add_test(test_orchard
                LIBS wreel::game wreel::gfx wreel::loaders wreel::rig
                     wreel::posix)
 
+# --- Needs a GLES2 context ---------------------------------------------------
+#
+# These open a real GL context under SDL's offscreen video driver (Mesa's
+# llvmpipe on a dev box) and return without asserting when there is none; see
+# gles2_fixture.hpp. Not built where gfx::gles2 is not.
+if(WREEL_ENABLE_GLES2)
+    wreel_add_test(test_gles2 LIBS wreel::gfx)
+endif()
+
+# metaballs/shaders.cc is compiled in rather than linked, for the reason
+# test_bars gives.
+if(WREEL_BUILD_METABALLS)
+    wreel_add_test(test_metaballs
+                   SOURCES test_metaballs.cc ../metaballs/shaders.cc
+                   LIBS wreel::gfx)
+endif()
+
 # --- Priority queue ----------------------------------------------------------
 #
 # test_string.cc above is the important one and is not yet complete.

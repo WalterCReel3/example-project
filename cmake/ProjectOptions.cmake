@@ -260,20 +260,30 @@ endif()
 # GPU-less targets, which is where a gfx::renderer demo is most wanted. So the
 # renderer requirement moves onto the demo that actually has one.
 #
-# skratch renders through gfx::gles2 and has nothing to draw with on a target
-# without a GPU. Skipping it is better than failing a configure nobody asked to
-# fail. A gfx::renderer demo has no such requirement — that renderer is built
-# unconditionally on every target.
+# skratch (and metaballs, below) renders through gfx::gles2 and has nothing to
+# draw with on a target without a GPU. Skipping them is better than failing a
+# configure nobody asked to fail. A gfx::renderer demo has no such requirement —
+# that renderer is built unconditionally on every target.
 if(WREEL_BUILD_DEMOS AND NOT WREEL_ENABLE_GLES2)
     message(STATUS
-        "skratch needs gfx::gles2, which is off for this target; skipping it. "
-        "Demos that use gfx::renderer are unaffected.")
+        "skratch and metaballs need gfx::gles2, which is off for this target; "
+        "skipping them. Demos that use gfx::renderer are unaffected.")
 endif()
 
 if(WREEL_BUILD_DEMOS AND WREEL_ENABLE_GLES2)
     set(WREEL_BUILD_SKRATCH ON)
 else()
     set(WREEL_BUILD_SKRATCH OFF)
+endif()
+
+# metaballs is a fragment-shader demo on gfx::gles2, so it has the same
+# requirement as skratch and the same condition. A separate variable rather than
+# reusing WREEL_BUILD_SKRATCH, so that either can be given a stricter condition
+# later (a minimum GLES version, say) without the other following it.
+if(WREEL_BUILD_DEMOS AND WREEL_ENABLE_GLES2)
+    set(WREEL_BUILD_METABALLS ON)
+else()
+    set(WREEL_BUILD_METABALLS OFF)
 endif()
 
 # ---------------------------------------------------------------------------
@@ -381,6 +391,7 @@ function(wreel_print_summary)
     message(STATUS "  demos .............. ${WREEL_BUILD_DEMOS}")
     message(STATUS "    coppers (2D) ..... ${WREEL_BUILD_DEMOS}")
     message(STATUS "    skratch (gles2) .. ${WREEL_BUILD_SKRATCH}")
+    message(STATUS "    metaballs (gles2)  ${WREEL_BUILD_METABALLS}")
     message(STATUS "  wreel-probe ........ ${WREEL_BUILD_PROBE}")
     message(STATUS "  install prefix ..... ${CMAKE_INSTALL_PREFIX}")
     message(STATUS "")

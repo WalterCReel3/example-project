@@ -90,11 +90,15 @@ if(WREEL_BUILD_PROBE)
     add_subdirectory(diag)
 endif()
 
-# One condition per demo rather than one for all of them: skratch needs
-# gfx::gles2, coppers needs nothing beyond gfx::renderer. See
+# One condition per demo rather than one for all of them: skratch and metaballs
+# need gfx::gles2, coppers needs nothing beyond gfx::renderer. See
 # WREEL_BUILD_SKRATCH in cmake/ProjectOptions.cmake.
 if(WREEL_BUILD_SKRATCH)
     add_subdirectory(skratch)
+endif()
+
+if(WREEL_BUILD_METABALLS)
+    add_subdirectory(metaballs)
 endif()
 
 if(WREEL_BUILD_DEMOS)
