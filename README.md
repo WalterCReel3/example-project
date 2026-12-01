@@ -69,6 +69,7 @@ one way: `loaders` and `game` → `gfx`; `gfx`, `rig` and `audio` → `util` →
 | [coppers/](coppers/) | executable | copper-bar cracktro over `gfx::renderer`; also a fill-rate instrument |
 | [skratch/](skratch/) | executable | free camera over a model grid through `gfx::gles2`; needs a GPU |
 | [metaballs/](metaballs/) | executable | full-screen metaballs shaders on `gfx::gles2`, with `emerald-droplets.xm` playing; needs a GPU |
+| [marchingcubes/](marchingcubes/) | executable | metaballs as a 3D surface, extracted on the CPU by marching cubes every frame and drawn through `gfx::gles2` from an orbiting camera, with `emerald-droplets.xm` playing; needs a GPU |
 | [probe/](probe/) | executable | `wreel-probe` — what the device's SDL says it offers |
 | [diag/](diag/) | executable | `wreel-diag` — what the device's SDL actually draws, read back |
 | [tests/](tests/) | CTest suite | doctest, run from repo root against `data/` |
@@ -120,7 +121,7 @@ on a Miyoo Mini. Validation is currently narrowed to desktop and `miyoomini`
 - [x] `probe/` → `wreel-probe`, replacing `project1/`
 - [x] `gfx::renderer` — the SDL_Renderer path, on every target. `software` or
       `Miyoo Mini` driver on the Miyoo Mini, `opengles2` on the Mali handhelds
-- [x] doctest suite — 27 suites on every target, 29 where `gfx::gles2` is built (`test_gles2` and `test_metaballs`, which return green without asserting if no GLES2 context can be made)
+- [x] doctest suite — 27 suites on every target, 30 where `gfx::gles2` is built (`test_gles2`, `test_metaballs` and `test_marchingcubes`; their GL cases return green without asserting if no GLES2 context can be made)
 - [x] Audio as a base requirement — SDL2_mixer, tiered codecs, tracker-first ([why](docs/TARGETS.md#audio))
 - [x] C++17 cleanup of the 2016 sources — **167 warnings to zero**, `WREEL_WERROR=ON`
 - [x] `util::xml` — pugixml behind a facade, so Sparrow atlases and TMX are read as
@@ -170,9 +171,19 @@ What has been run, and where:
   llvmpipe and with the `dummy` audio driver: no real display and no real audio
   device. The `miyoomini` gating was seen only as the configure
   step's skip line, and GCC 8.3 has not compiled it.
+- **`marchingcubes`, 2026-11-30, on branch `feat/metaballs-and-cleanup` at
+  `83d4efc` (not yet on `master`; figures relayed from the builder's result):**
+  `desktop-debug` built with zero warnings under `WREEL_WERROR` and passed 30/30,
+  the GL cases executing rather than skipping; `desktop-software` configured with
+  all three `gfx::gles2` demos off, built and passed 27/27. Same limits as
+  `metaballs`: only SDL's `offscreen` driver on Mesa llvmpipe and the `dummy`
+  audio driver, no real display, no real audio device, no GPU frame rate; the
+  `miyoomini`, `rk3326`, `h700` and `steam` presets were not configured with it
+  present, and GCC 8.3 has not compiled it.
 - **Never run:** anything on the Mali handhelds (`rk3326`, `h700`), the `steam`
   preset, the Mini Flip, and `sprites` and `wreel-probe` on any device;
-  `metaballs` on a real display or heard through a real audio device.
+  `metaballs` and `marchingcubes` on a real display or heard through a real audio
+  device.
 
 [docs/DEVELOPMENT.md § Status](docs/DEVELOPMENT.md#status) has the per-component
 detail.
