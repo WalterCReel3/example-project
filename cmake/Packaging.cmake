@@ -405,6 +405,7 @@ endfunction()
 #
 #   ports/
 #     Coppers.sh              launcher, one per program
+#     0-WREEL-Survey.sh       the survey: runs the programs, writes wreel-survey/
 #     coppers/
 #       coppers.aarch64       stripped binary
 #       libs.aarch64/         libSDL2-2.0.so.0, only when SDL2 is built shared
@@ -417,9 +418,10 @@ endfunction()
 # launch.sh.in.
 #
 # The zip is named for what it is: a bundle built without a device sysroot links
-# glibc 2.36 and cannot load on any handheld, so `-compile-check` is in its name
-# unless WREEL_BUILD_IS_SHIPPABLE is ON. It is useful for checking the layout and
-# for running under qemu, and for nothing else.
+# glibc 2.36 and will not load on firmware with an older glibc, so
+# `-compile-check` is in its name unless WREEL_BUILD_IS_SHIPPABLE is ON. It is
+# useful for checking the layout and for running under qemu, not as the bundle
+# to ship.
 
 include("${CMAKE_CURRENT_LIST_DIR}/PortMasterLicenses.cmake")
 
@@ -603,7 +605,7 @@ function(_wreel_add_portmaster_bundle)
     else()
         set(name_suffix "-compile-check")
         set(WREEL_PM_STATUS
-            "COMPILE-CHECK BUILD. Built with the host's cross compiler and no device\nsysroot, so it needs glibc 2.36 and WILL NOT LOAD on a handheld. It exists to\ncheck the layout and to run under qemu. Rebuild with the h700-sysroot preset\n(GCC 10 against a bullseye sysroot; scripts/h700-sysroot.sh, docs/H700.md) for\na bundle meant for a device. Nothing in this bundle has been run on real hardware.")
+            "COMPILE-CHECK BUILD. Built with the host's cross compiler and no device\nsysroot, so it needs glibc 2.36: it will not load on firmware with an older\nglibc, and it is a compile-check build, not the shippable one. It exists to\ncheck the layout and to run under qemu. Rebuild with the h700-sysroot preset\n(GCC 10 against a bullseye sysroot; scripts/h700-sysroot.sh, docs/H700.md) for\na bundle meant for a device. Nothing in this bundle has been run on real hardware.")
     endif()
 
     wreel_stage_portmaster_licenses("${WREEL_PM_LICENSES}")
@@ -611,6 +613,12 @@ function(_wreel_add_portmaster_bundle)
 
     set(commands)
     set(bundle_depends)
+    # One line per program for the survey launcher: folder|launcher|env name|
+    # kind|program log|arguments. `probe` runs bare, `demo` takes --screenshot and
+    # --seconds. The program log is the file the launcher folds into log.txt (the
+    # same path as LOGS below), relative to the program's folder, and empty for a
+    # program with none; the survey copies it after each run.
+    set(survey_lines)
 
     _wreel_portmaster_app(app_commands
         DIR         "coppers"
@@ -625,6 +633,7 @@ function(_wreel_add_portmaster_bundle)
         EXTRA       "")
     list(APPEND commands ${app_commands})
     list(APPEND bundle_depends coppers)
+    list(APPEND survey_lines "coppers|Coppers.sh|COPPERS|demo|.local/share/wreel/coppers/coppers.log|")
 
     if(TARGET orchard)
         # --software is NOT a default here, unlike the Onion bundle. It was put
@@ -645,6 +654,9 @@ function(_wreel_add_portmaster_bundle)
             EXTRA       "The default is --verbose (it logs each key as it arrives, which is what\nconfirms the button mapping). --software forces SDL's software renderer and is\nleft off, because on this GPU the accelerated renderer is the point. If the\npicture is wrong, set ORCHARD_ARGS=\"--software --verbose\" in local.env and\ncompare.\n")
         list(APPEND commands ${app_commands})
         list(APPEND bundle_depends orchard)
+        # --verbose is the launcher's own default, which a set ORCHARD_ARGS
+        # replaces, so the survey passes it on.
+        list(APPEND survey_lines "orchard|Orchard.sh|ORCHARD|demo|.local/share/wreel/orchard/orchard.log|--verbose")
     endif()
 
     if(TARGET sprites)
@@ -661,6 +673,7 @@ function(_wreel_add_portmaster_bundle)
             EXTRA       "")
         list(APPEND commands ${app_commands})
         list(APPEND bundle_depends sprites)
+        list(APPEND survey_lines "sprites|Sprites.sh|SPRITES|demo|.local/share/wreel/sprites/sprites.log|")
     endif()
 
     if(TARGET wreel-probe)
@@ -677,7 +690,30 @@ function(_wreel_add_portmaster_bundle)
             EXTRA       "wreel-probe prints the SDL2 version it compiled against and the one that\nloaded, the video drivers and displays, GL/GLES capabilities, audio devices\nand joysticks with their GUIDs. Its whole output is log.txt. Run it first on a\nnew device.\n\nPROBE_ARGS=\"--input 30\" in local.env makes it also wait 30 seconds for\nbutton presses and report what SDL makes of the device. It then reads\ndata/gamecontrollerdb.txt, if you have put one there, as the programs do.\nWith no PROBE_ARGS it opens no files of its own.\n")
         list(APPEND commands ${app_commands})
         list(APPEND bundle_depends wreel-probe)
+        list(APPEND survey_lines "wreel-probe|Wreel-Probe.sh|PROBE|probe||")
     endif()
+
+    # The survey launcher: first in a menu that sorts by name, and without spaces
+    # in it because nothing known says how a firmware menu quotes a path.
+    set(survey_script "0-WREEL-Survey.sh")
+    set(WREEL_SURVEY_FOLDER "wreel-survey")
+    string(JOIN "\n" WREEL_SURVEY_TABLE ${survey_lines})
+    if(WREEL_BUILD_IS_SHIPPABLE)
+        set(WREEL_SURVEY_BUILD "built against a device sysroot")
+    else()
+        set(WREEL_SURVEY_BUILD "COMPILE-CHECK build, which needs glibc 2.36 and is not the shippable one")
+    endif()
+    configure_file("${CMAKE_SOURCE_DIR}/cmake/templates/portmaster/survey.sh.in"
+                   "${WREEL_PM_GEN_ROOT}/survey/${survey_script}" @ONLY)
+    file(CHMOD "${WREEL_PM_GEN_ROOT}/survey/${survey_script}"
+         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
+                     GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+    list(APPEND commands
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${WREEL_PM_ROOT}/ports"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "${WREEL_PM_GEN_ROOT}/survey/${survey_script}"
+                "${WREEL_PM_ROOT}/ports/${survey_script}")
+    message(STATUS "  ports/${survey_script}  -> WREEL Survey")
 
     if(sdl_dependency)
         list(APPEND bundle_depends ${sdl_dependency})

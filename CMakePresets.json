@@ -82,7 +82,7 @@
     {
       "name": "h700",
       "inherits": "base",
-      "displayName": "Anbernic H700 (RG35XX Plus/H/SP, RG40XX)",
+      "displayName": "Anbernic H700 (RG35XX Plus/H/SP/2024, RG40XX, RG28XX)",
       "description": "Compile-check only: the host's GCC 12, no sysroot. For a shippable build use the h700-sysroot preset, which brings bullseye's GCC 10 and its sysroot.",
       "toolchainFile": "${sourceDir}/cmake/toolchains/h700.cmake",
       "cacheVariables": {

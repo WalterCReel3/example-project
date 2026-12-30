@@ -5,6 +5,12 @@
 # cmake/templates/portmaster/launch.sh.in; the copy on the SD card is overwritten
 # every time the bundle is rebuilt, so put settings in @WREEL_BUNDLE_FOLDER@/local.env.
 #
+# Nothing here assumes a PortMaster install or a folder called ports: the
+# folder is found from $0, and a missing PortMaster only means no controller
+# database. The same two items, this script and its folder side by side, are
+# reported to work from Roms/APPS on unmodified stock firmware; untested on a
+# device.
+#
 # POSIX sh, busybox-ash compatible. The firmwares differ in what /bin/sh is.
 
 # Until log.txt exists a failure has nowhere to go, and a launcher that exits

@@ -1,6 +1,6 @@
 #include <rig/mappings.hpp>
 
-// Allwinner H700: RG35XX Plus/H/SP, RG40XX.
+// Allwinner H700: RG35XX Plus/H/SP/2024, RG40XX, RG28XX.
 //
 // EMPTY, and deliberately so. No joystick GUID and no mapping string for any
 // H700 device was found in SDL_GameControllerDB (zlib) or in any other public

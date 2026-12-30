@@ -14,7 +14,7 @@ elsewhere don't have to re-derive them.
 | `steam` | Steam / Steam Deck | any | `x86_64` | any | `opengl` | Steam Runtime **sniper** container |
 | `miyoomini` | Miyoo Mini, Mini Plus, Mini Flip | SigmaStar SSD202D | `armv7-a` | **none** | `Miyoo Mini` (SDL's pick) or `software` (forced); no GL | `union-miyoomini-toolchain` (GCC 8.3) |
 | `rk3326` | RG351P/M/V, RG353P/M/V | Rockchip RK3326 | `aarch64` | Mali-G31 | `opengles2` | device sysroot or Debian cross |
-| `h700` | RG35XX Plus/H/SP, RG40XX | Allwinner H700 | `aarch64` | Mali-G31 MP2 | `opengles2` | Debian cross, **compile-check only** |
+| `h700` | RG35XX Plus/H/SP/2024, RG40XX, RG28XX | Allwinner H700 | `aarch64` | Mali-G31 MP2 | `opengles2` | Debian cross, **compile-check only** |
 | `h700-sysroot` | same | same | `aarch64` | same | `opengles2` | bullseye's own cross GCC 10 against a Debian 11 arm64 sysroot (glibc 2.31), both fetched from one pinned snapshot; the shippable route, [below](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends) |
 
 Every preset builds `gfx::renderer`; the driver column is what SDL selects
@@ -58,9 +58,17 @@ driver, which exists only in the grafted SDL2
 
 ### Out of scope
 
-- **Original RG35XX (2022)** — Allwinner F1C100s, ARM926EJ-S, `armv5te`, no FPU.
-  Soft-float only. Supporting it would mean a second ABI and a no-FPU math path;
-  not worth it.
+- **Original RG35XX (2022/23)** — a different SoC and userland, so no preset here
+  applies. Anbernic lists it as a quad-core Cortex-A9 (`armv7`) with a PowerVR
+  SGX544MP ([Anbernic's comparison
+  page](https://anbernic.com/blogs/news/differences-and-similarities-about-rg35xx-series));
+  Knulli calls it an "Actions Semi 7039" on an Actions BSP 4.9 kernel and does not
+  support it ([Knulli's device
+  page](https://knulli.org/devices/anbernic/rg35xx/)). Both pages were read on
+  2026-12-30. The exact chip name (`ATM7039S`) appears only in secondary sources
+  and is not relied on. A unit that came with Garlic OS preinstalled is this machine (relayed);
+  GarlicOS 2 also exists as a bootloader for the Plus, H and SP (secondary), so
+  running Garlic OS is not by itself the tell.
 - **Windows / macOS.** The 2016 tree had a Win32 file backend
   ([util/mswin/fileimpl.cc](../util/mswin/fileimpl.cc)) and scattered `__APPLE__`
   branches. Those stay in the tree because the platform-pimpl pattern is worth
@@ -262,12 +270,13 @@ was chosen and pinned, and of what was **not** verified. The shippable build is 
 [DEVELOPMENT.md § Anbernic H700](DEVELOPMENT.md#anbernic-h700).
 
 **The floor is glibc 2.31.** The figures below are **relayed** from web research
-done on 2026-12-29 and are unverified on a device; the stock figures rest on one
-third-party note.
+done on 2026-12-29 and are unverified on a device. The stock figures disagree:
+one secondary (S) snippet gives glibc 2.35 and SDL 2.0.12, and the Grout pull
+request (run on V1.2.4) gives SDL 2.28.5 on a Debian bookworm base.
 
 | Firmware | Userland | glibc | SDL2 | Video path |
 |---|---|---|---|---|
-| Stock Anbernic | aarch64 since V1.1.4 (2024-06); older units 32-bit | 2.35 | 2.0.12 | vendor 4.9 kernel, Mali blob, fbdev |
+| Stock Anbernic | aarch64 from V1.1.4-240626 (Plus, 2024, H), V1.0.5-240625 (SP), V1.0.5-240729 (RG28XX), not researched for the RG40XX; older firmware versions 32-bit | at least 2.35 either way: Ubuntu 22.04 on V1.1.4 (S) / Debian bookworm on V1.2.4 (Grout PR) | 2.0.12 (S) / 2.28.5 (Grout PR) | vendor 4.9 kernel, Mali blob, fbdev |
 | muOS (Supernova 2612) | aarch64 | not found | not found | `mali` fbdev SDL driver; KMSDRM "not available" |
 | Knulli | aarch64 | ~2.43 (buildroot HEAD; release pin unverified) | 2.32.10 with `--enable-video-mali` | Mali fbdev |
 | ROCKNIX (`next`) | aarch64 | 2.44 | 2.32.10, KMSDRM + Wayland | mainline, Panfrost or Mali, Wayland compositor |
@@ -395,10 +404,47 @@ are `SDL_LoadFile`, 2.0.10, and `SDL_GameControllerMappingForDeviceIndex`,
 2.0.9), because the GUID's CRC and version are decoded locally in
 `rig::decode_guid` rather than with `SDL_GetJoystickGUIDInfo`, which is SDL 2.26.
 That was checked by reading the `\since` tags of the 2.32.10 headers, **not** by
-compiling against 2.0.x headers, which are not in the tree. Stock's
-reported 2.0.12 is probably too old, and there the bundled copy, which has no
-Mali fbdev driver, is the only candidate: **stock firmware may not be reachable
-by this route at all.** That is recorded, not solved.
+compiling against 2.0.x headers, which are not in the tree. The shipped code as
+a whole does need more than that. **Measured 2026-12-30** on the gate's `h700`
+build (`nm` for the undefined `SDL_*` symbols, then the `\since` tags and the
+dynapi order of the 2.32.10 sources): `SDL_SetTextureScaleMode` in `gfx` sets a
+floor of **SDL 2.0.12**, and with SDL2_image's SVG loader linked (it is, in
+`coppers`, `orchard`, `sprites` and `wreel-probe`), `SDL_roundf` (from
+`IMG_svg.c`) raises it to exactly **2.0.16**. The method (run): `nm -u` over every
+shipped archive (`lib/lib*.a` other than `libSDL2.a`, `libSDL2main.a` and doctest)
+and every object file outside `_deps` and `tests/`, then the `\since` tags. The four
+programs all contain `IMG_LoadSVG_RW` and `SDL_roundf` (`nm`, run); those binaries
+link SDL statically, so that shows only that the SVG loader is linked in, and a
+shared-SDL build would show the undefined reference (none was built). The figure is SDL2_image's own guard,
+`#if !SDL_VERSION_ATLEAST(2, 0, 16)` in `src/IMG_svg.c` (release-2.8.12), with
+the comment "SDL_roundf() is available starting with 2.0.16". Stock's SDL is
+reported as **2.0.12** (one unverifiable secondary snippet) and as **2.28.5** (the
+Grout pull request, run on V1.2.4); the sources disagree and neither is picked.
+Either is at least 2.0.12. With 2.28.5 every symbol we call resolves. With 2.0.12
+the firmware's SDL lacks `SDL_roundf`, and the prediction for each of the four
+programs is an `undefined symbol: SDL_roundf` line in the launcher's trace
+(`--- library resolution ---`). The program then runs on, because the launcher
+runs it with lazy binding ([H700.md § 5](H700.md#5-switching-sdl)), and fails only
+if an SVG is decoded; the tree ships no `.svg`. It stops at start only with
+`LD_BIND_NOW=1`. The lazy-binding half is shown only for the compile-check
+binaries (`readelf -d`: `FLAGS_1: PIE`, no `BIND_NOW`, run), which link SDL
+statically; the shippable binaries are unbuilt. Turning `SDL2IMAGE_SVG` off would
+lower the floor to 2.0.12; that is an engine change and is not proposed
+([planning](../planning/2026-12-29-h700-handheld/README.md)). Only a
+Mali-patched SDL2 is reported to draw on the stock kernel (relayed: upstream has
+no Mali fbdev driver), so the bundled copy is not expected to draw there and the
+firmware's SDL is the only candidate. Stock has no PortMaster (relayed:
+PortMaster supports these models only on Knulli, muOS and ROCKNIX), but a launch
+path without it is reported: a `.sh` at the top level of `Roms/APPS/` on the TF1
+card's FAT partition is listed under App Center > APPS and run as root, with the
+payload in a sibling folder. That is relayed (Grout's stock launcher and its pull
+request, run on an RG35XX Plus on V1.2.4-260522), rated about 85% for the RG35XX
+family and about 65% for the RG28XX, and **untested on a device**; the bundle
+ships a survey launcher to measure it
+([H700.md](H700.md#start-here-model-firmware-version-copy-survey-demos)). The
+operator chose stock as the first target (decision `dq-68a6097fa864`, answered:
+"Stay on stock. We'll probe the failures and compatiblity"), so the first run
+measures and is not expected to make every demo work.
 
 **Expected to fail, or to need a decision, at the first real build**, from the
 people who wrote it, none of it tried against a real sysroot:

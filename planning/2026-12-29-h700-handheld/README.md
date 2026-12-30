@@ -5,7 +5,8 @@ scripts, the `h700-sysroot` CMake mode, the PortMaster bundle, the GUID-keyed
 mapping mechanism and the device checklist are written and tested as far as
 [Tasks](#tasks) says. **Waiting on the operator:** the operator-run fetch (two
 invocations of `scripts/h700-sysroot-fetch.sh`: the sysroot list, then
-`--packages scripts/h700-toolchain.packages`), and the firmware question.
+`--packages scripts/h700-toolchain.packages`). The firmware question is
+**answered**: stock first ([decision 3](#3-which-firmware-is-validated-first-stock-answered)).
 Nothing has been built against the real bullseye sysroot or compiler. **Nothing
 here has run on an H700 device.**
 **Written:** 2026-12-29
@@ -50,7 +51,7 @@ are **relayed and unverified on a device**:
 
 | Firmware | Userland | glibc | SDL2 | Video path |
 |---|---|---|---|---|
-| Stock Anbernic | aarch64 since V1.1.4 (2024-06); older units 32-bit | 2.35 (one third-party note, unverified) | 2.0.12 (same note) | vendor 4.9 kernel, Mali blob, fbdev |
+| Stock Anbernic | aarch64 from V1.1.4-240626 (Plus, 2024, H), V1.0.5-240625 (SP), V1.0.5-240729 (RG28XX), not researched for the RG40XX; older firmware versions 32-bit | at least 2.35 either way: Ubuntu 22.04 on V1.1.4 (S, one third-party note) / Debian bookworm on V1.2.4 (Grout pull request), unverified | 2.0.12 (S, same note) / 2.28.5 (Grout pull request, run on V1.2.4) | vendor 4.9 kernel, Mali blob, fbdev |
 | muOS (Supernova 2612) | aarch64 | not found | not found | `mali` fbdev SDL driver; KMSDRM "not available" |
 | Knulli | aarch64 | ~2.43 (buildroot HEAD; release pin unverified) | 2.32.10 with `--enable-video-mali` | Mali fbdev |
 | ROCKNIX (`next`) | aarch64 | 2.44 | 2.32.10, KMSDRM + Wayland | mainline, Panfrost or Mali, Wayland compositor |
@@ -167,21 +168,68 @@ a contributor: **`rig` uses no SDL API newer than 2.0.x**. Every SDL symbol
 instead of with `SDL_GetJoystickGUIDInfo`, which is SDL 2.26 and was in the first
 round of this code. That is by the `\since` tags of the 2.32.10 headers, **not**
 by compiling against 2.0.x headers, which are not in the tree. Knulli and ROCKNIX
-ship 2.32.10. Stock's reported 2.0.12 is almost certainly too old, so there
-the bundled SDL2 is the only candidate, and it has no fbdev driver. **Stock
-firmware may not be reachable by this route at all**; that is recorded rather
-than solved.
+ship 2.32.10. Stock's SDL is reported as 2.0.12 (S, one secondary snippet) and as
+2.28.5 (the Grout pull request, run on V1.2.4); the sources disagree and neither
+is picked. With 2.28.5 every symbol resolves. With 2.0.12 the SVG loader that
+`coppers`, `orchard`, `sprites` and `wreel-probe` link calls `SDL_roundf`, which
+SDL2_image's own guard puts at 2.0.16 (TARGETS.md § 2a), so the trace is
+predicted to show one `undefined symbol: SDL_roundf` line and the program to run
+on (lazy binding), failing only if an SVG is decoded or under `LD_BIND_NOW=1`.
+Only a Mali-patched SDL2 is reported to draw on the stock kernel, so there the
+**firmware's** SDL is the only candidate: the bundled one has no fbdev driver.
 
-### 3. Which firmware is validated first is the operator's choice
+*Revised 2026-12-30:* this paragraph first said the bundled SDL2 was stock's only
+candidate. That was backwards: the bundled upstream SDL2 is the one with no Mali
+fbdev driver, so it is the firmware's SDL that can draw, as
+[TARGETS.md § 2a](../../docs/TARGETS.md) says. It also said stock's 2.0.12 was
+"almost certainly too old" and that stock "may not be reachable by this route at
+all". Both are withdrawn: the predicted effect of 2.0.12 is a trace line followed
+by a normal run, stock's SDL is also reported at 2.28.5, and a launch path for
+stock is now reported ([decision 3](#3-which-firmware-is-validated-first-stock-answered)),
+untested on a device.
 
-It depends on what is on their device. The question went to the operator
-through the coordinator on 2026-12-30 and **is unanswered**: the operator is
-away, and the coordinator's instruction was to carry on firmware-neutral. So
-nothing here is specific to one firmware: one PortMaster-layout bundle, the
-firmware's SDL2 by default and the bundled one a one-line switch, and a
-[checklist](../../docs/H700.md) with a section per firmware. The answer decides
-which firmware's column of that checklist is run first, and what to try first
-if stock firmware's old SDL2 (below) proves to be the case.
+**Finding, not a change: what an SDL floor of 2.0.12 would take.** `gfx` needs
+2.0.12 (`SDL_SetTextureScaleMode`). The lead's measurement (run, 2026-12-30, over
+the gate's compile-check archives and objects) found exactly one shipped symbol
+newer than that: `SDL_roundf`, from SDL2_image's `IMG_svg.c`. Setting
+`SDL2IMAGE_SVG` to OFF in `cmake/Dependencies.cmake` would remove it, and
+nothing in the tree loads an SVG. It matters only if a firmware's SDL is older
+than 2.0.16 **and** that proves to be a problem in practice; with lazy binding it
+is predicted not to be, so this waits for the survey. The engine and the build
+are not changed here.
+
+### 3. Which firmware is validated first: stock (answered)
+
+*Revised 2026-12-30:* the question went to the operator through the coordinator
+and is **answered**. Decision `dq-68a6097fa864` (raised in the coordinator's
+session; relayed): asked whether to use Knulli on a spare card, the operator
+answered, verbatim, "Stay on stock. We'll probe the failures and compatiblity".
+It replaces this section's first text, which recorded the question as
+unanswered.
+
+- **Stock Anbernic firmware is the first device target.** The first run
+  **measures**: what stock has and where each demo fails. It is not expected to
+  make every demo work. The firmware is never modified; what the survey and the
+  programs write lands in our own folders on the user partition, with the
+  exceptions listed in
+  [H700.md step 4](../../docs/H700.md#start-here-model-firmware-version-copy-survey-demos)
+  (a launcher-error note beside the scripts or in `/tmp`; after a refused
+  survey, the `Wreel-Probe` launcher's note in `/tmp` or in the folder the
+  menu's `$0` pointed to, which can be outside `Roms/APPS`; a PortMaster
+  install's own writes; and whatever the firmware's libraries write).
+- **The launch path** (relayed from web research on 2026-12-30, untested on a
+  device; about 85% for the RG35XX family and about 65% for the RG28XX): a `.sh`
+  at the top level of `Roms/APPS/` on the TF1 card's FAT partition is listed
+  under App Center > APPS and run as root; the payload goes in a sibling folder;
+  stdout and stderr go to `/dev/null`. The bundle's `ports/` contents are
+  copied into `Roms/APPS/`, and `0-WREEL-Survey.sh` is run first. Sources and
+  the disagreement between them are in [H700.md](../../docs/H700.md#what-the-first-stock-run-measures).
+- **Knulli and ROCKNIX, then muOS, stay documented as the fallback**, not the
+  first route. Its install note is the second-card method: write the custom
+  firmware to a second card so the stock firmware is never modified.
+- **The build is still firmware-neutral:** one PortMaster-layout bundle, the
+  firmware's SDL2 by default and the bundled one a one-line switch, and the
+  [checklist](../../docs/H700.md) with a section per firmware.
 
 ### 4. Decisions the builders took inside the above (reversible)
 
@@ -431,7 +479,13 @@ established: *run* means the builder executed it and reported the output.
 | GCC 10 enforcement | done | run, against stand-ins | the default prefix whenever `WREEL_SYSROOT` is set on h700, an absolute prefix required, a `GCC < 11` guard after `project()`, preset and warning texts pointing at `h700-sysroot`; `rk3326` unaffected (log checked). `h700` 31/31, `rk3326` 31/31, `desktop-software` 28/28, `desktop-debug` 31/31, zero warnings. **The guard's positive path was seen only with a wrapper reporting 10.2.0, never real GCC 10** |
 | Docs: final pass for round 2 (this edit) | done | read, relayed | brings H700.md, TARGETS.md, DEVELOPMENT.md, THIRD-PARTY.md, packaging.md, the rig-device-bindings snapshot, this README and `defects.md` (D43 to D45) in line with the four tasks above, and adds device questions 27 and 28 |
 | **Real-sysroot build: assemble, `h700-sysroot` build and ctest, `readelf`, `glibc_floor`, qemu with the 2.31 loader, a shippable bundle** | **pending** | none | waits on the operator-run fetch; the commands and the offline follow-ups are in [DEVELOPMENT.md § Anbernic H700](../../docs/DEVELOPMENT.md#anbernic-h700). Until it runs, **no result in this directory is a claim about glibc 2.31 or about bullseye's GCC 10** |
-| The full gate on the final tip by a non-writer | pending | none | desktop build and ctest, `h700` compile-check and qemu smoke runs, working-tree cleanliness; `miyoomini` if its toolchain is available |
+| The full gate on the final tip by a non-writer | done, on `393fedc` | run | desktop-software 28/28, desktop-debug 31/31, `h700` compile-check 31/31 and `rk3326` 31/31 under qemu, all with zero warnings; the compile-check `bundle-portmaster` and the launcher test under `sh`, `dash`, `bash` and busybox; the sysroot and glibc-floor script suites; qemu smoke runs of the demos and the probe. **Not run: `miyoomini` (its GCC 8.3 container is not available offline; the vendored SDL stops at `mi_sys.h`), anything on a device, the real `h700-sysroot` build.** That gate predates the stock work below |
+| Stock follow-up docs: the original RG35XX's chip, RG28XX and 2024 edition in the model lists, stock steps in the checklist; non-writer review and re-review, and the fixes between them | done | read | uncommitted at the time; the reviewers executed nothing. Reviewer-7's eight findings were confirmed and fixed before the second review (kernel vendor, the SDL floor with lazy binding, contradictions between sources, the second card as a recommendation) |
+| Stock survey: `0-WREEL-Survey.sh`, the launch from `Roms/APPS`, and the docs for staying on stock (decision 3) | done | run, read | the survey was run under `qemu-aarch64-static` with the dummy video driver (14 runs, all exit 0) and its test under `sh`, `dash`, `bash` and busybox; the docs are read only. Follow-up: each demo's way back to the menu in `survey.txt` and the bundle README. **Nothing about the Roms/APPS path, the menu's HOME and working directory, or the stock tools has been seen on a device** |
+| Review by a non-writer of the survey and the stay-on-stock docs | done | read | nothing was executed by the reviewer. Six findings: a timed-out run lost the program's own log and the probe's report sat in an unflushed buffer; the menu's working directory was never recorded; the quit texts contradicted `rig/input.cc` and a coppers screenshot run does poll input; the orphan sweep did the killing in every mode and was untested without `readlink`, the plain and old `timeout` forms had no KILL, and a wrong `$0` could write outside the folder; docs claiming more than their source (including that the stock card is never written, which it is, in our own folders); a compile-check text that said it would not load on any handheld |
+| Stock review fixes | done | run | uncommitted at the time; the findings above applied: the program's log copied after each run, the probe's stdout line-buffered, `cwd at start:` recorded, the quit texts corrected, the watchdog preferred to a `timeout` without `-k`, a `readlink`-free sweep, a guard on `$0`, `local.env` warnings per variable and `survey.prev.txt`. The one code change outside the launchers is `setvbuf` in `probe/main.cc`, which the lead approved. Device-gated behaviour is unchanged: still untried on a device |
+| Stock re-review fixes (h700-stock-fix-3), after a focused re-review by a non-writer that found every item of the row above done | done | run, read | uncommitted at the time. A re-run now removes each run's screenshot and log copies before that run, skipped ones included, so none of the last run's survives under this run's name; the "already in log.txt above" check looks only at the 300 lines printed; the silent refusal on stock is documented (H700.md step 4 and question 22, the bundle README); `local.env` advice covers anything in it, and the note column names only the two variables the survey sets; coppers' layer-for-screenshot fallback is a note; time-limit wording says who is sent which signal; the index row for this snapshot records the firmware answer. Run: the survey test under `sh`, `dash`, `bash` and busybox (new re-run case, mutation-checked), the launcher test, shellcheck, and a two-run survey under qemu on a fresh compile-check bundle. Under Debian's busybox 1.35 the no-`readlink` case is real (the shell supplies none); the test now skips it where a shell would. Nothing about a device is changed |
+| Stock fixes after the second re-review (h700-stock-fix-4) | done | run, read | uncommitted at the time. The survey removes every `*.bmp` and `*.log` in its own folder before its first run, so a re-run cut short keeps nothing of the last one for the runs it never reaches (the survey header, H700.md step 4 and the DEVELOPMENT.md row now hold as written); the note column appends instead of overwriting, and coppers' read-back line is also looked for in the `log.txt` copy; docs only: the probe launcher's note after a refused survey can sit in `/tmp` or the folder the menu's `$0` pointed to (outside `Roms/APPS` included), a read-only card and an unfound `$0` folder are named as further silent causes with an old `survey.txt` surviving a re-run, and H700.md § 7 item 2 keys on a missing `--- exited N ---` line. `launch.sh.in` unchanged. Run: the survey test under `sh`, `dash`, `bash` and busybox `ash` (new cut-short, `cp`-failure and read-back-in-`log.txt` cases; the cut-short case fails 12 checks with the new line removed), the launcher test for coppers and wreel-probe under the same four, shellcheck. Not run: the survey under qemu against a built bundle, `miyoomini`, anything on a device. A survey killed with TERM under the background watchdog (no `timeout -k`) leaves the program it was running, as before this change |
 
 ### What the real build is expected to hit
 
@@ -470,8 +524,9 @@ here first.
 
 **Waiting on the operator**
 
-1. **Which firmware first?** Asked 2026-12-30, unanswered (decision 3). Nothing
-   has been built for one firmware in particular.
+1. **Which firmware first?** Answered 2026-12-30: stock (decision 3,
+   `dq-68a6097fa864`, "Stay on stock. We'll probe the failures and
+   compatiblity"). Nothing has been built for one firmware in particular.
 2. **The operator-run fetch.** Two invocations of
    `scripts/h700-sysroot-fetch.sh`, each with its own `--log`: the sysroot list,
    then `--packages scripts/h700-toolchain.packages`. It is in front of the
@@ -499,8 +554,10 @@ the operator decides these:
 **Technical, answered only by a device or by the pending build**
 
 7. Everything in [docs/H700.md § 8](../../docs/H700.md#8-the-device-gated-questions),
-   in particular: whether stock firmware's reported SDL 2.0.12 can run our
-   2.32-built programs at all (decision 2 predicts not), whether bundled
+   in particular: whether stock firmware's SDL runs our 2.32-built programs (reported as
+   2.0.12 and as 2.28.5, which disagree; decision 2 predicts one
+   `undefined symbol: SDL_roundf` trace line and a normal run on 2.0.12, and
+   a clean run on 2.28.5), whether bundled
    upstream SDL2 finds a video device on the Mali fbdev firmwares (predicted
    not), whether the H700 pad is a joystick or a `gpio-keys` keyboard, and what
    `get_controls` does on each firmware (upstream's `control.txt` was read and

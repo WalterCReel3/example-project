@@ -30,7 +30,7 @@ iteration and expressive rendering. Keeping both honest is the point.
 | `steam` | Steam, Steam Deck | `opengl` | yes |
 | `miyoomini` | Miyoo Mini, Mini Plus, Mini Flip | `Miyoo Mini` or `software` — **no GPU at all** | never |
 | `rk3326` | RG351, RG353 | `opengles2` | yes |
-| `h700` | RG35XX Plus/H/SP, RG40XX | `opengles2` | yes |
+| `h700` | RG35XX Plus/H/SP/2024, RG40XX, RG28XX | `opengles2` | yes |
 | `h700-sysroot` | the same, shippable (glibc 2.31 sysroot) | `opengles2` | yes |
 
 Two renderers, both compiled where the hardware allows: `gfx::renderer` over

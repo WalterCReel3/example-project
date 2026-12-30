@@ -24,6 +24,7 @@ Each is how to do already-approved work and can be undone.
 
 ```text
 ports/
+  0-WREEL-Survey.sh           the survey: system facts, then each program, logged to wreel-survey/
   Coppers.sh                  launcher, one per program, at the ports root
   coppers/
     coppers.aarch64           stripped binary
@@ -35,9 +36,14 @@ ports/
 
 muOS (through PortMaster), Knulli, ROCKNIX and the stock-mod firmwares are
 reported to read ports from this shape (relayed from web research on
-2026-12-29, **not checked against a card**). It keeps the build firmware-neutral
-(README decision 3) at the cost of whatever each firmware's native app menu
-would have given. Programs: coppers, orchard, sprites, wreel-probe. Not
+2026-12-29, **not checked against a card**). Unmodified stock Anbernic firmware,
+the first device target (README decision 3), is reported to list a `.sh` at the
+top level of `Roms/APPS/` with its payload in a sibling folder, which is this
+shape with the contents of `ports/` copied into `Roms/APPS/` (relayed from web
+research on 2026-12-30, **not tried on a device**); the bundle's
+`0-WREEL-Survey.sh` sits beside the launchers for that run. The layout keeps the
+build firmware-neutral (README decision 3) at the cost of whatever each
+firmware's native app menu would have given. Programs: coppers, orchard, sprites, wreel-probe. Not
 `wreel-diag` (probe covers the same ground on these devices), and not
 metaballs or marchingcubes (no asset lists, and the gles2 path has never run on
 a device).

@@ -390,6 +390,11 @@ int main(int argc, char** argv)
         return 2;
     }
 
+    // Line-buffered so a crash or a kill part-way through the report keeps what
+    // was printed; a launcher redirects stdout to a file, which is otherwise
+    // fully buffered.
+    std::setvbuf(stdout, nullptr, _IOLBF, 0);
+
     // Renderers are additive now, so this lists what is compiled in rather than
     // naming the one selected backend.
     std::printf("wreel-probe %s  [target: %s, renderers: renderer%s]\n",

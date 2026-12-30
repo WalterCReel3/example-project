@@ -1,11 +1,13 @@
-# Anbernic RG35XX Plus/H/SP, RG40XX, RG28XX — Allwinner H700
+# Anbernic RG35XX Plus/H/SP/2024, RG40XX, RG28XX — Allwinner H700
 #
 #   CPU  4x ARM Cortex-A53 @ 1.5GHz, aarch64
 #   GPU  Mali-G31 MP2 (GLES 2.0 / 3.2)
-#   OS   muOS, ROCKNIX, Batocera, stock Anbernic firmware
+#   OS   Knulli, muOS, ROCKNIX, Batocera, stock Anbernic firmware
 #
-# NOTE: the *original* RG35XX (2022) is a completely different machine —
-# Allwinner F1C100s, ARM926EJ-S, armv5te, no FPU — and is out of scope. This
+# NOTE: the *original* RG35XX (2022/23) is a completely different machine —
+# Anbernic lists it as a quad-core Cortex-A9 (armv7) with a PowerVR SGX544MP,
+# and Knulli as an "Actions Semi 7039" on an Actions BSP 4.9 kernel — and is out
+# of scope: a different SoC and userland, so this preset does not apply. This
 # file is only for the H700 generation.
 #
 # See aarch64-handheld.cmake for the compile-check vs shippable distinction.
