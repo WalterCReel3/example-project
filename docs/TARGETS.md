@@ -14,12 +14,22 @@ elsewhere don't have to re-derive them.
 | `steam` | Steam / Steam Deck | any | `x86_64` | any | `opengl` | Steam Runtime **sniper** container |
 | `miyoomini` | Miyoo Mini, Mini Plus, Mini Flip | SigmaStar SSD202D | `armv7-a` | **none** | `Miyoo Mini` (SDL's pick) or `software` (forced); no GL | `union-miyoomini-toolchain` (GCC 8.3) |
 | `rk3326` | RG351P/M/V, RG353P/M/V | Rockchip RK3326 | `aarch64` | Mali-G31 | `opengles2` | device sysroot or Debian cross |
-| `h700` | RG35XX Plus/H/SP, RG40XX | Allwinner H700 | `aarch64` | Mali-G31 MP2 | `opengles2` | device sysroot or Debian cross |
+| `h700` | RG35XX Plus/H/SP, RG40XX | Allwinner H700 | `aarch64` | Mali-G31 MP2 | `opengles2` | Debian cross, **compile-check only** |
+| `h700-sysroot` | same | same | `aarch64` | same | `opengles2` | bullseye's own cross GCC 10 against a Debian 11 arm64 sysroot (glibc 2.31), both fetched from one pinned snapshot; the shippable route, [below](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends) |
 
 Every preset builds `gfx::renderer`; the driver column is what SDL selects
 underneath it. The two Mali rows were `software` until 2026-07-26, when D18 was
-fixed — they had been compiled as though they had no GPU. Those two are
-**build-verified only**: no part of this has run on hardware.
+fixed — they had been compiled as though they had no GPU. `rk3326` is
+**build-verified only**: no part of it has run on hardware. `h700` has had
+more work since 2026-12-30, and its status is stated in four separate levels,
+because "verified" is not one claim:
+
+| Level | `h700` | State |
+|---|---|---|
+| **Compile-check**, Debian 12 GCC 12 against glibc 2.36 | configures and builds all six demos, both tools and the test suite, zero warnings under `-Werror` | **run**. Binaries need `GLIBC_2.36` and **will not load on a device whose libc is older** |
+| **qemu, Debian's 2.36 loader** (`qemu-aarch64-static -L /usr/aarch64-linux-gnu`) | `ctest` 31/31 including the input-mapping tests; `coppers`, `orchard`, `sprites`, `wreel-probe` and the `portmaster` launchers run headless with the `dummy` drivers. `metaballs`, `marchingcubes` and `skratch` cannot start: Debian's arm64 root has no EGL or GLES | **run**. Proves behaviour under emulation, never compatibility |
+| **qemu, bullseye's 2.31 loader** (`h700-sysroot`, bullseye's GCC 10) | the sysroot build, `glibc_floor`, readelf and the smoke runs | **not run.** Waits on the operator-run fetch of the sysroot and the compiler ([DEVELOPMENT.md § Anbernic H700](DEVELOPMENT.md#anbernic-h700)); everything on the CMake side was run only against a stand-in: Debian 12's glibc 2.36 as the sysroot and its GCC 12 laid out as the cross compiler. **Bullseye's GCC 10 has never been unpacked, relocated or run** |
+| **On an H700 device** | everything | **never.** Nobody working on this has the device. [H700.md](H700.md) lists every question that only it can answer |
 
 **One preset, three panels.** All three Miyoo devices are the same SSD202D with two
 Cortex-A7 cores at 1.2 GHz and 128 MB of DDR3, so one toolchain row covers them —
@@ -56,9 +66,11 @@ driver, which exists only in the grafted SDL2
   branches. Those stay in the tree because the platform-pimpl pattern is worth
   keeping, but neither is a build target and neither is tested.
 
-### Validation scope: desktop and `miyoomini`
+<a id="validation-scope-desktop-and-miyoomini"></a>
 
-Recorded in
+### Validation scope: desktop, `miyoomini`, and `h700` again since 2026-12-30
+
+**2026-10-16: narrowed.** Recorded in
 [planning/2026-09-01-rig-device-bindings](../planning/2026-09-01-rig-device-bindings/)
 (its **Target scope** header, committed in `69d6aff`, "docs: record the Miyoo
 Mini input evidence and orchard's first device run", on the orchard branch and
@@ -66,14 +78,38 @@ reaching `master` squashed in #19, `0d760e5`). In its
 words, as of 2026-10-16: "the build is narrowed to **desktop
 and `miyoomini`** … The `rk3326` and `h700` presets remain in the tree and
 cross-compile — what has narrowed is what is being built and validated, not
-what exists."
+what exists." The same document records the consequence for input — the
+GUID-keyed mapping route serves only `rk3326` and `h700`, so it waits until they
+"re-enter the build scope" — and it records no reason for the narrowing itself.
+None is supplied here.
 
-So all seven presets above remain in `CMakePresets.json`, and the two Mali rows
-keep their build-verified-only status; they are not being validated further. The same
-document records the consequence for input — the GUID-keyed mapping route
-serves only `rk3326` and `h700`, so it waits until they "re-enter the build
-scope" — and it records no reason for the narrowing itself. None is supplied
-here.
+**2026-12-30: `h700` is back in scope.** The operator's request, in the
+coordinator's conversation, as the
+[h700 snapshot](../planning/2026-12-29-h700-handheld/README.md#why) quotes it:
+"any work in example-project for building for Anbernic (h700) targets. That
+would be for the handheld ready demos like coppers, orchard and the like." That
+reverses the narrowing for `h700` only. **`rk3326` stays narrowed**: it is still
+a preset that cross-compiles and it has had none of this work. **Its sysroot mode
+was changed, though**: the `WREEL_SYSROOT` branch of
+`cmake/toolchains/aarch64-handheld.cmake` is shared with `h700`, and gained a
+check that `usr/include/stdio.h` exists, `pkg-config` confined to the sysroot
+(`PKG_CONFIG_LIBDIR`, `PKG_CONFIG_SYSROOT_DIR`, `PKG_CONFIG_PATH` unset), and
+`find_*` in `ONLY` mode where it was `BOTH`. An `rk3326` sysroot build that used
+to find a library on the host will now fail not-found. **No `rk3326` sysroot
+configure was run**; the compile-check `rk3326` configure was (rc 0). `steam` is as before (outside the scope, never configured).
+
+What re-entering the scope has produced, and at what level of verification, is
+the table under [the target matrix](#target-matrix) and
+[§ 2a](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends).
+The two consequences the narrowing recorded have both moved:
+
+- the GUID-keyed mapping route is now built (`rig/mappings`, which uses no SDL
+  API newer than 2.0.10), with an **empty**
+  `h700` table, because no GUID for any H700 device exists in a public source
+  that was found. The mechanism is tested on the desktop presets and under qemu,
+  against SDL's virtual joystick and no real pad. Entries: none, all
+  device-gated;
+- the `h700` preset gained a shippable sibling, `h700-sysroot`.
 
 The source does not name `steam`, so whether "desktop" includes it is not
 recorded. The planning index and target-validation treat it as outside the
@@ -173,7 +209,15 @@ requirements. Copy it to a handheld running an older glibc and you get:
 
 Debian's cross-GCC is therefore **compile-check only**. It is genuinely useful
 for that — catching `-Werror` breakage and ABI mistakes fast without spinning a
-container — but never ship its output.
+container — but never ship its output. **The one exception is the `h700-sysroot`
+route** ([§ 2a](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends)),
+which does not use Debian 12's compiler at all: it compiles with **Debian 11's
+own GCC 10 cross toolchain** against a Debian 11 sysroot, both from one pinned
+snapshot, so the glibc it asks for is 2.31 and not 2.36 (this section's reason
+for the rule does not apply to it). That is a decision of the h700 work,
+**awaiting the operator's ratification** (CLAUDE.md is not edited), and not yet
+a result: nothing has been linked against the real sysroot or compiled with the
+real GCC 10.
 
 To find a device's actual glibc, on the device:
 
@@ -206,6 +250,197 @@ problem but not the libc half.
 > behaviour, the measured costs, and the alternatives that were considered and
 > rejected — is in [MIYOO-MINI.md](MIYOO-MINI.md), with sources. The two
 > constraints below are the ones that change decisions elsewhere in this file.
+
+### 2a. The H700 route: a glibc 2.31 sysroot, and an SDL2 that brings its own backends
+
+Decided 2026-12-30 in
+[planning/2026-12-29-h700-handheld](../planning/2026-12-29-h700-handheld/README.md)
+(decisions 1 and 2), where the reasoning is; decision 1 was revised the same day
+from the host's GCC 12 to bullseye's GCC 10 (below). This is the record of what
+was chosen and pinned, and of what was **not** verified. The shippable build is the
+`h700-sysroot` preset; its commands are in
+[DEVELOPMENT.md § Anbernic H700](DEVELOPMENT.md#anbernic-h700).
+
+**The floor is glibc 2.31.** The figures below are **relayed** from web research
+done on 2026-12-29 and are unverified on a device; the stock figures rest on one
+third-party note.
+
+| Firmware | Userland | glibc | SDL2 | Video path |
+|---|---|---|---|---|
+| Stock Anbernic | aarch64 since V1.1.4 (2024-06); older units 32-bit | 2.35 | 2.0.12 | vendor 4.9 kernel, Mali blob, fbdev |
+| muOS (Supernova 2612) | aarch64 | not found | not found | `mali` fbdev SDL driver; KMSDRM "not available" |
+| Knulli | aarch64 | ~2.43 (buildroot HEAD; release pin unverified) | 2.32.10 with `--enable-video-mali` | Mali fbdev |
+| ROCKNIX (`next`) | aarch64 | 2.44 | 2.32.10, KMSDRM + Wayland | mainline, Panfrost or Mali, Wayland compositor |
+| PortMaster (runtime layer) | — | documents 2.31 as the floor ports should target | per port | — |
+
+2.31 is below every figure found, and it is the floor PortMaster asks ports to
+target. It is also Debian 11's glibc, which is why the sysroot is bullseye's;
+Debian 12's 2.36 is the trap in [§ 2](#2-the-glibc-forward-compatibility-trap).
+
+**The route.** Bullseye's own **GCC 10 aarch64 cross toolchain**, still with
+`-static-libstdc++ -static-libgcc`, and `--sysroot` pointing at an arm64
+bullseye root. Both come from the same pinned snapshot as `.deb`s: the sysroot
+from `binary-arm64`, the compiler from `binary-amd64` (it is an amd64 program),
+unpacked and relocated into the cache beside the sysroot, with `as` and `ld`
+from the host's binutils 2.40. The sysroot provides glibc, the kernel headers,
+and the headers, `.pc` files and `.so` symlinks of the libraries SDL2 loads at
+run time. It does **not** provide SDL2 (built from the pinned source), libstdc++
+(the build refuses an arm64 list that names one: the compiler's own headers
+would be shadowed; the toolchain list names the `-dev` libraries, which is where
+they come from), the Mali userspace, or `wayland-scanner` (taken from the host).
+It is not a device image because that would tie the build to one firmware
+release; and not Ubuntu 20.04, which has the same glibc but whose keys the Debian
+host does not already carry.
+
+**Why GCC 10 and not Debian 12's GCC 12**, which the route first used (evidence
+run by the lead, 2026-12-30): `aarch64-linux-gnu-nm` on GCC 12's cross runtime
+shows `libgcc_eh.a(unwind-dw2-fde-dip.o)` needing `_dl_find_object`
+(`GLIBC_2.35`), and `libstdc++.a` needing `__libc_single_threaded` (29 members,
+`GLIBC_2.32`) and `arc4random` (`GLIBC_2.36`). A static link carries them in, so
+the floor cannot be met. A reviewer read in GCC 12's `unwind-dw2-fde-dip.c` (GCC
+PR 104207 and 100140) that if `_dl_find_object` fails `_Unwind_Find_FDE` returns
+NULL with no fallback, so a stub would make every `throw` call `std::terminate`,
+and this tree throws (`posix::wrap()`); that is read, not run. Shims were
+rejected: they fix the symptom, and the unwinder one is delicate. Bullseye's
+GCC 10 runtime was built against glibc 2.31, and GCC 10 is above the GCC 8.3
+floor, so C++17 is unaffected. **The cost:** the compile-check presets keep
+GCC 12, so compile-check and shippable no longer share a compiler and a
+`-Werror` warning can differ between them, as it can for `miyoomini`'s GCC 8.3;
+the shippable build is what catches it. **Not yet shown:** that GCC 10's runtime
+really links to a 2.31 floor, and that its `.deb`s relocate and run: nothing has
+been fetched, and the relocation was exercised only with GCC 12 files placed in
+Debian's cross layout under `gcc-10-*` names.
+
+**GCC 10 is enforced, not left to the preset.** A shippable h700 build is made
+only through bullseye's GCC 10, and **the `h700-sysroot` preset is the documented
+route to it.** Because `cmake --preset h700 -DWREEL_SYSROOT=...` is also a
+shippable build (a sysroot is what makes one) and would otherwise have found
+Debian's GCC 12 on `PATH`, `cmake/toolchains/h700.cmake` and
+`cmake/ProjectOptions.cmake` apply the rule to every h700 configure that has a
+sysroot, whichever way it was reached:
+
+- whenever `WREEL_SYSROOT` is set on h700, not only under
+  `WREEL_SYSROOT_REQUIRED`, `WREEL_TOOLCHAIN_PREFIX` defaults to
+  `<source>/.cache/wreel-sysroot/h700-bullseye/toolchain/usr/bin/aarch64-linux-gnu-`
+  and `<prefix>gcc` must exist, else the configure stops with the fetch commands;
+- the prefix must be an **absolute** path, since a relative one such as
+  `aarch64-linux-gnu-` is looked up on `PATH`, where GCC 12 is; a relative prefix
+  is a configure error;
+- after `project()`, a shippable h700 build (`WREEL_BUILD_IS_SHIPPABLE`) stops
+  with a one-line reason if `CMAKE_C_COMPILER_VERSION` or
+  `CMAKE_CXX_COMPILER_VERSION` is **11 or higher**.
+
+The effect on anyone who used the bare route: `--preset h700 -DWREEL_SYSROOT=...`
+with no `-DWREEL_TOOLCHAIN_PREFIX=<absolute prefix>` now fails at configure where
+it used to build with GCC 12 and label the zip shippable. `rk3326` is not
+affected: all of it is gated on `WREEL_TARGET_ID` being `h700`, and its
+compile-check configure log was checked. **What was run**: the failure paths, and
+the success path against a wrapper that makes the host's GCC 12 report 10.2.0 to
+CMake's compiler-id probe; the version guard's positive path rests on that
+wrapper alone, and **has never seen bullseye's real GCC 10**. Whether its
+identification looks as the guard expects is the first thing to check at the
+first real configure. The guard tests the compiler's reported version, not the
+glibc it will need: `glibc_floor` is still what measures that.
+
+**The pins, and why each.** CLAUDE.md asks that every pin say why.
+
+| Pin | Value | Why |
+|---|---|---|
+| Archive state | `snapshot.debian.org`, `20240915T000000Z`, suite `bullseye`, component `main`, arm64 | Reproducibility: the timestamp is what makes a re-fetch byte-identical. It is after bullseye's last point release, 11.11: the `Release` at that timestamp reads `Version: 11.11`, `Date: Sat, 31 Aug 2024` and `Codename: bullseye` (read through WebFetch by two agents, not by the fetch script). `bullseye-security` is not used: it carries glibc and kernel-header fixes, not a newer ABI, and a moving pocket is the opposite of a pin. **Whether the timestamp resolves as expected is verified only by the first real fetch** |
+| Signature chain | `InRelease` is one clear-signed block, checked with `gpgv` against Debian's archive keyrings; `Packages.xz` against the `Release` SHA256 and size; each `.deb` against the `Packages` SHA256 and size | Debian's own chain, so a tampered or substituted byte is refused before use. The bullseye and the **bookworm** keyrings are both accepted, because which key signed that `InRelease` cannot be read offline; the log prints the signer. Real `gpgv` has run only against the host's genuine bookworm `InRelease`; the tests' bullseye-shaped repository is signed by a stand-in |
+| Package list, sysroot | [`scripts/h700-sysroot.packages`](../scripts/h700-sysroot.packages): 39 packages listed, 50 marked deliberately absent | A hand-written **closure**, not an apt resolve, so the sysroot is what the file says and a resolver cannot add the X11 development stacks (SDL's pulse and EGL probes need only `<pulse/pulseaudio.h>`, `<EGL/egl.h>`, `<GLES2/gl2.h>`: `libegl-dev` and `libgles-dev` are listed, `libglvnd-dev` is not). The runtime `libN` packages are listed too, because SDL's `FindLibraryAndSONAME` needs the `.so` dev symlinks to resolve. `libffi-dev` and `libffi7` are listed because `wayland-client.pc` names `libffi` in `Requires.private` and `pkg-config` fails the whole lookup without it (shown against a stand-in with bookworm's `.pc`; **bullseye's was not read**). Six more `libdrm-*` runtime packages and `libpulse-mainloop-glib0` are listed because a listed `-dev` package symlinks into them and assemble refuses a dangling link. **The list was written without sight of bullseye's `Packages` index**; the first fetch reports every unmet dependency, and `h700-sysroot.sh resolve` re-checks an edited list offline |
+| Package list, compiler | [`scripts/h700-toolchain.packages`](../scripts/h700-toolchain.packages): `arch amd64`, the same snapshot; 15 packages listed (`gcc-10`, `g++-10` and `cpp-10-aarch64-linux-gnu`, `gcc-10-aarch64-linux-gnu-base`, `libgcc-10-dev` and `libstdc++-10-dev-arm64-cross`, and the `libgcc-s1`, `libstdc++6`, `libatomic1`, `libgomp1`, `libitm1`, `libasan6`, `libubsan1`, `liblsan0` and `libtsan0` `-arm64-cross` runtimes that `libgcc-10-dev` depends on), 13 marked absent | Bullseye's own GCC 10, so the C++ runtime it links was built against glibc 2.31. Binutils, `libgmp10`, `libisl23`, `libmpc3`, `libmpfr6` and `zlib1g` are marked absent because the host has them; `libc6-arm64-cross` and `libc6-dev-arm64-cross` because the sysroot's libc is used. The names, versions (10.2.1-6cross1) and `Depends` were read from `packages.debian.org` through WebFetch summaries: **read, not run**, and the first fetch settles them |
+| Locks | `scripts/h700-sysroot.lock` and `scripts/h700-toolchain.lock`, name, version, architecture, SHA256, size per package | **Neither exists yet.** Each fetch writes its own (`h700-bullseye.lock`, `h700-toolchain.lock`); copying **both** to `scripts/` and committing them makes every later fetch fail on any difference. `assemble` needs both, and both lists must name the same snapshot |
+
+**What only the first real fetch can settle**, and which nothing here has run:
+the real bullseye versions and SHA256s; which key signs the pinned `InRelease`;
+whether `binary-arm64/Packages` and `binary-amd64/Packages` carry the
+`Architecture: all` stanzas that the `Release` field
+`No-Support-for-Architecture-all: Packages` implies (if not, the fetch fails
+loudly with `MISSING`); and the dependencies the lists do not name, including
+`libc6-dev`'s full set and what GCC 10's `cc1` needs from the host. The fetch is
+**two invocations of `scripts/h700-sysroot-fetch.sh`** (the sysroot list, then
+`--packages scripts/h700-toolchain.packages`), the operator-run fetch, and it
+**has not run**. Download sizes are estimates from package pages: about 20 MB
+for the sysroot and about 160 MB for the compiler (three `.deb`s of about 50 MB),
+and the installed size the pages showed for the compiler is large (several
+hundred MB), unverified.
+
+**SDL2: the pinned 2.32.10, shared, with its backends loaded at run time.** In
+sysroot mode only, SDL2 is built `SHARED` with KMSDRM, Wayland, ALSA and
+PulseAudio on and each `SDL_*_SHARED` on, libudev on (SDL 2.32 always `dlopen`s
+it) and OpenGL ES on; X11, desktop OpenGL, JACK, sndio, PipeWire, ESD, aRts, NAS,
+D-Bus, IBus, libdecor and libsamplerate are forced **off**, so the feature set
+cannot vary with what a sysroot happens to hold. PipeWire is off only because
+nobody asked for it; ROCKNIX may want it, and it would need `libpipewire-dev` in
+the sysroot. The configure **fails** if SDL's generated `SDL_config.h.intermediate`
+lacks any requested backend (SDL itself downgrades a missing one to a warning),
+if a `*_DYNAMIC` define is not a versioned soname (`lib...so.N`, since a firmware
+may have only `libasound.so.2`), and if `pkg-config` is not confined to the
+sysroot. The binaries carry no
+build-tree RUNPATH (`CMAKE_SKIP_RPATH`), so the bundle finds its SDL2 through
+`LD_LIBRARY_PATH`, and ctest sets that itself.
+
+Shared rather than static so that one binary serves both kinds of firmware: the
+BSP-kernel ones (stock, muOS, Knulli), whose Mali fbdev video driver exists only
+in their patched SDL2, and ROCKNIX, whose mainline kernel upstream SDL2 should
+drive (inferred, not tried). The launcher defaults to the **firmware's**
+`libSDL2-2.0.so.0` and falls back to the bundled copy
+([H700.md § 5](H700.md#5-switching-sdl)). The cost is that the programs and
+their statically linked satellites are built against 2.32 headers, so a
+firmware SDL2 older than the newest function called fails to resolve it. The
+input route is not one of the places this can bite: every SDL symbol `librig.a`
+references is documented as available since SDL 2.0.10 or earlier (the newest
+are `SDL_LoadFile`, 2.0.10, and `SDL_GameControllerMappingForDeviceIndex`,
+2.0.9), because the GUID's CRC and version are decoded locally in
+`rig::decode_guid` rather than with `SDL_GetJoystickGUIDInfo`, which is SDL 2.26.
+That was checked by reading the `\since` tags of the 2.32.10 headers, **not** by
+compiling against 2.0.x headers, which are not in the tree. Stock's
+reported 2.0.12 is probably too old, and there the bundled copy, which has no
+Mali fbdev driver, is the only candidate: **stock firmware may not be reachable
+by this route at all.** That is recorded, not solved.
+
+**Expected to fail, or to need a decision, at the first real build**, from the
+people who wrote it, none of it tried against a real sysroot:
+
+- Bullseye's GCC 10 `.deb`s unpacking and relocating as the fixture's stand-ins
+  do: the layout (`usr/lib/gcc-cross/aarch64-linux-gnu/10`, `usr/aarch64-linux-gnu/include/c++/10`),
+  `cc1`'s host libraries, `as` and `ld` found through the links to the host's
+  binutils, and the `Architecture: all` stanzas in `binary-amd64`. The assemble
+  proof (a C and a C++ program with `throw`/`catch` and a `std::shared_ptr`,
+  `check-glibc-floor.sh` and qemu) is what shows it, and it runs before anything
+  is moved into place.
+- A version need above 2.31 in the GCC 10 runtime, which the decision rules out
+  by construction but nobody has measured. `glibc_floor` (below) finds it.
+- A `-Werror` warning from GCC 10 that GCC 12 did not raise, or the reverse.
+- glibc 2.31 keeps `libpthread` and `libdl` separate; the stand-in's 2.36
+  merged them and hides any missing `-pthread` or `-ldl`.
+- SDL generates its Wayland protocol code with the **host's** `wayland-scanner`
+  1.21, but compiles it against bullseye's `libwayland-dev` 1.18, whose headers
+  may lack `wl_proxy_marshal_flags`.
+- libffi, above.
+
+**The check.** [`scripts/check-glibc-floor.sh`](../scripts/check-glibc-floor.sh)
+reads each ELF's version needs (`.gnu.version_r`, what the loader will demand)
+and fails above `--max` (default 2.31). It runs `readelf` under `LC_ALL=C` and
+**fails closed**: a binary that needs `libc.so.6` but yields no `GLIBC_` version
+exits 2 ("could not read version needs") rather than reporting `ok`, and a
+failing `readelf` exits 2 naming the file. In sysroot mode it is the ctest test
+`glibc_floor` (label `shippable`), run on every executable and on `libSDL2`; it
+is a test, so a build that has not run `ctest` has not run it. Its own tests are
+[`scripts/test-check-glibc-floor.sh`](../scripts/test-check-glibc-floor.sh)
+(10 cases with a stand-in `readelf`, 8 of which fail against the previous
+script), registered as ctest `glibc_floor_script` in sysroot builds only. The
+check was exercised only on binaries it is *expected* to reject (GLIBC_2.34 to
+2.36); it has never passed on a real 2.31 link.
+
+**The compile-check build says nothing about this.** Its configure has no
+`PKG_CONFIG_LIBDIR`, so the host's x86 `pkg-config` puts `-isystem /usr/include`
+into SDL's aarch64 configure: KMSDRM comes out ON from host headers while ALSA
+and libudev come out OFF for want of arm64 libraries. The compile-check SDL
+feature set is therefore not representative of the shippable one, in either
+direction. It was left as it was and is recorded as D36 in
+[defects.md](../planning/2026-07-25-cxx17-modernization/defects.md).
 
 ### 3a. On the Miyoo Mini, no texture may be larger than the panel
 
@@ -476,7 +711,7 @@ library versions. Tags verified upstream.
 
 | Dependency | Pin | Notes |
 |---|---|---|
-| SDL2 | `release-2.32.10` | SDL2, not SDL3 — SDL2 is what every handheld firmware ships. Static (`SDL2::SDL2-static`) |
+| SDL2 | `release-2.32.10` | SDL2, not SDL3 — SDL2 is what every handheld firmware ships. Static (`SDL2::SDL2-static`) except on `miyoomini` and in `h700-sysroot` mode, where it is shared ([§ 2a](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends)) |
 | SDL2_image | `release-2.8.12` | **not** vendored — decodes PNG/JPEG via bundled `stb_image`, so needs no libpng/libjpeg anywhere |
 | SDL2_ttf | `release-2.24.0` | vendored FreeType on **every** target; HarfBuzz off |
 | SDL2_mixer | `release-2.8.2` | codec set per `WREEL_AUDIO_CODECS`; vendored libxmp, no external deps |
@@ -503,6 +738,7 @@ Three things about this that are easy to get wrong, and are settled here:
   |---|---|---|
   | four targets | `STATIC` | a **preference**. One binary is easier to put in a Steam depot or on an SD card, and it keeps us off whatever library set a firmware ships while we hold a glibc floor |
   | `miyoomini` | `SHARED`, forced | an **obligation**. The SSD202D drivers grafted into that build carry steward-fu's LGPL-2.1 header, and the licence requires that a user can relink against a modified copy. It does not relax because packaging tooling improves |
+  | `h700-sysroot` | `SHARED`, forced | a **requirement of the route**, not of a licence: one binary has to reach both firmware families, so the loader, not the build, chooses between the firmware's SDL2 and the bundled one |
 
   The satellites are unaffected either way: SDL2_image, SDL2_ttf and SDL2_mixer
   are zlib-licensed and consume the SDL2 API rather than the display, so none of

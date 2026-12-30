@@ -31,6 +31,7 @@ iteration and expressive rendering. Keeping both honest is the point.
 | `miyoomini` | Miyoo Mini, Mini Plus, Mini Flip | `Miyoo Mini` or `software` — **no GPU at all** | never |
 | `rk3326` | RG351, RG353 | `opengles2` | yes |
 | `h700` | RG35XX Plus/H/SP, RG40XX | `opengles2` | yes |
+| `h700-sysroot` | the same, shippable (glibc 2.31 sysroot) | `opengles2` | yes |
 
 Two renderers, both compiled where the hardware allows: `gfx::renderer` over
 `SDL_Renderer` draws the game on every target, hardware-accelerated wherever a GPU
@@ -109,7 +110,8 @@ Full detail in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 Revival in progress. The 2016 code is modernized, the 2D game path (atlases,
 animation, tilemaps, a `game` layer) exists, and a small game, `orchard`, runs
-on a Miyoo Mini. Validation is currently narrowed to desktop and `miyoomini`
+on a Miyoo Mini. Validation is currently narrowed to desktop and `miyoomini`,
+and, since 2026-12-30, `h700` again
 ([why](docs/TARGETS.md#validation-scope-desktop-and-miyoomini)).
 
 - [x] Debian dev environment, scripted and documented
@@ -117,11 +119,11 @@ on a Miyoo Mini. Validation is currently narrowed to desktop and `miyoomini`
 - [x] Editor/format configuration
 - [x] Dependencies settled — SDL2, nlohmann/json, pugixml, glm, doctest ([why](docs/TARGETS.md#pinned-dependencies))
 - [x] Modern CMake build with pinned `FetchContent` dependencies
-- [x] Cross-compile toolchain files and `CMakePresets.json` (7 presets)
+- [x] Cross-compile toolchain files and `CMakePresets.json` (8 presets)
 - [x] `probe/` → `wreel-probe`, replacing `project1/`
 - [x] `gfx::renderer` — the SDL_Renderer path, on every target. `software` or
       `Miyoo Mini` driver on the Miyoo Mini, `opengles2` on the Mali handhelds
-- [x] doctest suite — 27 suites on every target, 30 where `gfx::gles2` is built (`test_gles2`, `test_metaballs` and `test_marchingcubes`; their GL cases return green without asserting if no GLES2 context can be made)
+- [x] doctest suite — 28 suites on every target, 31 where `gfx::gles2` is built (`test_gles2`, `test_metaballs` and `test_marchingcubes`; their GL cases return green without asserting if no GLES2 context can be made)
 - [x] Audio as a base requirement — SDL2_mixer, tiered codecs, tracker-first ([why](docs/TARGETS.md#audio))
 - [x] C++17 cleanup of the 2016 sources — **167 warnings to zero**, `WREEL_WERROR=ON`
 - [x] `util::xml` — pugixml behind a facade, so Sparrow atlases and TMX are read as
@@ -155,8 +157,12 @@ What has been run, and where:
   and `orchard`, played to the goal at 59.7 fps on the `software` driver under
   OnionOS ([results.md](planning/2026-07-25-target-validation/results.md),
   2026-10-06 entry).
-- **Under qemu only:** the `rk3326` and `h700` cross builds and their tests,
-  last on 2026-07-27 when the suite was 15. The GCC 8.3 `miyoomini` build
+- **Under qemu only:** the `rk3326` cross build and its tests, last on
+  2026-07-27 when the suite was 15; and `h700`, on 2026-12-30: compile-check
+  build and `ctest` against Debian's glibc 2.36 and its qemu loader, plus a
+  PortMaster bundle launched under qemu. The shippable `h700-sysroot` build
+  (bullseye's GCC 10 against a glibc 2.31 sysroot) has been exercised only
+  against stand-ins and waits on the operator-run fetch ([docs/H700.md](docs/H700.md)). The GCC 8.3 `miyoomini` build
   under qemu, 2026-10-16: 20 of the 24 suites that built passed (`test_atlas` and
   `test_animation` did not build then, D34); `test_audio`,
   `test_playlist` and `test_renderer` fail on that target's premises, and
@@ -180,7 +186,7 @@ What has been run, and where:
   audio driver, no real display, no real audio device, no GPU frame rate; the
   `miyoomini`, `rk3326`, `h700` and `steam` presets were not configured with it
   present, and GCC 8.3 has not compiled it.
-- **Never run:** anything on the Mali handhelds (`rk3326`, `h700`), the `steam`
+- **Never run:** anything on the Mali handhelds (`rk3326`, `h700`; the `h700` device checklist is [docs/H700.md](docs/H700.md)), the `steam`
   preset, the Mini Flip, and `sprites` and `wreel-probe` on any device;
   `metaballs` and `marchingcubes` on a real display or heard through a real audio
   device.
@@ -193,6 +199,7 @@ detail.
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — host setup, toolchains, building
 - [docs/TARGETS.md](docs/TARGETS.md) — device matrix, backends, dependency pins
 - [docs/MIYOO-MINI.md](docs/MIYOO-MINI.md) — the SSD202D, its firmware, and its SDL2
+- [docs/H700.md](docs/H700.md) — the Anbernic H700 device checklist; nothing in it has been tried
 - [planning/README.md](planning/README.md) — index of dated planning snapshots
 - [tools/README.md](tools/README.md) — offline asset tooling
 - [THIRD-PARTY.md](THIRD-PARTY.md) — shipped libraries this project did not build

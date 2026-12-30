@@ -232,7 +232,8 @@ cmake --build --preset desktop-debug
 # Handhelds and Steam — see "Cross-compiling" below for prerequisites
 cmake --preset miyoomini
 cmake --preset rk3326
-cmake --preset h700
+cmake --preset h700            # compile-check only; not shippable
+cmake --preset h700-sysroot    # shippable; needs the sysroot, see "Anbernic H700"
 cmake --preset steam
 ```
 
@@ -252,8 +253,13 @@ building the same dependencies for several targets.
 | `WREEL_ENABLE_GLES2` | follows `WREEL_TARGET_HAS_GPU` | build `gfx::gles2`. Rejected on a target with no GPU. Empty means auto; set `ON`/`OFF` to override |
 | `WREEL_USE_SYSTEM_SDL2` | `OFF` | link the sysroot's SDL2 instead of building the pinned copy |
 | `WREEL_MINI_SDL2` | `OFF`; `ON` from the `miyoomini` toolchain file | build SDL2 with the SSD202D drivers grafted in. Meaningless on other targets |
-| `WREEL_SDL2_LINKAGE` | `STATIC` | `STATIC` or `SHARED`. Forced `SHARED` whenever `WREEL_MINI_SDL2` is on, because the grafted drivers are LGPL-2.1 and must stay relinkable |
-| `WREEL_TARGET_FIRMWARE` | empty | handheld bundle layout: `onion`, or empty/`none` for a plain install tree. `onion` adds the `bundle-onion` target |
+| `WREEL_SDL2_LINKAGE` | `STATIC` | `STATIC` or `SHARED`. Forced `SHARED` whenever `WREEL_MINI_SDL2` is on, because the grafted drivers are LGPL-2.1 and must stay relinkable, and whenever `WREEL_SDL2_DLOPEN_BACKENDS` is on (the `h700-sysroot` route, so one binary can use the firmware's SDL2 or the bundled one) |
+| `WREEL_SYSROOT` | empty | a sysroot to compile and link against. Set, the aarch64 toolchains build a **shippable** configuration: `pkg-config` is confined to it, `find_*` look only there, and a path with no `usr/include/stdio.h` is a configure error. Empty means compile-check: Debian's cross root, glibc 2.36, output that will not load on an older device. **On `h700` a sysroot also means bullseye's GCC 10**, enforced (below): the `h700-sysroot` preset is the documented way to get both |
+| `WREEL_SYSROOT_REQUIRED` | `OFF`; `ON` in the `h700-sysroot` preset | with `h700`, a missing sysroot or compiler is an error instead of a quiet compile-check build. Unset `WREEL_SYSROOT`, it defaults to `<source>/.cache/wreel-sysroot/h700-bullseye/sysroot`; the preset reads `$WREEL_H700_SYSROOT` first (a directory) |
+| `WREEL_TOOLCHAIN_PREFIX` | empty; on `h700` **whenever `WREEL_SYSROOT` is set** (the preset, or `-DWREEL_SYSROOT=...` by hand) it defaults to `<source>/.cache/wreel-sysroot/h700-bullseye/toolchain/usr/bin/aarch64-linux-gnu-` | the cross compiler's prefix, so `<prefix>gcc` and `<prefix>g++` are found. Empty means Debian's `aarch64-linux-gnu-` GCC 12 (compile-check). **On `h700` with a sysroot it must be an absolute path**: a relative one is a configure error, because `PATH` is where GCC 12 is found. `rk3326` has no such rule. In sysroot mode it is carried into every `try_compile`. The preset reads `$WREEL_H700_TOOLCHAIN` first, **a full prefix ending in `aarch64-linux-gnu-`, unlike `$WREEL_H700_SYSROOT`, which is a directory**; a prefix with no `<prefix>gcc` is a configure error that names the fetch commands. A shippable `h700` configure whose C or C++ compiler reports version 11 or higher is a `FATAL_ERROR` after `project()` |
+| `WREEL_SDL2_DLOPEN_BACKENDS` | set by `h700.cmake` when `WREEL_SYSROOT` is | not a user option. SDL2 shared, with KMSDRM, Wayland, ALSA, PulseAudio, libudev and OpenGL ES on and `dlopen`ed, and a list of others forced off. The configure fails if SDL's own summary lacks a requested backend. Ignored with `WREEL_USE_SYSTEM_SDL2` |
+| `WREEL_GLIBC_FLOOR` | `2.31` | the highest `GLIBC_x.y` a shipped ELF may need; sysroot mode registers a ctest test `glibc_floor` (label `shippable`) that checks every executable and `libSDL2` against it |
+| `WREEL_TARGET_FIRMWARE` | empty | handheld bundle layout: `onion` (Miyoo Mini), `portmaster` (the aarch64 handhelds: `ports/<Name>.sh` and `ports/<name>/`), or empty/`none` for a plain install tree. `onion` adds `bundle-onion`; `portmaster` adds `bundle-portmaster`, which writes `pkg/wreel-<ver>-<target>-portmaster.zip`, with `-compile-check` before `.zip` unless `WREEL_BUILD_IS_SHIPPABLE` is on. `portmaster` does nothing on a desktop preset and is a configure error on `miyoomini`. Build steps in [Anbernic H700](#anbernic-h700); design in [planning/2026-12-29-h700-handheld/packaging.md](../planning/2026-12-29-h700-handheld/packaging.md) |
 | `WREEL_ONION_DROP_GLES` | `ON` | strip the bundled SDL2's unused `libGLESv2.so` `DT_NEEDED` entry |
 | `WREEL_BUILD_TESTS` | `ON` | build the doctest suite |
 | `WREEL_BUILD_DEMOS` | `ON` | build the demo applications. Gated per demo: `skratch`, `metaballs` and `marchingcubes` are skipped where `gfx::gles2` is unavailable (each has its own computed `WREEL_BUILD_SKRATCH` / `WREEL_BUILD_METABALLS` / `WREEL_BUILD_MARCHINGCUBES`, the same condition today, not cache options), but a `gfx::renderer` demo builds on every target |
@@ -421,11 +427,228 @@ or vendor Mali drivers and a distro SDL2. Two approaches:
 
 1. **Device sysroot** (recommended for shipping): copy `/usr` off a device image
    and point CMake at it with `-DWREEL_SYSROOT=`, as above. Set
-   `-DWREEL_USE_SYSTEM_SDL2=ON` to link the firmware's SDL2.
+   `-DWREEL_USE_SYSTEM_SDL2=ON` to link the firmware's SDL2. **This is still the
+   route for `rk3326`**; `h700` has its own, below. **Caution: the sysroot branch of
+   `cmake/toolchains/aarch64-handheld.cmake` is shared with `h700` and changed
+   with it** (a `usr/include/stdio.h` check, `pkg-config` confined to the sysroot,
+   `find_*` in `ONLY` mode instead of `BOTH`), so an `rk3326` sysroot build behaves
+   differently from before. No `rk3326` sysroot configure has been run since.
 2. **Debian cross-GCC** for compile-checking, per above.
 
 Check the target's glibc before shipping — see
 [TARGETS.md](TARGETS.md#2-the-glibc-forward-compatibility-trap).
+
+### Anbernic H700
+
+`h700` is the compile-check preset, as above. `h700-sysroot` is the shippable
+one: **bullseye's own GCC 10 aarch64 cross compiler** against an arm64 **Debian 11
+(bullseye)** sysroot, so the binaries ask for glibc 2.31 and no more, with SDL2
+built shared and its backends loaded at run time. Both come from one pinned
+`snapshot.debian.org` state. (The compile-check presets keep Debian 12's GCC 12;
+the shippable route does not use it, because its static runtime needs glibc 2.35
+and 2.36 symbols.) Why, and what is pinned, is in
+[TARGETS.md § 2a](TARGETS.md#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends).
+
+**A shippable h700 build is made only through bullseye's GCC 10, and the
+`h700-sysroot` preset is the documented route to it.** The bare route,
+`cmake --preset h700 -DWREEL_SYSROOT=<sysroot>`, is enforced to the same end
+rather than forbidden: on h700, whenever `WREEL_SYSROOT` is set,
+`WREEL_TOOLCHAIN_PREFIX` defaults to the fetched GCC 10's prefix and
+`<prefix>gcc` must exist; the prefix must be absolute; and a shippable h700
+configure stops after `project()` if the C or C++ compiler is version 11 or
+higher. Passing a sysroot without `-DWREEL_TOOLCHAIN_PREFIX=<absolute prefix>`
+therefore fails at configure, where it used to build quietly with Debian's GCC 12
+and call the zip shippable. `rk3326` is unaffected. Run against failure paths and
+against a wrapper that reports GCC 10.2.0 for the positive path; never against
+bullseye's real compiler.
+
+**Steps 1 to 3 below are the part that has not happened:** the fetches need the
+network and are run by hand (the operator-run fetch), and everything after them,
+the real sysroot and compiler build included, is unrun until they have. What has
+run is described in the Status table.
+
+Paths are from the repository root; `.cache/` is gitignored.
+
+**1. Fetch (the only networked step, run by the operator).** One
+self-contained script, read it first, **run twice**: once for the sysroot list
+and once for the compiler list. `--dry-run` prints what it would fetch and writes
+nothing.
+
+```sh
+scripts/h700-sysroot-fetch.sh --dry-run --dest .cache/wreel-sysroot
+scripts/h700-sysroot-fetch.sh --dest .cache/wreel-sysroot \
+                              --log .cache/wreel-sysroot-fetch.log
+scripts/h700-sysroot-fetch.sh --packages scripts/h700-toolchain.packages \
+                              --dest .cache/wreel-sysroot \
+                              --log .cache/wreel-toolchain-fetch.log
+```
+
+It needs `curl gpgv xz awk sha256sum` and `debian-archive-keyring`, and contacts
+`snapshot.debian.org` only. It writes under `.cache/wreel-sysroot/h700-bullseye/`
+(`debs/`, `index/`, `h700-bullseye.lock`, `h700-toolchain.lock`, a transient
+`.work.*`) and to each `--log`, nothing else, and its exit status is its own (the
+log is written by the script, so there is no pipe to swallow it). Each `.deb`,
+index and `InRelease` is checked (`gpgv`, the `Packages` SHA256, the `.deb`
+SHA256 and the lock) before it is used; a cached `InRelease` is replaced after it
+verifies, never trusted. Transfers are retried (`--retry 5 --retry-all-errors
+--retry-delay 15`), so a permanent 404 costs five attempts. The lock is written
+and compared under `LC_ALL=C`, so it does not depend on the operator's locale.
+Undo: `rm -rf .cache/wreel-sysroot/h700-bullseye` and the two logs. **Size is an
+estimate from package pages, unverified:** the sysroot run about 20 MB (an 8 MB
+`Packages.arm64.xz` and about 12 MB of `.deb`s), the compiler run about 160 MB
+(three compiler `.deb`s of about 50 MB, about 6 MB of cross libraries and an
+`amd64` index whose size was not seen); assembled, 60 to 80 MB for the sysroot and
+**several hundred MB** for the compiler.
+
+Read each log's *dependencies of what was fetched* section. An `unmet` line means
+`scripts/h700-sysroot.packages` or `scripts/h700-toolchain.packages` needs a
+package added or a `-name` line. Edit it and check **offline**, against the index
+the fetch cached:
+
+```sh
+scripts/h700-sysroot.sh resolve --dest .cache/wreel-sysroot
+scripts/h700-sysroot.sh resolve --dest .cache/wreel-sysroot \
+                                --packages scripts/h700-toolchain.packages
+```
+
+It re-verifies the cached signature and index, prints the unmet report and, for
+each `.deb` not yet downloaded, its URL and SHA256, and writes nothing. Run the
+fetch again and it downloads only what is missing.
+
+**2. Pin the result: both locks.**
+
+```sh
+cp .cache/wreel-sysroot/h700-bullseye/h700-bullseye.lock   scripts/h700-sysroot.lock
+cp .cache/wreel-sysroot/h700-bullseye/h700-toolchain.lock  scripts/h700-toolchain.lock
+```
+
+and commit them. Neither exists yet. From then on a fetch that resolves to
+anything different fails, and `assemble` re-checks every `.deb` against them.
+(`assemble --no-lock` uses the locks the last fetches wrote instead.)
+
+**3. Assemble (offline).** Needs **both** lists and both locks, which must name
+the same snapshot.
+
+```sh
+scripts/h700-sysroot.sh assemble --dest .cache/wreel-sysroot
+```
+
+Re-verifies every `.deb` against its lock, unpacks the sysroot and the compiler
+into a work directory, makes absolute symlinks relative, refuses a dangling link
+(the compiler's own links to a host `libcc1` are listed, not refused) or
+`usr/include/c++` in the sysroot, adds the unversioned `aarch64-linux-gnu-gcc`,
+`-g++` and `-cpp` names and links the host's aarch64 `as`, `ld` and the other
+binutils beside them, writes `MANIFEST` and `GLIBC_VERSION`, then **proves the
+result before moving anything into place**: links a C and a C++ program (a
+`throw`/`catch` and a `std::shared_ptr`) with the staged compiler,
+`--sysroot`, `-static-libstdc++ -static-libgcc`, runs `check-glibc-floor.sh --max`
+on them, checks the compiler's version against the package's major, and runs
+them under `qemu-aarch64-static -L <sysroot>` (the real 2.31 loader) if qemu is
+present. A failed proof leaves the previous sysroot and toolchain untouched.
+`--no-verify` skips the proof. It needs `dpkg-deb` and the host's
+`aarch64-linux-gnu-as` and `-ld` (`binutils-aarch64-linux-gnu`). It prints the
+`-D` pair it expects. **None of this has run on real bullseye packages.**
+
+**4. Build and test.**
+
+```sh
+export WREEL_DEP_CACHE=~/.cache/wreel-deps     # the offline dependency pins
+cmake --preset h700-sysroot -DWREEL_TARGET_FIRMWARE=portmaster
+cmake --build --preset h700-sysroot
+ctest --preset h700-sysroot
+```
+
+The sysroot is `$WREEL_H700_SYSROOT`, else
+`.cache/wreel-sysroot/h700-bullseye/sysroot`. The compiler prefix is
+`$WREEL_H700_TOOLCHAIN`, else
+`.cache/wreel-sysroot/h700-bullseye/toolchain/usr/bin/aarch64-linux-gnu-`:
+**a full prefix ending in `aarch64-linux-gnu-`, not a directory**, unlike the
+sysroot variable. A missing one, or a relative prefix, is a configure error with the commands above in
+it, never a quiet compile-check build and never a GCC 12 one. Read SDL's configure summary: KMSDRM,
+Wayland, ALSA, PulseAudio, libudev and OpenGL ES ON, each `*_SHARED` ON, X11
+OFF. The configure itself stops if one is missing or if a `*_DYNAMIC` define is
+not a versioned soname. `ctest` runs under qemu with `-L <sysroot>` and includes
+`glibc_floor` and `glibc_floor_script` (33 tests in all against 31 for `h700`,
+as the stand-in showed), and `glibc_floor` is the first thing the real sysroot
+must pass ([TARGETS.md § 2a](TARGETS.md#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends)).
+There is no RUNPATH in these binaries: to run one from the build tree by hand,
+`LD_LIBRARY_PATH=<build>/lib`. In a session where `build/` is masked, pass
+`-B $TMPDIR/<name>` ([Sandboxed sessions](#sandboxed-sessions)).
+
+**5. Bundle.**
+
+```sh
+cmake --build --preset h700-sysroot --target bundle-portmaster
+# -> pkg/wreel-<ver>-h700-portmaster.zip
+```
+
+The same target on the `h700` preset
+(`cmake --preset h700 -DWREEL_TARGET_FIRMWARE=portmaster`) writes
+`...-h700-portmaster-compile-check.zip`, which needs glibc 2.36 and exists to
+check the layout and the launchers under qemu. The bundle holds `coppers`,
+`orchard`, `sprites` and `wreel-probe`, each with `licenses/` and `CREDITS.txt`.
+Copy it to a device by [H700.md](H700.md).
+
+**6. qemu smoke runs.** The 2D demos run end to end headless; the GL ones do not
+start (Debian's and bullseye's arm64 roots have no EGL or GLES library to load).
+
+```sh
+# <root> is /usr/aarch64-linux-gnu for the compile-check build, or the
+# bullseye sysroot for h700-sysroot (which also needs LD_LIBRARY_PATH=<build>/lib).
+export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy SDL_RENDER_DRIVER=software
+export WREEL_DATA_DIR=$PWD/data               # from a build tree only
+qemu-aarch64-static -L <root> <build>/bin/coppers --screenshot /tmp/f.bmp --frames 30
+qemu-aarch64-static -L <root> <build>/bin/orchard --windowed --seconds 3
+qemu-aarch64-static -L <root> <build>/bin/wreel-probe --input 2
+# or through a bundle's launcher, with qemu in front of the program. The launcher
+# ignores its own arguments (it logs "arguments received (N, ignored)"), so the
+# program's come from COPPERS_ARGS, in the environment or in local.env:
+COPPERS_ARGS="--screenshot /tmp/f.bmp --frames 30" \
+WREEL_EXEC_PREFIX="qemu-aarch64-static -L <root>" dash ports/Coppers.sh
+```
+
+`dummy` video has no OpenGL, so `wreel-probe`'s GL section reports failure under
+it; that is the environment, not a defect. `test_audio` fails without
+`SDL_AUDIODRIVER=dummy`; ctest sets it.
+
+**7. The scripts' own tests, and the checks.**
+
+```sh
+scripts/test-h700-sysroot.sh          # no network, a few minutes (124 checks); exits 77 (skip)
+                                      # without gpgv, apt-ftparchive, dpkg-deb, xz or the cross GCC
+scripts/test-check-glibc-floor.sh     # 10 cases; also ctest glibc_floor_script, sysroot builds only
+scripts/test-portmaster-launcher.sh <build>/portmaster-gen/coppers/Coppers.sh
+                                      # NOT in ctest: run by hand against a generated launcher
+                                      # (a configure with WREEL_TARGET_FIRMWARE=portmaster is
+                                      # enough); LAUNCH_SHELL=dash|bash picks the shell; exits 77
+                                      # without a static C compiler
+shellcheck -x scripts/*.sh
+scripts/check-glibc-floor.sh --max 2.31 <elf>...   # exit 1 above the floor, 2 unusable input
+```
+
+`check-glibc-floor.sh` runs `readelf` under `LC_ALL=C` and exits 2, never `ok`,
+for a binary that needs `libc.so.6` but yields no `GLIBC_` version. The launcher
+test runs the generated launcher against a static stand-in program and a bash
+stand-in for PortMaster's `control.txt`, modelled on upstream's (it exports
+`SDL_GAMECONTROLLERCONFIG_FILE` and leaves `SDL_GAMECONTROLLERCONFIG` unset);
+it needs no build of the program and no qemu. Its cases include a `local.env`
+with a byte order mark, with and without CRLF, a plain file left untouched, the
+reworded controller log line, and a stale error note removed and one not
+mentioned when there is none.
+
+**8. Pending after the fetch, offline, on the dev box.** `nm` on the sysroot
+build's `libSDL2` and programs, for the symbols of SDL's `imKStoUCS.c`
+(`SDL_KeySymToUcs4`; use the unstripped build, since the bundle's copies are
+stripped) and libxmp's `tinfl_decompress`:
+whether those objects survive `--gc-sections` into the linked result. It
+decides nothing about what the bundle carries (the notices are staged either
+way), only whether they are strictly required. **Not run.**
+
+The suite uses a fixture repository whose InRelease is signed for a stand-in
+`gpgv`, and whose `libc6` is the host's glibc 2.36: it tests the scripts' logic,
+not real bullseye content.
+
+---
 
 ---
 
@@ -599,13 +822,13 @@ Two inherited quirks these files intentionally settle:
 | [TARGETS.md](TARGETS.md) constraints | researched and verified upstream |
 | Dependency choices | settled — SDL2, nlohmann/json, pugixml, glm, doctest |
 | Modern CMake build | **verified** on system CMake 3.25 |
-| `CMakePresets.json` | **verified** — 7 presets enumerate; six have been configured. `steam` never has: there is no `build/steam` in this tree as of 2026-10-16, and the preset needs the sniper container |
+| `CMakePresets.json` | **verified** — 8 presets enumerate; seven have been configured. `steam` never has: there is no `build/steam` in this tree as of 2026-10-16, and the preset needs the sniper container. `h700-sysroot` (added 2026-12-30) has been configured only against a stand-in sysroot and a stand-in compiler (Debian 12's cross root laid out like a bullseye one, and its GCC 12 laid out like bullseye's GCC 10 cross package), never against the real ones, which do not exist yet |
 | `gfx::renderer` (SDL_Renderer) | **verified** — builds on x86_64, aarch64 and armv7. `test_renderer` pins driver selection: `PreferAccelerated` degrades to software, `Accelerated` refuses to |
 | Accelerated 2D on Mali | **build verified only** — `rk3326`/`h700` now compile SDL with the `opengles2` render driver (D18). Whether the vendor blobs expose it is a hardware question |
 | `audio` module | **verified** — opens on pulseaudio and dummy; 3 codec tiers build |
 | `wreel-probe` | **verified** — runs on x86_64 and as an aarch64 binary under qemu; reports audio |
 | `wreel-diag` | **verified on the Miyoo Mini 2026-08-01** — the companion to the probe, and the difference is the point: the probe asks SDL what it offers, this draws known content and reads `/dev/fb0` back, because this device's backend advertises capabilities it does not implement and returns success from calls that do nothing. Eleven checks; the same binary on `desktop-software` runs against SDL's own software renderer and is the control to diff against. It found D27 by taking a SIGSEGV, then measured it deliberately without touching freed memory |
-| `rig::Pad` | **verified on the dev box, keyboard path only; the keyboard path has also run on the Miyoo Mini**, whose pad is a keyboard (Miyoo Mini input, below) — `SDL_GameController` when SDL recognises the device, raw `SDL_Joystick` otherwise, keyboard always. No pad has been enumerated on a handheld yet, which is the point: it logs name, GUID, axis/button/hat counts and whether a mapping existed, so a device answers the question instead of being guessed at. **The raw fallback's button order is unverified and says so in the log** |
+| `rig::Pad` | **verified on the dev box, keyboard path only; the keyboard path has also run on the Miyoo Mini**, whose pad is a keyboard (Miyoo Mini input, below) — `SDL_GameController` when SDL recognises the device, raw `SDL_Joystick` otherwise, keyboard always. No pad has been enumerated on a handheld yet, which is the point: it logs name, GUID, axis/button/hat counts and whether a mapping existed, so a device answers the question instead of being guessed at. **The raw fallback's button order is unverified and says so in the log**. The GUID-keyed mapping route that the 2026-10-16 narrowing held back is now built, with an empty `h700` table: see the `rig` GUID-keyed mappings row |
 | `coppers::Playlist` | **verified** — `test_playlist`, 6 cases stepping the three real `.mod` files both ways, and skipping a missing file, a non-module and an all-dead playlist without throwing. Asserts `playing()` at each step, not just the track name: the first version checked only the name and passed straight through D20, which left the mixer silent |
 | `audio::Music` lifetime | **verified** — two tracks alive at once, releasing the superseded one leaves the current one playing (D20). Both regression tests were confirmed to fail against the old destructor before the fix was kept |
 | `gfx::renderer::Texture` | **verified** — owning, movable, colour-modulated. `Context::draw()` takes source and destination rects, so an atlas cell is expressible for the first time; `coppers`' scroller is the first consumer and `draw_surface` is now built on it. This is what [software-2d-sprites-tiling](../planning/2026-07-25-software-2d-sprites-tiling/) was blocked on |
@@ -634,14 +857,20 @@ Two inherited quirks these files intentionally settle:
 | `game::Level` | **verified on the dev box** — what is solid and what to place, built from a loaded TMX: the collision layer and the spawn objects. `test_level`, 19 cases, headless. Ran on the device inside `orchard` |
 | `orchard` | **ran on the Miyoo Mini** (OnionOS, from the bundle's `App/Orchard`, `--software --verbose`): GCC 8.3.0, SDL 2.32.10, **4383 frames at 59.7 fps**, played to the goal and ended by the rules. Per frame: step 0.045 ms, clear 1.378, tilemap 2.274, entities 0.119, HUD 0.299, present 12.582; longest frame 37.9 ms, none clamped. The run was capped at 60, so present is not a cost. The binary is the 2026-10-06 build; the device clock is unset, so the run date is not recorded. Root `stdout.log`, written up in [results.md](../planning/2026-07-25-target-validation/results.md) § 2026-10-06. On the dev box, `test_orchard` has 30 cases and crosses the real `data/orchard.tmx` headless, compiling `player`, `actors` and `rules` into the test. `player` has no `gfx` or `rig` in it; `actors` and `rules` reach `gfx` through `game/entities.hpp`, and the test links `gfx` and `rig`. **On `master` since #19 (`0d760e5`, 2026-11-25)**: `orchard/` was committed 2026-10-16 on `feature/orchard-demo` from `3af0cb9` (feat(orchard): add the orchard platformer demo) and landed as one squash, so the branch's own SHAs are not ancestors of `master`. `git diff 37bd1bb HEAD` over the source and test directories shows only #20's changes, so `master` carries the branch tip's code. The log shows the cues and `emerald-droplets.xm` executing (`voices 8 configured, peak 2 concurrent, 0 dropped`); 2026-10-16: confirmed audible by the user on the device (sound effects and module playback in orchard and coppers); not logged, firmware not stated. Not run: the `Miyoo Mini` render driver, mute versus unmuted cost (the mixer's cost is still unisolated), and the 2026-10-09 mirroring changes on a device. Under qemu on the GCC 8.3 build, 2026-10-16, `test_orchard` passed with its facing cases. The tree as a whole did not build there then (D34, since fixed, see the `miyoomini` **device** toolchain row); `test_orchard` has not been re-run under qemu since |
 | Onion bundle | **built under GCC 8.3 on 2026-10-06; `Orchard` has run from this build on the device** (`Coppers` and `WreelDiag` ran from the earlier bundles; `Sprites` has never run there) — four entries (`Coppers`, `Orchard`, `Sprites`, `WreelDiag`) in `pkg/wreel-0.2.0-onion.tar.gz`, since it stopped being one demo's bundle. Staged binaries are **stripped**: a Release build here still carries debug info from the toolchain's static libstdc++, which took `sprites` to 8.79 MB for 1.67 MB of code. Stripped, `orchard` is 2.29 MB, `sprites` 1.71, `coppers` 1.63 and `wreel-diag` 0.16, and the tarball is **5.59 MB with four apps**; the three-app one was 3.72 and the two-app one 3.17 |
-| doctest suite | **26 executables. 26/26 on `desktop-software` and on `desktop-debug`, 2026-10-16**, both with `WREEL_WERROR` on and zero warnings, against the working tree including the unstaged layer, committed the same day through `9921511`. `desktop-software` was a full compile with ccache disabled. `desktop-debug` recompiled 35 TUs (ccache misses). Under qemu, on the GCC 8.3 `miyoomini` build, 2026-10-16: **20 of 24 runnable suites pass**. `test_atlas` and `test_animation` didn't build there (D34, since fixed; both passed under qemu on 2026-11-25, and the other 24 were not re-run). The failing four are the same as September's 22 of 26 (that figure is relayed from the orchard handoff; no log of it is in the tree). `test_audio` and `test_playlist` fail because that SDL2 has no dummy audio driver, `test_renderer` fails 3 of 8 cases (`:78`/`:79` and `:117` assert `software`, `:102` expects `Accelerated` to throw) because the grafted `Miyoo Mini` driver is picked and reports itself accelerated, and `test_entities` is D33 (cause read from a core on 2026-11-30; its remedy is in the D35 setup below and has not run under qemu). Run detail in [results.md](../planning/2026-07-25-target-validation/results.md) § 2026-10-16. D35 (`dcdf101`, 2026-11-30) settled what the three premise failures assert on that target, in the tests and not the library: audio is already forced to `dummy` in `cmake/Testing.cmake`, but the `miyoomini` SDL2 is built with `SDL_DUMMYAUDIO` off, so `test_audio` and `test_playlist` detect the missing driver, skip the cases that need an open device and assert silence; `test_renderer` clears `SDL_RENDER_DRIVER` and expects the `Miyoo Mini` driver where it is listed; and under an emulator `Testing.cmake` sets `SDL_RENDER_DRIVER=software` for every suite. **None of that has run under qemu or on the `miyoomini` build**: it was run on `desktop-software` only, and the `Miyoo Mini` branches in `test_renderer` have never run anywhere. The counts above are the 2026-10-16 ones, from before D35. `rk3326` and `h700` have not run the suites added since the 15-suite pass. **Since then** `test_rig_input` (`962f53a`, on `feat/metaballs-and-cleanup`), `test_gles2`, `test_metaballs` and `test_marchingcubes` have been added, making 27 suites on every target and 30 where `gfx::gles2` is built; see the 2026-11-30 rows of *Later runs* for the 29/29 and 27/27 results at `220678f` and the 30/30 and 27/27 at `83d4efc` |
+| doctest suite | **26 executables. 26/26 on `desktop-software` and on `desktop-debug`, 2026-10-16**, both with `WREEL_WERROR` on and zero warnings, against the working tree including the unstaged layer, committed the same day through `9921511`. `desktop-software` was a full compile with ccache disabled. `desktop-debug` recompiled 35 TUs (ccache misses). Under qemu, on the GCC 8.3 `miyoomini` build, 2026-10-16: **20 of 24 runnable suites pass**. `test_atlas` and `test_animation` didn't build there (D34, since fixed; both passed under qemu on 2026-11-25, and the other 24 were not re-run). The failing four are the same as September's 22 of 26 (that figure is relayed from the orchard handoff; no log of it is in the tree). `test_audio` and `test_playlist` fail because that SDL2 has no dummy audio driver, `test_renderer` fails 3 of 8 cases (`:78`/`:79` and `:117` assert `software`, `:102` expects `Accelerated` to throw) because the grafted `Miyoo Mini` driver is picked and reports itself accelerated, and `test_entities` is D33 (cause read from a core on 2026-11-30; its remedy is in the D35 setup below and has not run under qemu). Run detail in [results.md](../planning/2026-07-25-target-validation/results.md) § 2026-10-16. D35 (`dcdf101`, 2026-11-30) settled what the three premise failures assert on that target, in the tests and not the library: audio is already forced to `dummy` in `cmake/Testing.cmake`, but the `miyoomini` SDL2 is built with `SDL_DUMMYAUDIO` off, so `test_audio` and `test_playlist` detect the missing driver, skip the cases that need an open device and assert silence; `test_renderer` clears `SDL_RENDER_DRIVER` and expects the `Miyoo Mini` driver where it is listed; and under an emulator `Testing.cmake` sets `SDL_RENDER_DRIVER=software` for every suite. **None of that has run under qemu or on the `miyoomini` build**: it was run on `desktop-software` only, and the `Miyoo Mini` branches in `test_renderer` have never run anywhere. The counts above are the 2026-10-16 ones, from before D35. `rk3326` and `h700` have not run the suites added since the 15-suite pass. **Since then** `test_rig_input` (`962f53a`, on `feat/metaballs-and-cleanup`), `test_gles2`, `test_metaballs` and `test_marchingcubes` have been added, making 27 suites on every target and 30 where `gfx::gles2` is built (`test_rig_mappings`, from the h700 work, makes it 28 and 31, counted from `tests/CMakeLists.txt` and seen as 28/28 and 31/31 in the h700 builders' runs); see the 2026-11-30 rows of *Later runs* for the 29/29 and 27/27 results at `220678f` and the 30/30 and 27/27 at `83d4efc` |
 | `util::ascii` predicates | **verified** — `test_ascii`, 12 cases / 1017 assertions; replaces the `<ctype.h>` predicates in `string.hpp` |
 | `util::logging` | **verified** — `test_logging`, 11 cases / 38 assertions. printf-style, no iostreams; armv7 `wreel-probe` dropped 865 KB (28%) |
 | `util::xml` | **verified** — `test_xml`, 19 cases / 116 assertions against the real Sparrow atlas in `data/`. pugixml `v1.16`, XPath compiled out, and confirmed private to `util/xml.cc`: no consumer of `wreel::util` gets pugixml's include path |
 | `util::from_string` | **verified** — `test_number`, 11 cases / 77 assertions. Strict whole-string conversion; `include/util/number.hpp` |
 | `rig::FrameTiming` | **verified** — `test_timing`, 10 cases. Clamped delta, monotonicity, fps seeding and smoothing, all over supplied timestamps so nothing sleeps. `rig::FrameClock` is deliberately untested: it adds a `steady_clock` read and an `SDL_Delay` |
 | `rig::asset_path` | **verified for the shipped layout** — `test_assets` covers the `WREEL_DATA_DIR` override, caching and separator handling; the "beside the executable" rule was confirmed against a real `cmake --install` tree run from `/tmp`, which resolved `bin/data/` and rendered. That invocation failed before |
-| `rk3326` / `h700` toolchains | **verified** — cross-build plus `ctest` under qemu |
+| `rk3326` / `h700` toolchains, compile-check mode | **verified** — Debian's aarch64 cross-GCC, build plus `ctest` under qemu, as of the 2026-07-27 suite. `h700` has since been rebuilt in full (below); `rk3326` has not, apart from a configure (rc 0) after the sysroot-mode changes. **Its sysroot mode is not untouched**: the `WREEL_SYSROOT` branch of `aarch64-handheld.cmake` is shared with `h700` and gained the `stdio.h` check, `pkg-config` confinement and `find_*` in `ONLY` mode; no `rk3326` sysroot configure has been run |
+| `h700` compile-check, 2026-12-30 | **verified under qemu with Debian's 2.36 loader; not shippable, and never on a device** — at `69cc1a6` on `h700` with the offline dependency cache: configure and all 674 build steps, zero warnings and no link failure under `-Werror` (six demos, `wreel-probe`, `wreel-diag`, 30 tests); `ctest` under `qemu-aarch64-static -L /usr/aarch64-linux-gnu` **30/30**, and 31/31 once `test_rig_mappings` was added. Binaries need `GLIBC_2.36` (`readelf`), so none will load on an older device. Smoke runs with `SDL_VIDEODRIVER=dummy` and the dummy audio driver: `coppers`, `orchard` and `sprites` ran to exit 0 at about 60 fps with screenshots; `wreel-diag`'s render checks passed; `wreel-probe` reported. `metaballs`, `marchingcubes` and `skratch` cannot start under qemu (no EGL or GLES in Debian's arm64 root), so their only evidence is that they build, link and pass `test_*`. Baselines the same day: `desktop-software` 27/27 and `desktop-debug` 30/30 at `69cc1a6`; with this branch's tests 28/28 and 31/31. Builds were in `$TMPDIR` because `build/` was a sandbox placeholder. **Not run:** `miyoomini` (the GCC 8.3 container is not reachable offline; on Debian's armhf fallback it fails in the vendored SDL2, `mi_sys.h` and `SDL_ibus.c`, which is the expected result of that fallback, not a regression), the `Release` `h700` build under qemu with `SDL_RENDER_DRIVER` unset, interactive input, real audio, KMSDRM |
+| `h700-sysroot` toolchain and preset | **written and exercised against a stand-in only** — the sysroot-mode toolchain (pkg-config confined to the sysroot, `find_*` in `ONLY` mode, a clear error for a path with no `usr/include/stdio.h` or a compiler prefix with no `<prefix>gcc`), `WREEL_TOOLCHAIN_PREFIX` defaulted to the fetched GCC 10 and carried into every `try_compile` (CMake re-reads the toolchain file for each one without the cache; with a canary, about 230 re-reads all saw empty values before the change and all 236 saw both values after, and every `try_compile` used the prefixed compiler with `--sysroot`), SDL2 shared with every backend `dlopen`ed, a configure that fails when SDL drops one or defines a `*_DYNAMIC` that is not a versioned soname (tested with a bare `libasound.so`), no build-tree RUNPATH, and the `glibc_floor` and `glibc_floor_script` ctest tests. Against a stand-in sysroot (Debian 12's glibc 2.36 laid out as a bullseye root, with empty arm64 stub libraries and the host's headers and `.pc` files) and a stand-in compiler (logging wrappers around the host's GCC 12 in a bullseye-shaped directory): configure rc 0, full build of 675 steps zero warnings under `-Werror`, `readelf -d` on `libSDL2`, `coppers`, `orchard`, `wreel-probe`: `NEEDED` only `libSDL2`/`libm`/`libc`, no `RUNPATH`; `ctest` under qemu 32/33, `glibc_floor` failing as it must on a 2.36 stand-in (and passing at `--max 2.36`), `glibc_floor_script` passing; five negative cases (missing sysroot, a non-sysroot, a missing backend, a missing `libffi.pc`, a `pkg-config` not confined) and a missing compiler each failing loudly. The compile-check SDL summary was byte-identical before and after (138 lines, path-normalised). **Not run: any of it against the real bullseye sysroot or compiler**, so not the glibc 2.31 link, GCC 10's static `libstdc++` and `libgcc` against 2.31, the Wayland protocol code against `libwayland-dev` 1.18, `readelf` on a real result, or qemu with the 2.31 loader; and the default toolchain path was found by a configure only through a wrapper standing at it (a temporary symlink, removed afterwards), never a real compiler. **GCC 10 enforcement** (run, against stand-ins, 2026-12-30): `--preset h700 -DWREEL_SYSROOT=<stand-in>` with no prefix takes the default prefix, or fails naming it and the fetch commands when nothing is there; a relative prefix, by `-D` or through `$WREEL_H700_TOOLCHAIN`, fails with "not an absolute path"; an absolute prefix to a wrapper around the real GCC 12 trips the post-`project()` guard ("A shippable h700 build needs GCC 10, but the C compiler ... is GNU 12.2.0"); the guard's positive path (compiler version below 11) was seen only with a wrapper that makes GCC 12 report 10.2.0 to CMake's compiler-id probe, so **how bullseye's real GCC 10 identifies itself is unseen**. Compile-check `h700` 31/31, `rk3326` 31/31, `desktop-software` 28/28 and `desktop-debug` 31/31 configured, built and tested as before with zero warnings, and the `h700` compile-check SDL summary is identical to the survey's; `rk3326`'s compile-check warning text is unchanged. The `rk3326` sysroot branch was not configured. Only cmake 3.25.1 was tried (the project minimum is 3.21) |
+| `scripts/h700-sysroot*.sh`, `scripts/h700-*.packages`, `check-glibc-floor.sh` | **tests pass; the real fetch has never run** — `scripts/test-h700-sysroot.sh` 124 checks, 0 failures, about 35 s unloaded (three minutes under load), and `shellcheck -x scripts/*.sh` clean; `scripts/test-check-glibc-floor.sh` 10 cases. The fetch script is 384 lines and 15,965 characters (limits 400 and 16,000, asserted by the test; 35 characters of slack, so any edit means trimming comments, not checks). It checks the InRelease is one clear-signed block, then `gpgv`; `Packages` against `Release` and each `.deb` against `Packages` by SHA256 and size; and the lock; it caches an `InRelease` only after it verifies and refuses a cache for another snapshot offline. It runs once per package list: the sysroot list reads the arm64 index, the compiler list (`arch amd64`) reads the amd64 index, each with its own lock, the C++ refusal applying to the arm64 list only. It reads only the one index when `Release` carries `No-Support-for-Architecture-all: Packages`, as apt does (the first version read two and would have stopped at a duplicate `wayland-protocols`, which the fixture had hidden by splitting `arch: all` out of its arm64 index; reviewer found it by reading, the builder confirmed and fixed it, D37). `--retry 5 --retry-all-errors --retry-delay 15` (the retry on a real connection reset is from curl's manual, not observed) and `LC_ALL=C` for the lock. The real `gpgv` has run only on the host's genuine bookworm `InRelease`: it accepts under bookworm's keys and refuses under bullseye's and when altered; a bullseye-snapshot `InRelease` has never been seen. `assemble` has run only on a fixture whose `libc6` is 2.36 and whose "GCC 10" is the host's GCC 12 in Debian's cross layout: it relocated and ran that, and a mutation without the host-binutils links failed as expected. `check-glibc-floor.sh` has rejected binaries built with the host GCC (2.34 and 2.36), passed a static one and exits 2 on an unreadable one, and has never passed a real 2.31 link. **Pending, and not started: the operator-run fetch (two invocations of `scripts/h700-sysroot-fetch.sh`, the sysroot list and then `--packages scripts/h700-toolchain.packages`), and then the real-sysroot build** |
+| PortMaster bundle (`WREEL_TARGET_FIRMWARE=portmaster`) | **built and launched under qemu in compile-check mode only; never on a card or a device** — `bundle-portmaster` writes a zip (184 files, 16 MB before the licence additions; `unzip -tq` clean; launchers and binaries mode 755 in it) holding `coppers`, `orchard`, `sprites` and `wreel-probe` with their data (a `data/` directory in every folder, empty for the probe), `licenses/`, `CREDITS.txt` and `README.txt`. The four generated launchers pass `sh -n`, `dash -n`, `bash -n` and `shellcheck -s sh`. Each ran under `dash` with `WREEL_EXEC_PREFIX` pointing at qemu: `coppers`, `orchard` and `sprites` exit 0 and write a screenshot, `wreel-probe` writes its report to `log.txt`. `scripts/test-portmaster-launcher.sh` (by hand, not in ctest) runs a generated launcher against a static stand-in program and a bash stand-in for `control.txt` that models upstream's (exports `SDL_GAMECONTROLLERCONFIG_FILE`, fills `sdl_controllerconfig`, leaves `SDL_GAMECONTROLLERCONFIG` unset): it passed for all four under `dash` and `bash` and for two under busybox `ash`, and failed 17 checks against the first launcher, which took `SDL_GAMECONTROLLERCONFIG` back and so passed nothing while logging that it had. It checks the `_FILE` hand-off, that no `SDL_GAMECONTROLLERCONFIG` is invented, each outcome's log line, a `local.env` override kept, CRLF stripped, arguments ignored and logged, `$0` resolved through a symlink, the early-exit note and the three trace messages; and the launcher end to end under qemu with a CRLF `local.env`. Re-review additions (run): `local.env` with a UTF-8 byte order mark, alone and with CRLF, is read with both removed and the log names what was found; a plain file is left alone; a stale `<folder>-launcher-error.txt` beside the script is removed once `log.txt` is open, and the log says so (a `/tmp` copy is not removed); the controller log line now reads "takes priority over a file line with the same GUID, CRC included", and the bundle `README.txt` has a Controllers section saying an override line must carry the GUID exactly as `wreel-probe` prints it. The new checks pass for coppers and wreel-probe under `dash`, `bash` and busybox `ash`, and 8 of them fail against the previous generated launcher; end to end under qemu with `SDL_VIDEODRIVER=dummy`, `Coppers.sh` with a BOM+CRLF `local.env` and a stale note exits 0, removes the note and writes a 1.2 MB screenshot. The loader trace runs with `LD_BIND_NOW=1 LD_WARN=1` and was shown to name `undefined symbol` lines against a fake `libSDL2` lacking symbols, under glibc 2.36 and qemu only. The SDL fallback and forced-bundled paths logged correctly on a tree built `SHARED`. The Onion bundle's generated files and `bundle-onion` command are byte-identical before and after (path-normalised); **it was not built**, because the Miyoo SDL2 needs the device SDK's `mi_sys.h`. Two configure-time sweeps now guard the licence texts. The first fails on any `LICENSE*`, `LICENCE*` or `COPYING*` file in a swept source tree that is neither staged nor exempted with a reason; the review found SDL's `yuv2rgb` notice missing and it found libxmp's prowizard one, and the 16 `wayland-protocols` notices are carried. The second, added after the re-review showed the first could not see a notice inside a source file, fails on a source file (C, C++, assembler, XML) under SDL2, SDL2_image, SDL2_ttf, SDL2_mixer, nlohmann_json, pugixml or glm that carries a notice phrase ("permission is hereby granted", "redistribution and use in source", "is freely granted", "free and unencumbered" and others, matched case- and whitespace-insensitively) and is neither staged, nor covered by a staged text, nor holds a **holder string**, nor matches an exempt path regex with its reason written beside it. It found four notices beyond the three the reviewer reported, all now staged: FreeType's `fthash.c` and libxmp's `lzw.c` and `xmf_load.c` as excerpts, and libxmp's `vorbis.c` and `mkstemp.c` through libxmp's `docs/CREDITS`, staged whole. The three the reviewer reported are staged: SDL's `imKStoUCS.c` (MIT/X11; compiled with the Wayland driver, which is on in both h700 modes), libxmp's `miniz_tinfl.c` (MIT, via `docs/CREDITS`) and SDL2_image's `IMG_gif.c` (XPaint, HPND-style; **GIF stays on**, because no `.gif` is in the tree but turning it off would change the binary, which was not wanted: a separate decision). `hidapi` is taken under its BSD-style licence, and `NOTICES.txt` says so (the exemption's old reason claimed SDL's `LICENSE.txt` made the choice; it does not). Both sweeps now match on paths relative to the swept root, so a build directory under a path containing `/tests/` no longer filters everything away, and both fail if they examined nothing. **What the notice sweep is, honestly:** a heuristic, not a proof. "Compiled" is decided by hand-written exempt regexes with reasons, checked against the survey's `build.ninja` and SDL's and FreeType's cache values and **not computed from the build**, so a pin bump that moves a file is caught only if the file falls outside them; libxmp's files pass on the holder string "Claudio Matsuoka" and pugixml's on "Arseny Kapoulkine", so a file that copies that string without carrying the notice would pass; excerpt markers are exact text (a reworded pin fails the configure, which is the intent). Run: the driver over the survey's `_deps` passes; un-staging `imKStoUCS`, the CREDITS cover (`miniz_tinfl.c`) or the XPaint excerpt each fails the configure naming the file; the same tree under a path containing `/tests/` passes and still fails when one is un-staged; an empty root fails with "checked nothing"; a real `h700` configure with `-DWREEL_TARGET_FIRMWARE=portmaster` passed and `bundle-portmaster` built (464 steps) into the compile-check zip, which holds the new licence files. Neither sweep is a ctest test; they run at configure. **Not checked:** whether `--gc-sections` keeps the `imKStoUCS` and `tinfl` objects in a linked binary (`nm` on a sysroot build would say; pending, after the operator-run fetch). The notices are carried regardless. Not run: real PortMaster (the stand-in is bash and modelled on upstream's `control.txt` as read through WebFetch summaries; the muOS and Knulli forks were not read), any firmware reading this layout or passing arguments to a port script, whether zip permissions survive FAT or exFAT, the glibc floor of the staged binaries (they are compile-check binaries), a shippable zip |
+| `rig` GUID-keyed mappings, `wreel-probe --input` | **mechanism verified on the desktop presets and under qemu against SDL's virtual joystick; the `h700` table is empty and nothing is confirmed** — `rig/mappings`: a per-target table (`rig/mappings/<target>.cc`, `none.cc` where there is none) and an optional `gamecontrollerdb.txt` found through `rig::optional_asset_path()` (no "falling back to ./data/" warning), offered, bundle first, **on every `Pad` construction**, only for a joystick SDL has no mapping for, **until `SDL_IsGameController` is true**, logging each candidate and the route that mapped it (`SDL_GAMECONTROLLERCONFIG`, SDL's database or `SDL_GAMECONTROLLERCONFIG_FILE`, SDL's built-in database or its automatic mapping, the bundle file, the table, none). Matching is SDL's: a CRC in the GUID or a `crc:` field must equal the device's, and the version is ignored on a second pass when vendor and product are non-zero. **So is the choice among lines for one pad**: a source's lines are first reduced to what SDL would hold after adding them in order (the later of two lines with the same GUID and CRC replaces the earlier, except SDL's own quirk when a CRC-less line for that GUID comes first, reproduced and checked), then offered CRC-bearing before CRC-less and exact version before version-ignored, and the log says when a line replaces or is shadowed by another. **The route label comes from SDL's actual mapping** (`SDL_GameControllerMappingForDeviceIndex`, GUID and `crc:` dropped) compared with the `SDL_GAMECONTROLLERCONFIG` lines, not re-derived from the hint, so a CRC-less override that lost to a CRC-bearing line is not labelled as the winner. **A GUID's CRC and version are decoded locally** (`rig::decode_guid`), and **every SDL symbol `librig.a` references is documented as available since SDL 2.0.10 or earlier** (the newest: `SDL_LoadFile`, 2.0.10; `SDL_GameControllerMappingForDeviceIndex`, 2.0.9), below the 2.0.20 runtime the `miyoomini` escape hatch links: read from the `\since` tags of the 2.32.10 headers, **not** shown by compiling against 2.0.x headers. An override in `local.env` must carry the GUID as `wreel-probe` prints it, CRC included, because a CRC-less line loses to a CRC-bearing one whatever the priority ([H700.md § 6](H700.md#6-if-the-pad-is-not-mapped-or-is-mapped-wrongly-writing-the-mapping)). A `platform:` that is not this platform is skipped; **a line with no `platform:` is kept and offered**, though SDL's own loader would drop it (the lead's decision). A BOM and indentation are tolerated; a comma-bearing line with no GUID is logged. Precedence read from SDL 2.32.10's source: only `SDL_GAMECONTROLLERCONFIG` is `USER` priority; `SDL_GAMECONTROLLERCONFIG_FILE` (applied through `SDL_GameControllerAddMappingsFromFile`) is `API`, the same as rig's `SDL_GameControllerAddMapping`, so a pad PortMaster's database covers is already a controller and the bundle's file never sees it. `test_rig_mappings`, 27 cases / 2744 assertions, with the original five behaviours (CRC, version retry, stop at the first accepted string, platform, BOM) and the re-review's five mutation-checked (CRC-bearing before CRC-less reversed: 2 cases fail; replace-in-place off: 3; the local decode reading the vendor at the wrong offset: 3; the route comparison always true: the route test; SDL's blocked-append quirk removed: the differential test fails). The local decode is compared with `SDL_GetJoystickGUIDInfo` on the desktop SDL over virtual-joystick GUIDs and 10 buses x 4 CRCs x 4 reserved words x 4 vendors of hand-made ones, and a differential test over 8 orderings of duplicate lines gives one virtual device its lines through `SDL_GameControllerAddMapping` and a same-named twin through `rig`, asserting the same mapping (real SDL 2.32.10, virtual joystick). `desktop-software` 28/28 and `desktop-debug` 31/31, zero warnings; `h700` compile-check 31/31 under qemu. `wreel-probe --input [seconds]` (default 20, 1 to 3600) prints each joystick's name, GUID, counts and a mapping stub, then every raw button, hat and axis event with its index, ending on a timeout or a 3 s long press; under qemu it ran and reported "no joystick was attached", and a throwaway driver that attached a virtual joystick exercised the event, hot-plug and long-press paths (not committed). Finding, read from the source and not exercised: SDL builds an **automatic** mapping for any evdev device that reports `BTN_SOUTH`, so such an H700 pad needs no entry; and SDL's fallback enumeration lists a node as a joystick only with `ABS_X`, `ABS_Y` and a button, so a `gpio-keys`-only pad would arrive as keyboard events and no mapping could help. **Not run:** any real pad, the keyboard events and window creation of `--input` on KMS/DRM, `SDL_GAMECONTROLLERCONFIG_FILE` precedence beyond one database-labelled line (the `SDL_GAMECONTROLLERCONFIG` text is what is exercised), the model's blind spots (it does not know lines SDL declines for a `hint:` field, and it replays only one source's lines, not entries already in SDL's database), and `miyoomini` (GCC 8.3 has never compiled the new code; it uses no C++17 library gap, but whether `test_rig_mappings`' `REQUIRE` that the joystick subsystem comes up holds on that SDL is not established, and `test_rig_mappings` has used `SDL_JoystickAttachVirtualEx`, SDL 2.24, since round one, so its tests would not build against 2.0.x headers even though `librig.a` would). Unknown arguments to `wreel-probe` now exit 2 where they were ignored |
+| [H700.md](H700.md), the device checklist | **written; nothing in it has been tried** — per firmware (stock, muOS, Knulli, ROCKNIX): where the `ports/` tree goes, how to launch, what to send back, how to switch SDL2, how to override a wrong pad mapping, and 28 numbered device-gated questions, each with the log line or file that answers it. The firmware paths and glibc figures are relayed from web research |
 | `miyoomini` toolchain, compile-check mode | **verified** — Debian's armv7 cross-GCC, build + `ctest` under qemu-arm. The device toolchain (GCC 8.3) is the separate row above |
 | `gfx::gles2` | **verified on the dev box** — `skratch` renders a 20×20 grid through it, confirmed with `--screenshot`, and `metaballs` and `marchingcubes` render through it (rows below). ES 2.0 profile from Mesa. No GL library linked; entry points come from `SDL_GL_GetProcAddress`. Never run on a device |
 | `gfx::gles2::Program` vec4 uniforms | **verified on the dev box, offscreen** — `set_uniform(name, glm::vec4)` and `(name, const glm::vec4*, count)`, added for `metaballs`; `GetUniformfv` joined `WREEL_GLES2_FUNCTIONS` so a test can read an upload back. **That is a new required entry point on every driver**: `gfx/gles2/api.cc` resolves the whole list through `SDL_GL_GetProcAddress` and a missing one makes the load throw. It is core ES 2.0, so none is expected to lack it, but no driver other than Mesa llvmpipe's has been asked. `test_gles2` now has 6 cases / 28 assertions (counted from source, and the same figures final-gate-2 saw run on `5eea5c7`); this row's three are 10 of those assertions (round trip, every array element read back, absent uniform a no-op), and the other three cases, 18, are the `TriangleStream` row's; the array case was mutation-checked by forcing the `Uniform4fv` count to 1. **Both this test and `test_metaballs` return without asserting when no GLES2 context can be made**, printing `SKIPPED` on stderr, so a machine without EGL reports them green having tested nothing; they ran for real in the 2026-11-30 run below |
@@ -687,6 +916,7 @@ Later runs, each recorded in its Status row above:
 | `desktop-debug` build → `ctest` | 2026-10-16: 35 TUs recompiled (ccache misses), zero warnings, **26/26** |
 | `metaballs` tree, `desktop-debug` and `desktop-software` | 2026-11-30, out-of-tree builds under `$TMPDIR` with ccache redirected (the sandbox's `~/.cache/ccache` is read-only) and dependencies from the main checkout's pristine `_deps` sources, via `FETCHCONTENT_SOURCE_DIR_*`; branch `feat/metaballs-and-cleanup` at `220678f`, GCC 12.2. `desktop-debug`: zero warnings under `WREEL_WERROR`, **29/29**, `test_gles2` and `test_metaballs` asserting rather than skipping (10 and 6 assertions; `test_gles2` has since gained the `TriangleStream` cases and is 6 cases / 28 assertions at `5eea5c7`). `desktop-software`: configures with `skratch` and `metaballs` off, zero warnings, **27/27**, neither binary built. Relayed from the builder's task result; the suite counts agree with `tests/CMakeLists.txt`, but nothing was rebuilt when this row was written. Not run: `miyoomini`, GCC 8.3, real display, real audio device |
 | `marchingcubes` tree, `desktop-debug`, `desktop-software` and `desktop-release` | 2026-11-30, out-of-tree builds under `$TMPDIR` with `CCACHE_DISABLE=1` and dependencies from `WREEL_DEP_CACHE=$HOME/.cache/wreel-deps`; branch `feat/metaballs-and-cleanup` at `83d4efc`, GCC 12.2. `desktop-debug`: all targets, zero warnings and zero errors under `WREEL_WERROR`, **30/30**, `test_marchingcubes` 21 s (relayed; final-gate-2 saw 31 s at `5eea5c7`, so about 20-30 s at `-O0` depending on load). `desktop-software`: configures with `skratch`, `metaballs` and `marchingcubes` all off, builds with zero warnings, no `marchingcubes` binary, **27/27**. `desktop-release` (a RelWithDebInfo preset): built `marchingcubes` and `test_marchingcubes`, which passed 11/11 in 5.7 s, the figure the cost numbers above come from. The three GL cases ran for real and printed no `SKIPPED`. Relayed from the builder's task result; the suite counts agree with `tests/CMakeLists.txt` (27 unconditional `wreel_add_test` calls plus `test_gles2`, `test_metaballs` and `test_marchingcubes`), but nothing was rebuilt when this row was written. Not run: `miyoomini`, `rk3326`, `h700`, `steam`, GCC 8.3, a real display, a real audio device |
+| `h700` compile-check and the `h700` work, `desktop-software` and `desktop-debug` baselines | 2026-12-30, on `feat/h700-handheld` from `69cc1a6`, builds in `$TMPDIR` because `build/` was a sandbox placeholder, dependencies from `~/.cache/wreel-deps`, GCC 12.2 (Debian 12). Survey, unmodified tree: `h700` 674 steps zero warnings, `ctest` under qemu 30/30; `desktop-software` 660 steps, 27/27; `desktop-debug` 693 steps, 30/30. With the branch's changes, from the builders' own runs: `desktop-software` 28/28, `desktop-debug` 31/31, `h700` 31/31, all zero warnings; the sysroot-mode build and ctest against stand-ins 32/33 (`glibc_floor` failing as intended on glibc 2.36, `glibc_floor_script` passing) and, from the fetch and launcher tasks, `scripts/test-h700-sysroot.sh` 124 checks and `scripts/test-portmaster-launcher.sh` for four launchers. All relayed from the task results on the h700 board, none re-run when this row was written. **Not run:** `miyoomini` (no GCC 8.3 container offline), `rk3326`, `steam`, `desktop-release`, the real bullseye sysroot and GCC 10 compiler, anything on a device. The full gate on the final tip is a separate run by a different agent and is not recorded here |
 
 Two things this pass found and fixed, both of which had been asserted as working
 without being tested:
@@ -849,10 +1079,21 @@ shows none. The log goes to `rig::pref_path("marchingcubes")`.
 
 - **`steam`** — needs the sniper container.
 - **`desktop-release`** — no run recorded.
-- **Any Mali handheld** (`rk3326`, `h700`) — cross-build and qemu only, on
-  Debian's cross-GCC, so nothing shippable has been built for them. The
+- **Any Mali handheld** (`rk3326`, `h700`) — cross-build and qemu only, so the
   accelerated `opengles2` render driver and `gfx::gles2` have never run on a
-  device.
+  device. `rk3326` has had no shippable build. `rk3326`'s sysroot mode has not been configured since
+  the shared sysroot branch changed. For `h700` the shippable build
+  (`h700-sysroot`, bullseye's GCC 10 against the glibc 2.31 sysroot) has been
+  written and exercised only against stand-ins (Debian 12's root and its GCC 12
+  laid out like the real ones); against the real sysroot and compiler, and under
+  qemu with the 2.31 loader, it is **not run**, and waits on the operator-run
+  fetch ([Anbernic H700](#anbernic-h700)). Bullseye's GCC 10 `.deb`s have never
+  been unpacked or run. The PortMaster bundle has never been on a
+  card, and no pad has been enumerated, so every entry in the `h700` mapping
+  table, which is empty, is device-gated: [H700.md](H700.md).
+- **Whether the `imKStoUCS` and `tinfl` objects survive linking** (`nm` on a
+  sysroot build, [Anbernic H700](#anbernic-h700) step 8): their licence notices
+  are carried either way, so this is pending verification, not a device question.
 - **The Miyoo Mini Flip** (752×560).
 - **`metaballs` anywhere but SDL's `offscreen` driver and the `dummy` audio
   driver**: not on a real display, not through a real audio device, not under

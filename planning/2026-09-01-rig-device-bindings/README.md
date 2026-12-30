@@ -1,26 +1,27 @@
 # Per-device input bindings in `rig`
 
-**Status:** `blocked` — deferred, for the two reasons in decision 4. The decision
-is recorded here; the mapping work needs device logs this machine cannot produce
+**Status:** `in-progress` — for `h700`, since 2026-12-30: the mapping mechanism
+is built and tested against a synthetic device, and every GUID and mapping
+entry is device-gated (see the [follow-up](#follow-up-2026-12-30-the-mapping-route-for-h700)).
+It was `blocked` from 2026-10-16 to then, for the two reasons in decision 4.
 **Written:** 2026-09-01
-**Target scope:** the build is narrowed to **desktop and `miyoomini`**, and that
-decides which half of this document is live. Decision 1 — an SDL mapping string
-keyed on a joystick GUID — serves `rk3326` and `h700`, so it serves no target
-currently being built. The two that are built reach the binding row by other
-means: on the Miyoo the pad *is* the keyboard and the route is the keysym table
-in `from_key`; on desktop it is the keyboard, or a controller SDL already has a
-mapping for in its own database. Neither presents a GUID this project would key
-a table on. The `rk3326` and `h700` presets remain in the tree and
-cross-compile — what has narrowed is what is being built and validated, not what
-exists
-**Blocked by:** `rk3326` and `h700` hardware, for the mapping route — the two
-targets the current scope does not build. The alias table for a device is keyed
-on what that device reports, and no Anbernic or TrimUI pad has ever been
-enumerated by this project. Waiting rather than abandoned: this resumes when
-those targets re-enter the build scope, and nothing here is withdrawn in the
-meantime. Per the standing arrangement, device runs are the user's. Handling axis
-input is on the task list, needs no hardware, and can be started without any of
-this
+**Target scope:** on 2026-10-16 the build was narrowed to **desktop and
+`miyoomini`**, which decided which half of this document was live. Decision 1 —
+an SDL mapping string keyed on a joystick GUID — serves `rk3326` and `h700`, so
+it served no target being built. The two that were built reach the binding row by
+other means: on the Miyoo the pad *is* the keyboard and the route is the keysym
+table in `from_key`; on desktop it is the keyboard, or a controller SDL already
+has a mapping for in its own database. Neither presents a GUID this project
+would key a table on. The `rk3326` and `h700` presets remained in the tree and
+cross-compiled — what had narrowed was what is being built and validated, not
+what exists. **2026-12-30: `h700` re-entered the scope**
+([planning/2026-12-29-h700-handheld](../2026-12-29-h700-handheld/README.md)), so
+decision 1 is live for it; `rk3326` is still out
+**Blocked by:** nothing in the repository for the mechanism, which exists. The
+**table** is blocked on `h700` hardware: the alias table for a device is keyed on
+what that device reports, and no Anbernic pad has ever been enumerated by this
+project. Per the standing arrangement, device runs are the user's. Handling axis
+input was on the task list, needed no hardware, and is done
 **Serves:** [game-layer-and-demo](../2026-08-10-game-layer-and-demo/) decision 14,
 which pushes this row out of `game/` and onto `rig`;
 [target-validation](../2026-07-25-target-validation/) § 4, which owns collecting
@@ -360,7 +361,10 @@ Consequences, each a direct reading of the `<=` test:
 
 - **`SDL_GAMECONTROLLERCONFIG` beats everything**, including an
   `SDL_GameControllerAddMapping` call made afterwards. That later call returns
-  `0` and changes nothing.
+  `0` and changes nothing. (*Corrected 2026-12-30:* for the same GUID **and the
+  same CRC**. The `<=` test compares priorities of entries SDL treats as the same
+  mapping, and a mapping with a CRC is a different entry from one without; see
+  the follow-up's precedence bullet.)
 - **The config file and `SDL_GameControllerAddMapping` are the same priority**,
   so the later one wins: the file loads at init, so an `AddMapping` made once
   SDL is up overwrites it. The header's "a later mapping overwrites" is true
@@ -513,7 +517,14 @@ in value.
       so this is a first device run and not only an input question.
 - [ ] **Write the mapping strings.** One per device GUID, format per decision 3.
       Blocked on the two above.
-- [ ] **Decide how a mapping ships and who installs it.** Candidates, all
+- [x] **Decide how a mapping ships and who installs it.** Decided and built
+      2026-12-30, in the follow-up below: a per-target compiled-in table and a
+      bundle `gamecontrollerdb.txt`, offered (bundle first) to a pad SDL has no
+      mapping for, at each `Pad`'s construction; PortMaster's
+      `SDL_GAMECONTROLLERCONFIG_FILE` is at the same `API` priority and so is
+      not overridden by either, and only `SDL_GAMECONTROLLERCONFIG` in
+      `local.env` outranks it, with the GUID's CRC as the probe printed it (a
+      CRC-less line loses to a CRC-bearing one). Original entry. Candidates, all
       spellings verified in decision 3, none of them chosen: a compiled-in string
       passed to `SDL_GameControllerAddMapping`; a text file beside the bundle
       loaded through `SDL_GameControllerAddMappingsFromFile` and located with
@@ -541,6 +552,114 @@ in value.
       that wants multi-bind, as decision 5 specified: `_released[]` set in
       `Pad::set()` on a down-to-up transition, cleared in `begin_frame()`.
       Covered by `tests/test_rig_input.cc`.
+
+## Follow-up, 2026-12-30: the mapping route for `h700`
+
+Recorded from the h700 input task's account; read from SDL 2.32.10's source in
+the offline cache, and run only against SDL's **virtual joystick**: no real pad
+has been enumerated.
+
+**What was found.**
+
+- **SDL already builds a GameController mapping for an evdev device by itself,
+  if the device reports `BTN_SOUTH` (`BTN_GAMEPAD`, 0x130).**
+  `LINUX_JoystickGetGamepadMapping` (`SDL_sysjoystick.c`) returns false without
+  it, and past that gate maps from the device's own key codes; the result is
+  installed at `DEFAULT` priority by `SDL_PrivateGetControllerMapping`. So an
+  H700 pad whose driver reports `BTN_SOUTH` **needs no entry**, and the device
+  check is only "does `SDL_IsGameController` return true and do the buttons
+  land".
+- **Upstream of that, a node counts as a joystick in SDL's fallback enumeration
+  only with `ABS_X` and `ABS_Y` plus a button or a further axis**
+  (`SDL_EVDEV_GuessDeviceClass`). A `gpio-keys`-only node, which the mainline
+  device tree is reported to use, is not a joystick: its buttons would arrive as
+  keyboard events, no GUID mapping applies, and the remedy would be a keysym
+  table as on the Miyoo (new behaviour, not written). With udev enumeration the
+  class comes from `ID_INPUT_JOYSTICK`; which the shipped H700 SDL2 uses is not
+  established. This is the premise the whole route rests on, still untested.
+- **Precedence, as decision 3 recorded, with one correction.**
+  `SDL_GAMECONTROLLERCONFIG` (the text, `USER` priority) outranks everything.
+  `SDL_GAMECONTROLLERCONFIG_FILE` is **not** at that level: SDL 2.32.10 loads it
+  with `SDL_GameControllerAddMappingsFromFile` and so at `API` priority, the
+  same as `SDL_GameControllerAddMapping`, which is what `rig` calls for the
+  bundle's file and the table (read from `SDL_gamecontroller.c`:
+  `SDL_GameControllerInitMappings` against `SDL_GameControllerLoadHints`).
+  Below those come SDL's built-in database and the automatic mapping. **A
+  priority is not all SDL looks at, though** (second review, 2026-12-30, read and
+  then shown differentially against SDL's virtual joystick): a mapping whose
+  `crc:` matches the device's name is returned at once, a CRC-less mapping is only
+  the fallback, and a CRC-less `USER` line does not overwrite a CRC-bearing `API`
+  line already held (`SDL_PrivateMatchControllerMappingForGUID`,
+  `SDL_PrivateAddMappingForGUID`). So `SDL_GAMECONTROLLERCONFIG` outranks a file
+  line for the same GUID **and CRC**, and a CRC-less override loses to a
+  CRC-bearing file line whatever the priority; an override must carry the GUID as
+  `wreel-probe` prints it. The practical consequence: a pad that a `SDL_GAMECONTROLLERCONFIG_FILE` covers
+  (PortMaster's `/tmp/gamecontrollerdb.txt`, say) is already a controller when
+  `rig` runs, so the bundle's `data/gamecontrollerdb.txt` is never looked up for
+  it. Only `SDL_GAMECONTROLLERCONFIG` in the environment (in `local.env`)
+  overrides it.
+- **Matching is not "ignore the CRC".** This section first said SDL ignores the
+  CRC in bytes 2 and 3 of a Linux GUID and that `rig` does the same; that was
+  wrong. SDL stores a mapping whose GUID carries a CRC with the CRC cleared and
+  a `crc:` field added, matches it only to a device whose name has that CRC, and
+  ignores the version (bytes 12-13) on a second pass when the device has a
+  vendor and a product (`SDL_PrivateAddMappingForGUID`,
+  `SDL_PrivateMatchControllerMappingForGUID` and
+  `SDL_PrivateGetControllerMappingForGUID`). `rig` now matches the same way
+  (see below).
+- **No licence-compatible public source for any H700 mapping was found**
+  (relayed: SDL_GameControllerDB is zlib and has no entry), so no mapping is
+  confirmed.
+
+**What was built** (`rig/mappings`, `rig/mappings/<target>.cc`): for each
+attached joystick, if SDL already has a mapping, log which route; otherwise offer
+candidates, the bundle's `gamecontrollerdb.txt` first and then the target's
+table, **until `SDL_IsGameController` is true** (an `AddMapping` that returns 0
+for a false `hint:`, or that SDL stores for a different device, does not end the
+search), logging each one offered; otherwise log that no route has one.
+Candidates match as SDL matches (above): a CRC in the line must equal the
+device's, the version is compared first and then ignored when vendor and product
+are non-zero. The CRC and version are read from the GUID by a local decode
+(`rig::decode_guid`), not by `SDL_GetJoystickGUIDInfo`. **Among several lines for
+one pad `rig` chooses as SDL does**: a source's lines are reduced to what SDL
+would hold after adding them in order (the later of the same GUID and CRC
+replaces the earlier, except SDL's own quirk when a CRC-less line for that GUID
+comes first), and are offered CRC-bearing before CRC-less and exact version
+before version-ignored; each replacement or shadowed line is logged. For a pad SDL
+already maps, **the route label comes from SDL's own mapping**
+(`SDL_GameControllerMappingForDeviceIndex`, GUID and `crc:` dropped) compared with
+the lines of `SDL_GAMECONTROLLERCONFIG`, so it does not name the hint when SDL is
+using a CRC-bearing database or file line instead. A line whose `platform:` field names another platform is skipped,
+as SDL's own file loader skips it. **A line with no `platform:` field is kept
+and offered**, although SDL's loader drops such a line: the interface in
+`include/rig/mappings.hpp` always said entries need not carry one, and the
+lead's decision (2026-12-30) was to keep that. The consequence is that a
+platform-less line works in the bundle's file but would not in a
+`SDL_GAMECONTROLLERCONFIG_FILE`. A leading UTF-8 byte order mark and indentation
+are tolerated, and a line with a comma but no 32-digit GUID is logged and
+skipped. The bundle file is parsed by `rig`, not loaded with
+`SDL_GameControllerAddMappingsFromFile`, because that call would overwrite
+`SDL_GAMECONTROLLERCONFIG_FILE` at the same priority and a bundle file must lose
+to a field override. The file is read through `rig::optional_asset_path()`, which
+resolves the same root as `rig::asset_path()` but does not log the "falling back
+to ./data/" warning, since this file is optional. **It runs on every `Pad`
+construction**, before the pad is opened, not once per process: SDL frees the
+mappings it was given when the joystick subsystem quits, so a `Pad` built after
+a full quit would otherwise go raw. It is idempotent, because a device that
+already has a mapping is skipped. The table is `none.cc` on every target and
+`h700.cc`, empty, for `h700`; the link-time choice replaces an `#ifdef`.
+Evidence to ask a device for, in every demo log:
+`input: pad N '<name>' guid <g>: mapping from <route>`. `wreel-probe --input`
+prints what a mapping string is written from. Run against SDL's virtual
+joystick only (`tests/test_rig_mappings.cc`, 27 cases, 2744 assertions; the CRC,
+version, keep-offering, platform and BOM behaviours and the duplicate ordering,
+replace-in-place, local decode, route comparison and SDL-quirk behaviours each
+mutation-checked; the local decode compared with `SDL_GetJoystickGUIDInfo`, and
+the duplicate choice compared with real SDL 2.32.10 over 8 orderings); never
+against a real evdev device.
+
+**What a device must confirm** is [docs/H700.md § 8](../../docs/H700.md#8-the-device-gated-questions),
+questions 12 to 21, per firmware and per model.
 
 ## Risks
 

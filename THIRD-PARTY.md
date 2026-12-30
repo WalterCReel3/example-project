@@ -185,3 +185,103 @@ why: its EGL is Mesa and pulls in gbm, glapi, X11, xcb and libdrm plus a matched
 loader and libc. Tell them apart by soname — parasyte uses `libEGL.so.1` and
 `libGLESv2.so.2`, the vendored set uses `libEGL.so` and `libGLESv2.so` — or by
 the blobs above.
+
+## The H700 PortMaster bundle
+
+Added 2026-12-30. A different case from everything above: **nothing in it is a
+binary this project did not build.** The programs (`coppers`, `orchard`,
+`sprites`, `wreel-probe`) and, when SDL2 is built shared, `libs.aarch64/libSDL2-2.0.so.0`
+are compiled from pinned source by `h700-sysroot`, so the obligation is licence
+texts and credits for what is compiled in, not provenance for a blob. SDL2 there
+is the pinned upstream 2.32.10, **unmodified** and zlib-licensed, unlike the
+Miyoo Mini's, which carries LGPL-2.1 drivers. Design:
+[planning/2026-12-29-h700-handheld/packaging.md](planning/2026-12-29-h700-handheld/packaging.md).
+
+**What each program folder carries.** Every folder holds the same `licenses/`
+superset, copied whole from the pinned source trees, with `licenses/NOTICES.txt`
+as the hand-written index (which also carries FreeType's required credit line):
+
+- SDL2, with its `CREDITS` and the notices for the code it embeds (HIDAPI, the
+  libm routines, dlmalloc, PDCLib's `qsort`, the `yuv2rgb` conversion code,
+  BSD-3-Clause, Adrien Descamps, and `src/events/imKStoUCS.c`, the keysym to
+  Unicode table the Wayland driver uses, MIT/X11, Jamey Sharp, Josh Triplett,
+  Red Hat and Oracle, as an excerpt of its header; the Wayland driver is on in
+  both h700 modes). **HIDAPI is taken under its BSD-style licence**, which
+  `NOTICES.txt` says (`SDL2-hidapi-LICENSE-bsd.txt` is staged next to the file
+  that lists its three licences; SDL's own `LICENSE.txt` does not choose
+  between them, which an earlier comment in the sweep wrongly claimed). And,
+  because the shippable `libSDL2` is built
+  with `wayland-scanner` output generated from SDL's `wayland-protocols/*.xml`,
+  the `<copyright>` blocks of all 16 of those files, verbatim
+  (`SDL2-wayland-protocols-notices.txt`). **Whether the generated tables need
+  them is a legal call that is the operator's**; they are carried to be safe;
+- SDL2_image and what it compiles in (stb_image, miniz, nanosvg, QOI, Tiny JPEG,
+  and the GIF loader `IMG_gif.c`, adapted from XPaint, whose HPND-style notice
+  (David Koblas, Torsten Martinsen) must appear in all copies and in supporting
+  documentation: an excerpt is staged, `XPaint-gif-notice.txt`. **GIF loading
+  stays on**, by the lead's choice and so with no binary change; nothing in
+  `data/` is a `.gif`, so turning it off is possible and is a separate decision);
+- SDL2_ttf and FreeType (the FreeType License, GPLv2, and the BDF, PCF and zlib
+  notices, and the MIT notice of `src/base/fthash.c`, Nardelli and NMSU,
+  compiled into the base module: an excerpt);
+- SDL2_mixer and what it compiles in (libxmp, including its prowizard loader's
+  MIT notice, which is staged although SDL_mixer builds libxmp with prowizard
+  disabled; minimp3, dr_libs, stb_vorbis). libxmp's `docs/CREDITS` is **staged
+  whole**: it is libxmp's own list of the licences of code it embeds, and
+  carries the text of `src/miniz_tinfl.c` (MIT; RAD Game Tools, Valve Software,
+  Rich Geldreich, Tenacious Software; compiled in the base source list and called
+  by the MUSE loader, so linked wherever module music is), libxmp's `vorbis.c`
+  and `mkstemp.c`. Two more libxmp loaders by Alice Rowan, `lzw.c` and
+  `xmf_load.c`, carry their own MIT copyright lines and are staged as excerpts.
+  (SDL2_image's `miniz.h` is a different copy, under the Unlicense, with its own
+  file.);
+- nlohmann/json and its two embedded notices, pugixml, and glm.
+
+Single-header notices are excerpted between literal markers, and the configure
+fails if a marker moves. Two configure-time sweeps then look for what nobody
+listed. The first fails on any `LICENSE*`, `LICENCE*` or `COPYING*` file under a
+swept source tree (SDL2, SDL_image, SDL_ttf with FreeType, SDL_mixer with libxmp,
+nlohmann_json, pugixml, glm) that is neither staged nor on an exemption list with
+its reason beside it. The second, which the first could not do, reads the C, C++,
+assembler and XML **sources** of those trees for notice phrases ("permission is
+hereby granted", "redistribution and use in source", "free and unencumbered" and
+others) and fails on a file that carries one and is not staged, not covered by a
+staged text, not holding a holder string (libxmp's files pass on "Claudio
+Matsuoka", pugixml's on "Arseny Kapoulkine") and not on its own exemption list
+with the reason written beside it. **It is a heuristic and says what it cannot
+prove:** which files are compiled is decided by hand-written exempt path regexes
+with reasons, checked against one survey build and not computed from the build,
+so a pin bump that moves a file is caught only if the file falls outside them; a
+file that copies a holder string without the notice would pass. It found four
+notices beyond the three that review reported (FreeType's `fthash.c`, libxmp's
+`lzw.c` and `xmf_load.c`, and `vorbis.c`/`mkstemp.c` through the staged CREDITS),
+which is the evidence it is worth running, not that the list is now complete.
+Each program also has a `CREDITS.txt`, written from
+[data/PROVENANCE.md](data/PROVENANCE.md), covering its data files; the configure
+fails if a file in the program's asset list is not named in it.
+
+**What it does not carry.** No text for `libstdc++` and `libgcc`, which are
+linked statically under the GCC Runtime Library Exception (the texts ship with
+GCC); the C library, which is the firmware's. The index says both. It is also
+**not audited exhaustively**: a library may embed small pieces of other code
+under notices nobody listed, and the second sweep is a phrase search, not an
+audit. Whether the `imKStoUCS` and `tinfl` objects survive linking, and so
+whether their notices are strictly required, has not been checked (`nm` on a
+sysroot build, pending the operator-run fetch); they are carried regardless.
+
+**Open, and not decided here** (they are also in the
+[h700 snapshot](planning/2026-12-29-h700-handheld/README.md#open-questions)):
+
+- **malmen's `emerald-droplets.xm`.** The credit is in orchard's `CREDITS.txt`.
+  Whether that meets the module's attribution requirement is the operator's
+  decision; the exact licence text is not recorded
+  ([data/PROVENANCE.md](data/PROVENANCE.md)).
+- **Coppers ships assets of unknown licence:** `glyphs-16x16.png` ("not
+  shippable as it stands"), `Speedy.fon` (orchard carries it too) and three
+  `.mod` files. **Until the operator decides, treat every H700 zip as
+  personal-use.**
+- **The repository has no LICENSE file for its own code**, and the bundles say
+  so.
+- If a `gamecontrollerdb.txt` is ever added to a bundle's assets, it is
+  SDL_GameControllerDB (zlib) and its source needs recording; the configure
+  fails until the bundle's credits name it.
