@@ -1,0 +1,58 @@
+# Packages for the h700 cross compiler, read by scripts/h700-sysroot-fetch.sh
+# (grammar as in h700-sysroot.packages) and unpacked by `h700-sysroot.sh
+# assemble` into DEST/h700-bullseye/toolchain.
+#
+# Debian 11 (bullseye)'s own GCC 10 aarch64 cross compiler. It is an amd64
+# program, and the target runtime it links (libgcc, libstdc++) was built against
+# glibc 2.31. Debian 12's GCC 12 cross runtime references glibc 2.35 and 2.36
+# symbols (_dl_find_object in libgcc_eh.a, arc4random and __libc_single_threaded
+# in libstdc++.a), so no static link of it can meet a glibc 2.31 floor. GCC 10
+# is above the GCC 8.3 floor of the C++17 code. GCC 12 stays the compiler of the
+# compile-check presets.
+#
+# The compiler's own binary is amd64, the libraries it links are arm64, so this
+# list reads bullseye's binary-amd64 index; the *-arm64-cross packages are
+# Architecture: all and are listed there. The same snapshot as the sysroot, so
+# one InRelease covers both.
+
+arch amd64
+lock h700-toolchain
+snapshot 20240915T000000Z
+
+# --- the compiler ------------------------------------------------------------
+gcc-10-aarch64-linux-gnu
+g++-10-aarch64-linux-gnu
+cpp-10-aarch64-linux-gnu
+gcc-10-aarch64-linux-gnu-base
+
+# --- what it links into a program (all of libgcc-10-dev's Depends) -----------
+libgcc-10-dev-arm64-cross
+libstdc++-10-dev-arm64-cross
+libgcc-s1-arm64-cross
+libstdc++6-arm64-cross
+libatomic1-arm64-cross
+libgomp1-arm64-cross
+libitm1-arm64-cross
+libasan6-arm64-cross
+libubsan1-arm64-cross
+liblsan0-arm64-cross
+libtsan0-arm64-cross
+
+# --- deliberately not here ---------------------------------------------------
+# The host provides the assembler and linker (Debian 12's binutils 2.40, as
+# aarch64-linux-gnu-as/ld) and the libraries cc1 loads.
+-binutils-aarch64-linux-gnu
+-libc6
+-libcc1-0
+-libgcc-s1
+-libstdc++6
+-libgmp10
+-libisl23
+-libmpc3
+-libmpfr6
+-zlib1g
+# The C library and its headers are the sysroot's.
+-libc6-arm64-cross
+-libc6-dev-arm64-cross
+# Copyright files only.
+-gcc-10-cross-base
