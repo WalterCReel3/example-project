@@ -13,11 +13,11 @@ while replacing the logger. D3's resolution changed at the same time. D6 carried
 factual error and **D4 turned out not to be a defect at all** — both corrected in
 place. Everything else is as originally written, apart from the fixes recorded in
 the entries themselves: D5, D6, D11, D13, D26, D29 and D34 on 2026-11-25, and D19
-on 2026-11-30. D36 to D45 were added 2026-12-30 by the h700 work: D36 is open;
+on 2026-11-30. D36 to D46 were added 2026-12-30 by the h700 work: D36 is open;
 D37 and D38 to D45 were found in new code before it first ran or shipped
 (D38 to D42 by the branch's review and D43 to D45 by its second review, which
 read and ran nothing, each then confirmed by the builder who fixed it) and are
-fixed.
+fixed. D46 was found by the operator's second Docker run (GCC 10.2.1).
 
 ---
 
@@ -2566,3 +2566,39 @@ an absolute `-DWREEL_TOOLCHAIN_PREFIX=` now fails at configure.
 empty prefix is a configure error that names `scripts/h700-docker.sh`, and the
 image sets `WREEL_H700_TOOLCHAIN`. The existence check, the absolute-path rule and
 the post-`project()` guard are unchanged.
+
+---
+
+## D46 — `test_json` discarded `nlohmann::json::parse`'s `warn_unused_result` value, which GCC 10 reports and GCC 12 does not
+
+**HYGIENE — in a test, found by the h700 Docker build's GCC 10.2.1, fixed.**
+`tests/test_json.cc`
+
+`CHECK_THROWS_AS(nlohmann::json::parse("{ not json"), ...)`, `CHECK_NOTHROW(...)`
+and a second `CHECK_THROWS_AS(...)` called `parse` for its side effect. nlohmann/json
+3.12 declares it `__attribute__((__warn_unused_result__))` (Hedley's
+`JSON_HEDLEY_WARN_UNUSED_RESULT`), and doctest expands the expression to a bare
+discarded statement (`DOCTEST_CAST_TO_VOID(expr)` is `expr;` unless
+`DOCTEST_CONFIG_VOID_CAST_EXPRESSIONS` is set). `-Wunused-result` is on by
+default, and under `-Werror` the h700 container's `aarch64-linux-gnu-g++` 10.2.1
+stopped at three `-Werror=unused-result` errors in this one object, the only
+failing step of 675 ninja build steps.
+
+The desktop and compile-check presets (GCC 12) did not warn on the same lines, and
+that is a location effect, not a version difference in the attribute. doctest is an
+`-isystem` include. GCC 12 attributes the diagnostic to the macro's own `;` in
+`doctest.h` (line 2933), a system header, and suppresses it; with doctest as a plain
+`-I` the same GCC 12 reports all three. GCC 10 attributes it to the closing
+parenthesis of the call in the test file, which is not suppressed. So the build was
+only as clean as the compiler's choice of location; the code did ignore the result.
+
+Fixed by routing the three assertions through a file-local `parse_text()` that
+returns the `nlohmann::json` by value; the function carries no attribute, so
+discarding its result is not flagged, and what each assertion checks is unchanged.
+No `#pragma GCC diagnostic` and no `-Wno-`. Shown (run, 2026-12-30): the old file
+gives 3 errors under `g++-12` with doctest as `-I` and under `clang++-14
+-Wunused-result`, and the new file gives none under either, nor under the
+`-isystem` configuration the presets use. **Not shown:** bullseye's real GCC 10.2.1
+has not compiled the fixed file; GCC 10 is not installed on this host. No other
+`nodiscard` or `warn_unused_result` declaration exists in the repository, and the
+`-k 0` run reported no other failing object.
