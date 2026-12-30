@@ -1,0 +1,126 @@
+THIRD-PARTY NOTICES
+=====================================================================
+
+The programs in this bundle are statically linked against the libraries below,
+except SDL2, which may be a shared library in libs.aarch64/ (see README.txt).
+Every licence text named here is in this directory, copied from the exact
+source tree the program was built from. This index is hand-written; the texts
+are not.
+
+The same set is carried by every bundle, whichever parts a given program
+actually uses. Data files (art, music, fonts) are not covered here: see
+CREDITS.txt, one level up.
+
+Not audited exhaustively: these are the notices the build can find and name.
+A library may embed small pieces of other code under notices we have not
+listed; if you find one, tell the project.
+
+
+FreeType — credit required by the FreeType License
+---------------------------------------------------------------------
+
+Portions of this software are copyright (c) 2023 The FreeType Project
+(www.freetype.org). All rights reserved.
+
+Taken under the FreeType License (FreeType-FTL.txt), one of the two licences
+FreeType is offered under (the other is GPLv2: FreeType-GPLv2.txt). The BDF and
+PCF drivers carry their own X-style notices (FreeType-bdf-README.txt,
+FreeType-pcf-README.txt); the gzip module carries zlib's
+(FreeType-zlib-notice.txt); its hash table (src/base/fthash.c) carries an MIT
+notice (FreeType-fthash-notice.txt). FreeType-LICENSE.txt is FreeType's own
+statement of all of this.
+
+
+SDL2, SDL2_image, SDL2_ttf, SDL2_mixer — zlib licence
+---------------------------------------------------------------------
+
+  SDL2-LICENSE.txt        SDL2 (and SDL2-CREDITS.txt, its contributors)
+  SDL2_image-LICENSE.txt  SDL2_image
+  SDL2_ttf-LICENSE.txt    SDL2_ttf
+  SDL2_mixer-LICENSE.txt  SDL2_mixer
+
+SDL2 embeds a few pieces of other code:
+
+  SDL2-hidapi-LICENSE.txt, SDL2-hidapi-LICENSE-bsd.txt
+                          HIDAPI, which SDL carries under a choice of three
+                          licences (the first file lists them). It is taken
+                          under its BSD-style licence, SDL2-hidapi-LICENSE-bsd.txt.
+  SDL2-yuv2rgb-LICENSE.txt
+                          yuv2rgb (YUV to RGB conversion), BSD-3-Clause,
+                          Copyright (c) 2016 Adrien Descamps.
+  SDL2-wayland-protocols-notices.txt
+                          The copyright blocks of the Wayland protocol
+                          descriptions SDL2's Wayland video driver is generated
+                          from (MIT-style). Included in case the generated
+                          code counts as a substantial portion of them.
+  SDL2-imKStoUCS-notice.txt
+                          src/events/imKStoUCS.c, the X11 keysym to Unicode
+                          table used by the Wayland driver: MIT/X11, Copyright
+                          (C) Jamey Sharp, Josh Triplett, Red Hat, Oracle.
+  SDL2-libm-notice.txt    Sun Microsystems' libm routines.
+  SDL2-malloc-notice.txt  dlmalloc, public domain.
+  SDL2-qsort-notice.txt   PDCLib's qsort, public domain.
+
+The SDL2 in libs.aarch64/, when present, is SDL 2.32.10 built unmodified from
+upstream. If the programs are linked to SDL2 statically it is inside the
+program.
+
+
+Compiled into SDL2_image
+---------------------------------------------------------------------
+
+  XPaint-gif-notice.txt   The GIF loader (IMG_gif.c), adapted from XPaint:
+                          Copyright 1990, 1991, 1993 David Koblas, 1996
+                          Torsten Martinsen; permissive, notice kept in copies.
+  stb_image-LICENSE.txt   stb_image: MIT or public domain, at your option
+  miniz-LICENSE.txt       miniz: public domain (Unlicense)
+  nanosvg-LICENSE.txt     nanosvg: zlib
+  nanosvgrast-LICENSE.txt nanosvg rasteriser: zlib
+  qoi-LICENSE.txt         QOI: MIT
+  tiny_jpeg-LICENSE.txt   Tiny JPEG: public domain
+
+
+Compiled into SDL2_mixer
+---------------------------------------------------------------------
+
+  libxmp-COPYING.txt      libxmp (Extended Module Player): MIT. Plays the
+                          tracker modules and XM files.
+  libxmp-CREDITS.txt      libxmp's own list of the licences of the code it
+                          embeds: miniz's inflater (src/miniz_tinfl.c, MIT,
+                          RAD Game Tools, Valve Software, Rich Geldreich,
+                          Tenacious Software), its stb_vorbis copy (public
+                          domain) and mkstemp (BSD-3-Clause).
+  libxmp-lzw-notice.txt, libxmp-xmf-notice.txt
+                          Two libxmp loaders by Alice Rowan, MIT, with their
+                          own copyright lines.
+  libxmp-prowizard-LICENSE.txt
+                          libxmp's ProWizard loaders: MIT. SDL2_mixer builds
+                          libxmp without them; the notice is carried anyway.
+  minimp3-LICENSE.txt     minimp3: CC0
+  dr_libs-LICENSE.txt     dr_flac: public domain (Unlicense) or MIT-0
+  stb_vorbis-LICENSE.txt  stb_vorbis: MIT or public domain, at your option
+
+
+Header-only libraries
+---------------------------------------------------------------------
+
+  nlohmann_json-LICENSE.txt             JSON for Modern C++: MIT
+  nlohmann_json-hoehrmann-notice.txt    its UTF-8 decoder: MIT
+  nlohmann_json-loitsch-notice.txt      its Grisu2 code: MIT
+  pugixml-LICENSE.txt                   pugixml: MIT
+  glm-copying.txt                       GLM: Happy Bunny licence or MIT
+
+
+Not listed in this directory
+---------------------------------------------------------------------
+
+libstdc++ and libgcc are linked statically from the GNU toolchain that built
+the programs. They are licensed GPLv3 with the GCC Runtime Library Exception,
+under which a program built by an eligible process may be distributed under
+terms of its own choosing; the texts ship with GCC, not with this bundle.
+
+The C library is the firmware's (dynamically linked, LGPL) and is not
+distributed here.
+
+The programs' own source code: the repository it was built from has no LICENSE
+file, so none is stated here.

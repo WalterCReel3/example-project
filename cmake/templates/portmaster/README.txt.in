@@ -1,0 +1,85 @@
+@WREEL_BUNDLE_LABEL@ — @WREEL_BUNDLE_DESCRIPTION@
+=====================================================================
+
+wreel @PROJECT_VERSION@, built for @WREEL_TARGET_ID@ (aarch64).
+
+@WREEL_BUNDLE_STATUS@
+
+Install
+-------
+
+Copy both of these, side by side, into your firmware's PortMaster ports folder
+(usually /roms/ports, /userdata/roms/ports, /storage/roms/ports or Roms/PORTS on
+the SD card; it is the folder that holds PortMaster's own ports):
+
+    @WREEL_BUNDLE_SCRIPT@   - the launcher, which shows up in the Ports menu
+    @WREEL_BUNDLE_FOLDER@/  - the program and everything it needs
+
+Then refresh the game list and start "@WREEL_BUNDLE_LABEL@" from Ports.
+
+Everything is in the folder: nothing is installed elsewhere (apart from the
+launcher-error note described under "If it does not start", written only when a
+launch fails), and deleting the folder and the script removes it.
+
+Which SDL2
+----------
+
+The program needs SDL2. By default it uses the firmware's own copy, because
+that is the one built with the video driver for your device's kernel. If the
+firmware has none, the launcher falls back to the copy in libs.aarch64/ and
+says so in log.txt.
+
+To force the bundled copy, create local.env beside the program (this folder)
+with one line:
+
+    WREEL_SDL=bundled
+
+and remove the line, or write WREEL_SDL=firmware, to go back. local.env is
+never overwritten when the bundle is reinstalled. Which one works is
+firmware-dependent and has not been confirmed on a device.
+
+Arguments
+---------
+
+local.env can also set the program's arguments:
+
+    @WREEL_BUNDLE_ENVNAME@_ARGS="@WREEL_BUNDLE_ARGS_HELP@"
+
+Arguments the frontend passes to the launcher itself (a ROM path, say) are not
+handed on to the program; log.txt lists what was received. local.env may have
+Windows line endings or a UTF-8 byte order mark: the launcher reads it with both
+removed and says so in log.txt.
+
+Controllers
+-----------
+
+If PortMaster is installed its controller database is used. To override it for
+your device, put SDL_GAMECONTROLLERCONFIG="<mapping line>" in local.env. The
+line replaces PortMaster's only if it starts with the GUID exactly as
+wreel-probe prints it, CRC bytes included: SDL prefers a mapping whose CRC
+matches the pad over one without, whatever the order, so a line with those
+bytes zeroed is ignored while PortMaster's covers the pad. log.txt says whether
+SDL_GAMECONTROLLERCONFIG was set.
+
+@WREEL_BUNDLE_EXTRA@
+If it does not start
+--------------------
+
+log.txt in this folder is rewritten on every run. It records the kernel, the
+libc, which SDL2 was chosen, what the loader resolved, the program's own log
+and its exit status. Send it back with the name and version of your firmware.
+
+If the launcher cannot even start (the folder is missing or misnamed, or
+log.txt cannot be written) there is no log.txt. It then writes
+@WREEL_BUNDLE_FOLDER@-launcher-error.txt beside @WREEL_BUNDLE_SCRIPT@, or in
+/tmp if that place cannot be written, and prints the reason. Send that file
+instead. The next launch that does get as far as log.txt removes the one beside
+the script; the /tmp one is gone after a reboot.
+
+Licences and credits
+--------------------
+
+CREDITS.txt     where each data file came from and what is known about its
+                licence — some of it is not known, and it says so
+licenses/       the licence text of every library compiled into the program;
+                start at licenses/NOTICES.txt
