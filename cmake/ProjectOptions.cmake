@@ -231,6 +231,34 @@ if(WREEL_MINI_SDL2)
     set(_wreel_linkage "SHARED")
 endif()
 
+# The shippable h700 build links SDL2 shared too, for a different reason: one
+# binary has to serve firmwares whose own libSDL2 reaches the panel (patched
+# fbdev drivers) and firmwares where only the bundled one can, and a static SDL2
+# makes that choice at build time. The toolchain sets this variable only for a
+# sysroot build. See planning/2026-12-29-h700-handheld/ decision 2.
+# Asking for the sysroot's own SDL2 is asking for none of this: that library was
+# built by somebody else, with their backends.
+if(WREEL_SDL2_DLOPEN_BACKENDS AND WREEL_USE_SYSTEM_SDL2)
+    message(STATUS "SDL2: WREEL_USE_SYSTEM_SDL2 is ON, so the sysroot's copy "
+                   "is linked and its backends are not configured here")
+    set(WREEL_SDL2_DLOPEN_BACKENDS OFF)
+endif()
+
+if(WREEL_SDL2_DLOPEN_BACKENDS)
+    if(_wreel_linkage STREQUAL "STATIC")
+        message(STATUS
+            "SDL2 linkage: SHARED, forced — the sysroot build loads the "
+            "firmware's or the bundled libSDL2 at run time")
+    endif()
+    set(_wreel_linkage "SHARED")
+
+    # No RPATH or RUNPATH anywhere: the default one points into this build
+    # tree, and a binary that carries it finds libSDL2 here and nowhere that
+    # ships. The bundle's libs.aarch64/ is reached through LD_LIBRARY_PATH,
+    # which the launch script sets and cmake/Testing.cmake sets for ctest.
+    set(CMAKE_SKIP_RPATH ON)
+endif()
+
 # Written to BOTH the cache and this scope, deliberately. A normal variable of
 # the same name shadows the cache entry for the rest of the configure, so
 # updating only the cache leaves every later reader — Dependencies.cmake, the
@@ -244,7 +272,8 @@ set(WREEL_SDL2_LINKAGE "${_wreel_linkage}")
 # A shared SDL2 has to end up beside the executable, and only the handheld
 # bundle knows how to put it there. Failing here beats a binary that links
 # cleanly and then cannot find its library on the device.
-if(WREEL_SDL2_LINKAGE STREQUAL "SHARED" AND NOT WREEL_MINI_SDL2)
+if(WREEL_SDL2_LINKAGE STREQUAL "SHARED" AND NOT WREEL_MINI_SDL2
+        AND NOT WREEL_SDL2_DLOPEN_BACKENDS)
     message(WARNING
         "WREEL_SDL2_LINKAGE=SHARED on target '${WREEL_TARGET_ID}'. Nothing stages "
         "libSDL2 for this target, so the build tree will run and an installed or "
@@ -304,12 +333,39 @@ endif()
 # try_compile and so would print this four or more times per configure.
 if(CMAKE_CROSSCOMPILING AND DEFINED WREEL_BUILD_IS_SHIPPABLE
         AND NOT WREEL_BUILD_IS_SHIPPABLE)
+    if(WREEL_TARGET_ID STREQUAL "h700")
+        set(_wreel_shippable_hint
+            "  Use the h700-sysroot preset for a shippable build: it brings its own\n"
+            "  sysroot and GCC 10 (scripts/h700-sysroot.sh).\n")
+    else()
+        set(_wreel_shippable_hint
+            "  Pass -DWREEL_SYSROOT=/path/to/device/rootfs for a shippable build.\n")
+    endif()
     message(WARNING
         "No WREEL_SYSROOT set — using the host cross-GCC.\n"
         "  This build is COMPILE-CHECK ONLY. Its glibc requirements are newer\n"
         "  than any handheld's, so it will not run on device.\n"
-        "  Pass -DWREEL_SYSROOT=/path/to/device/rootfs for a shippable build.\n"
+        ${_wreel_shippable_hint}
         "  See docs/TARGETS.md § 2.")
+endif()
+
+# A shippable h700 build is bullseye's GCC 10: Debian 12's GCC 12 links a static
+# libstdc++ and libgcc_eh that reference GLIBC_2.32, 2.35 and 2.36, so the
+# bundle would not load on a glibc 2.31 firmware. The toolchain file selects the
+# compiler; this is the check that what it found is not that one.
+if(WREEL_TARGET_ID STREQUAL "h700" AND WREEL_BUILD_IS_SHIPPABLE)
+    foreach(_wreel_lang C CXX)
+        if(CMAKE_${_wreel_lang}_COMPILER_VERSION VERSION_GREATER_EQUAL 11)
+            message(FATAL_ERROR
+                "A shippable h700 build needs GCC 10, but the ${_wreel_lang} "
+                "compiler ${CMAKE_${_wreel_lang}_COMPILER} is "
+                "${CMAKE_${_wreel_lang}_COMPILER_ID} "
+                "${CMAKE_${_wreel_lang}_COMPILER_VERSION}: its static runtime "
+                "needs glibc newer than 2.31. Use the h700-sysroot preset, or "
+                "point WREEL_TOOLCHAIN_PREFIX at bullseye's "
+                "aarch64-linux-gnu-.")
+        endif()
+    endforeach()
 endif()
 
 add_library(wreel_options INTERFACE)
@@ -395,6 +451,11 @@ function(wreel_print_summary)
     message(STATUS "  system SDL2 ........ ${WREEL_USE_SYSTEM_SDL2}")
     message(STATUS "  Miyoo Mini SDL2 .... ${WREEL_MINI_SDL2}")
     message(STATUS "  SDL2 linkage ....... ${WREEL_SDL2_LINKAGE}")
+    if(WREEL_SDL2_DLOPEN_BACKENDS)
+        message(STATUS "  SDL2 backends ...... dlopen()ed: KMSDRM, EGL/GLES2, "
+                       "ALSA, PulseAudio, udev, evdev, Wayland")
+        message(STATUS "  sysroot ............ ${WREEL_SYSROOT}")
+    endif()
     message(STATUS "  warnings as errors . ${WREEL_WERROR}")
     message(STATUS "  static libstdc++ ... ${WREEL_STATIC_CXX}")
     message(STATUS "  tests .............. ${WREEL_BUILD_TESTS}")

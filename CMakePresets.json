@@ -83,10 +83,23 @@
       "name": "h700",
       "inherits": "base",
       "displayName": "Anbernic H700 (RG35XX Plus/H/SP, RG40XX)",
-      "description": "Compile-check by default. Pass -DWREEL_SYSROOT=... for a shippable build.",
+      "description": "Compile-check only: the host's GCC 12, no sysroot. For a shippable build use the h700-sysroot preset, which brings bullseye's GCC 10 and its sysroot.",
       "toolchainFile": "${sourceDir}/cmake/toolchains/h700.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "h700-sysroot",
+      "inherits": "h700",
+      "displayName": "Anbernic H700, shippable (Debian 11 sysroot, glibc 2.31)",
+      "description": "Bullseye's GCC 10 against the arm64 bullseye sysroot, both from scripts/h700-sysroot.sh. The sysroot is $WREEL_H700_SYSROOT, or <source>/.cache/wreel-sysroot/h700-bullseye/sysroot when that is unset; the compiler prefix is $WREEL_H700_TOOLCHAIN, or <source>/.cache/wreel-sysroot/h700-bullseye/toolchain/usr/bin/aarch64-linux-gnu-. A missing one is a configure error, never a silent compile-check build. SDL2 is built shared with its backends dlopen()ed.",
+      "binaryDir": "${sourceDir}/build/h700-sysroot",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "WREEL_SYSROOT": "$env{WREEL_H700_SYSROOT}",
+        "WREEL_TOOLCHAIN_PREFIX": "$env{WREEL_H700_TOOLCHAIN}",
+        "WREEL_SYSROOT_REQUIRED": "ON"
       }
     }
   ],
@@ -98,7 +111,8 @@
     { "name": "steam",            "configurePreset": "steam" },
     { "name": "miyoomini",        "configurePreset": "miyoomini" },
     { "name": "rk3326",           "configurePreset": "rk3326" },
-    { "name": "h700",             "configurePreset": "h700" }
+    { "name": "h700",             "configurePreset": "h700" },
+    { "name": "h700-sysroot",     "configurePreset": "h700-sysroot" }
   ],
 
   "testPresets": [
@@ -151,6 +165,12 @@
       "inherits": "test-base",
       "configurePreset": "h700",
       "description": "Requires qemu-user-static + binfmt-support on the host."
+    },
+    {
+      "name": "h700-sysroot",
+      "inherits": "test-base",
+      "configurePreset": "h700-sysroot",
+      "description": "Runs under qemu with -L <sysroot>, which the toolchain takes from CMAKE_SYSROOT, and includes glibc_floor. Requires qemu-user-static."
     }
   ]
 }

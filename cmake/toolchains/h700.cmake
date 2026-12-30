@@ -9,8 +9,71 @@
 # file is only for the H700 generation.
 #
 # See aarch64-handheld.cmake for the compile-check vs shippable distinction.
+#
+# The shippable build is the `h700-sysroot` preset: bullseye's own GCC 10 cross
+# compiler against a Debian 11 arm64 sysroot (glibc 2.31), both assembled by
+# scripts/h700-sysroot.sh. Debian 12's GCC 12 would drag glibc 2.35/2.36
+# references in with its static runtime. The preset sets WREEL_SYSROOT_REQUIRED,
+# which makes a missing sysroot or compiler an error instead of a quiet fall
+# back to compile-check, and takes them from $WREEL_H700_SYSROOT and
+# $WREEL_H700_TOOLCHAIN or, unset, from the defaults below. The compile-check
+# configuration keeps the host's GCC 12. See planning/2026-12-29-h700-handheld/
+# decisions 1 and 2.
 
 set(WREEL_TARGET_ID "h700")
 set(WREEL_SOC_TUNE  "cortex-a53")
 
+string(CONCAT WREEL_SYSROOT_HELP
+    "Build both with scripts/h700-sysroot.sh: the sysroot and the GCC 10 toolchain are two fetches (the network, run by hand) and one offline assemble, which needs both:\n"
+    "    scripts/h700-sysroot.sh fetch    --dest .cache/wreel-sysroot\n"
+    "    scripts/h700-sysroot.sh fetch    --dest .cache/wreel-sysroot --packages scripts/h700-toolchain.packages\n"
+    "    scripts/h700-sysroot.sh assemble --dest .cache/wreel-sysroot\n"
+    "  or point WREEL_H700_SYSROOT at a sysroot, and WREEL_H700_TOOLCHAIN at a compiler prefix (an absolute path ending in 'aarch64-linux-gnu-'), made elsewhere. With the h700 preset and -DWREEL_SYSROOT=..., pass -DWREEL_TOOLCHAIN_PREFIX=<that prefix> as well; the h700-sysroot preset does both.")
+
+# Defaulted here rather than in the preset: a preset can read an environment
+# variable but cannot say "or else this".
+if(WREEL_SYSROOT_REQUIRED AND NOT WREEL_SYSROOT)
+    get_filename_component(WREEL_SYSROOT
+        "${CMAKE_CURRENT_LIST_DIR}/../../.cache/wreel-sysroot/h700-bullseye/sysroot"
+        ABSOLUTE)
+endif()
+
+# Whenever a sysroot is in use, not only under WREEL_SYSROOT_REQUIRED: a build
+# given -DWREEL_SYSROOT=... by hand is shippable too, and Debian 12's GCC 12 on
+# PATH would build it into a bundle that does not load on glibc 2.31. The
+# compiler is also checked after project(), in cmake/ProjectOptions.cmake.
+if(WREEL_SYSROOT)
+    if(NOT WREEL_TOOLCHAIN_PREFIX)
+        get_filename_component(WREEL_TOOLCHAIN_PREFIX
+            "${CMAKE_CURRENT_LIST_DIR}/../../.cache/wreel-sysroot/h700-bullseye/toolchain/usr/bin/aarch64-linux-gnu-"
+            ABSOLUTE)
+    endif()
+    # Checked here, in words. Left to aarch64-handheld.cmake a missing compiler
+    # is "cross compiler not found" with a hint to install Debian 12's GCC 12,
+    # which is exactly the compiler this build must not use; and a relative
+    # prefix such as 'aarch64-linux-gnu-' is looked up on PATH, where that GCC 12
+    # is what it finds.
+    if(NOT IS_ABSOLUTE "${WREEL_TOOLCHAIN_PREFIX}")
+        message(FATAL_ERROR
+            "WREEL_TOOLCHAIN_PREFIX='${WREEL_TOOLCHAIN_PREFIX}' is not an "
+            "absolute path: a shippable build looks for its compiler there and "
+            "not on PATH, where Debian 12's GCC 12 would be found.\n"
+            "${WREEL_SYSROOT_HELP}")
+    endif()
+    if(NOT EXISTS "${WREEL_TOOLCHAIN_PREFIX}gcc")
+        message(FATAL_ERROR
+            "WREEL_TOOLCHAIN_PREFIX='${WREEL_TOOLCHAIN_PREFIX}' has no "
+            "'${WREEL_TOOLCHAIN_PREFIX}gcc': the shippable build needs "
+            "bullseye's GCC 10.\n${WREEL_SYSROOT_HELP}")
+    endif()
+endif()
+
 include("${CMAKE_CURRENT_LIST_DIR}/aarch64-handheld.cmake")
+
+if(WREEL_SYSROOT)
+    # SDL2 built shared, with every video and audio backend dlopen()ed from the
+    # firmware. See cmake/Dependencies.cmake. Only a sysroot build has headers
+    # for the backends, so only it gets the full set; compile-check keeps
+    # autodetecting against whatever the host happens to have.
+    set(WREEL_SDL2_DLOPEN_BACKENDS ON)
+endif()
