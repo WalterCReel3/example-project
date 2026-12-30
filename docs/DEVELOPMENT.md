@@ -592,7 +592,11 @@ libxmp (under SDL2_mixer) are submodules, cloned from `file:///cache`. When the
 cache is mounted, the container script therefore writes `url.insteadOf` for it,
 `protocol.file.allow always` and `safe.directory '*'` into the container's own
 global git config (`HOME=/tmp`, discarded with the container), and touches no
-git config on the host. **Untested against a real mirror under git 2.30.**
+git config on the host. A linked worktree's `.git` is a file naming a gitdir
+outside the mount, and any git command that looks for a repository (`git config
+--global` included) exits 128 on finding it, so the script sets
+`GIT_CEILING_DIRECTORIES=/src` and runs the config calls as `git -C / config
+--global`. **Untested against a real mirror under git 2.30.**
 
 **By hand**, for a shell in the image:
 

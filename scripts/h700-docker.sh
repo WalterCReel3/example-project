@@ -143,10 +143,18 @@ begin() { stage=$*; printf '\n--> %s\n' "$stage"; }
 # protocol.file.allow says otherwise (Debian's CVE-2022-39253 backport), so both
 # settings go in the global config. '*' because the mount may belong to another
 # uid.
+#
+# When /src is a linked worktree its .git is a file naming a gitdir on the host,
+# which is not mounted, and git dies (exit 128) on that gitfile wherever it finds
+# it, `git config --global` included. The ceiling stops discovery from below /src
+# short of it (each dependency's clone has its own .git, found first), and a
+# ceiling does not cover the working directory itself, so the config calls run
+# from /.
+export GIT_CEILING_DIRECTORIES=/src
 if [[ -d /cache ]]; then
-    git config --global url."file:///cache/github.com/".insteadOf https://github.com/
-    git config --global protocol.file.allow always
-    git config --global --add safe.directory '*'
+    git -C / config --global url."file:///cache/github.com/".insteadOf https://github.com/
+    git -C / config --global protocol.file.allow always
+    git -C / config --global --add safe.directory '*'
 fi
 
 # A failing ctest or glibc check still gets its evidence printed, and still
