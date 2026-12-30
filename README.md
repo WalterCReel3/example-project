@@ -161,8 +161,10 @@ What has been run, and where:
   2026-07-27 when the suite was 15; and `h700`, on 2026-12-30: compile-check
   build and `ctest` against Debian's glibc 2.36 and its qemu loader, plus a
   PortMaster bundle launched under qemu. The shippable `h700-sysroot` build
-  (bullseye's GCC 10 against a glibc 2.31 sysroot) has been exercised only
-  against stand-ins and waits on the operator-run fetch ([docs/H700.md](docs/H700.md)). The GCC 8.3 `miyoomini` build
+  (bullseye's GCC 10 against glibc 2.31, in the `docker/h700.Dockerfile`
+  container) has been exercised only against stand-ins; the image is written and
+  has never been built, and it waits on the operator's run of
+  `scripts/h700-docker.sh` ([docs/H700.md](docs/H700.md)). The GCC 8.3 `miyoomini` build
   under qemu, 2026-10-16: 20 of the 24 suites that built passed (`test_atlas` and
   `test_animation` did not build then, D34); `test_audio`,
   `test_playlist` and `test_renderer` fail on that target's premises, and

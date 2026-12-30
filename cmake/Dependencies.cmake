@@ -101,8 +101,11 @@ if(WREEL_DEP_CACHE)
         "url.file://${WREEL_DEP_CACHE}/github.com/.insteadOf")
     set(ENV{GIT_CONFIG_VALUE_${_wreel_n}} "https://github.com/")
     math(EXPR _wreel_n "${_wreel_n} + 1")
-    # git >= 2.38.1 refuses the file transport for a submodule clone, which is
-    # how SDL2_ttf gets FreeType and SDL2_mixer gets libxmp from the mirror.
+    # A submodule clone refuses the file transport unless protocol.file.allow is
+    # set (upstream git >= 2.38.1; distributions backport it, Debian 11's 2.30.2
+    # included), and SDL2_ttf gets FreeType and SDL2_mixer gets libxmp that way
+    # from the mirror. git < 2.31 ignores all of these GIT_CONFIG_* variables, so
+    # there the same two settings belong in a git config file.
     set(ENV{GIT_CONFIG_KEY_${_wreel_n}} "protocol.file.allow")
     set(ENV{GIT_CONFIG_VALUE_${_wreel_n}} "always")
     math(EXPR _wreel_n "${_wreel_n} + 1")
@@ -164,12 +167,40 @@ function(_wreel_check_pkg_config_confined)
             "${WREEL_SYSROOT_HELP}")
     endif()
     separate_arguments(_flag_list UNIX_COMMAND "${_flags}")
+
+    # What a flag's path must start with. A sysroot prefixes everything its .pc
+    # files print. The root directory has no prefix to see, so there the flags
+    # can only say "under /usr/", and pkg-config leaves out a -L for a directory
+    # it takes to be a system one, so they cannot say which architecture. The
+    # libdir variable is never left out, and for the arm64 packages' .pc files it
+    # is /usr/lib/aarch64-linux-gnu, where the host's own is x86_64-linux-gnu.
     set(_outside "")
-    string(LENGTH "-I${WREEL_SYSROOT}/" _prefix_length)
+    if(WREEL_SYSROOT STREQUAL "/")
+        set(_inside_I "/usr/")
+        set(_inside_L "/usr/lib/aarch64-linux-gnu")
+        execute_process(
+            COMMAND "${_wreel_pkg_config}" --variable=libdir libdrm
+            OUTPUT_VARIABLE _libdir RESULT_VARIABLE _libdir_rc
+            OUTPUT_STRIP_TRAILING_WHITESPACE)
+        if(NOT _libdir_rc EQUAL 0 OR NOT _libdir STREQUAL _inside_L)
+            list(APPEND _outside "libdir=${_libdir}")
+        endif()
+    else()
+        set(_inside_I "${WREEL_SYSROOT}/")
+        set(_inside_L "${WREEL_SYSROOT}/")
+    endif()
     foreach(_flag IN LISTS _flag_list)
-        string(SUBSTRING "${_flag}" 0 ${_prefix_length} _head)
-        if(NOT (_head STREQUAL "-I${WREEL_SYSROOT}/"
-                OR _head STREQUAL "-L${WREEL_SYSROOT}/"))
+        string(SUBSTRING "${_flag}" 0 2 _kind)
+        string(SUBSTRING "${_flag}" 2 -1 _path)
+        if(_kind STREQUAL "-L")
+            set(_inside "${_inside_L}")
+        else()
+            set(_inside "${_inside_I}")
+        endif()
+        string(LENGTH "${_inside}" _prefix_length)
+        string(SUBSTRING "${_path}" 0 ${_prefix_length} _head)
+        if(NOT (_kind STREQUAL "-I" OR _kind STREQUAL "-L")
+                OR NOT _head STREQUAL _inside)
             list(APPEND _outside "${_flag}")
         endif()
     endforeach()
@@ -177,9 +208,10 @@ function(_wreel_check_pkg_config_confined)
         message(FATAL_ERROR
             "pkg-config is not confined to the sysroot: libdrm resolves to\n"
             "    ${_flags}\n"
-            "  and ${_outside} is not under ${WREEL_SYSROOT}. The toolchain "
-            "file sets PKG_CONFIG_LIBDIR and PKG_CONFIG_SYSROOT_DIR; something "
-            "unset them.")
+            "  and ${_outside} does not belong to the sysroot '${WREEL_SYSROOT}' "
+            "(for '/', the arm64 files: /usr/lib/aarch64-linux-gnu). The "
+            "toolchain file sets PKG_CONFIG_LIBDIR and PKG_CONFIG_SYSROOT_DIR; "
+            "something unset them.")
     endif()
 endfunction()
 

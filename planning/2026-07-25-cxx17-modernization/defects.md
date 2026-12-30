@@ -2289,6 +2289,12 @@ point `PKG_CONFIG_LIBDIR` at in compile-check mode, where there is no arm64
 **WRONG — in new code, found before its first run, fixed.** `scripts/h700-sysroot-fetch.sh`,
 `scripts/test-h700-sysroot.sh`, `scripts/h700-sysroot.packages`
 
+**Retired 2026-12-30:** these files were removed when the shippable h700 route
+moved to a Docker container (`docker/h700.Dockerfile`; see
+[the h700 snapshot](../2026-12-29-h700-handheld/README.md), decision 1). The entry
+stays as the record of the finding, and of how a fixture written to the author's
+expectation cannot find a flaw in it.
+
 Debian lists an `Architecture: all` package in **both** `binary-<arch>/Packages`
 and `binary-all/Packages`. The first version read `Packages.arm64` and
 `Packages.all` and flagged any wanted package seen twice (`DUPLICATE`, `exit 3`).
@@ -2479,7 +2485,7 @@ hand-written exempt regexes with reasons, so a pin bump that moves a file is
 caught only outside them, and libxmp's and pugixml's files pass on the holder
 strings "Claudio Matsuoka" and "Arseny Kapoulkine". Whether `--gc-sections` keeps
 the `imKStoUCS` and `tinfl` objects was not checked (`nm`, after the
-operator-run fetch).
+operator's run of `scripts/h700-docker.sh`).
 
 ---
 
@@ -2554,3 +2560,9 @@ relative prefix refused, the guard firing on real GCC 12, and compile-check h700
 GCC 12 report 10.2.0; bullseye's real GCC 10 has never been seen by it. A
 behaviour change to know about: `cmake --preset h700 -DWREEL_SYSROOT=...` without
 an absolute `-DWREEL_TOOLCHAIN_PREFIX=` now fails at configure.
+
+**Amended 2026-12-30, with the Docker route:** the default prefix described above
+(the fetched toolchain's) went with the downloader. There is no default now: an
+empty prefix is a configure error that names `scripts/h700-docker.sh`, and the
+image sets `WREEL_H700_TOOLCHAIN`. The existence check, the absolute-path rule and
+the post-`project()` guard are unchanged.

@@ -267,7 +267,7 @@ GCC); the C library, which is the firmware's. The index says both. It is also
 under notices nobody listed, and the second sweep is a phrase search, not an
 audit. Whether the `imKStoUCS` and `tinfl` objects survive linking, and so
 whether their notices are strictly required, has not been checked (`nm` on a
-sysroot build, pending the operator-run fetch); they are carried regardless.
+h700 image's build, pending the operator's run of `scripts/h700-docker.sh`); they are carried regardless.
 
 **Open, and not decided here** (they are also in the
 [h700 snapshot](planning/2026-12-29-h700-handheld/README.md#open-questions)):

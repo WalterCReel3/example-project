@@ -1,0 +1,28 @@
+# Docker build context for docker/h700.Dockerfile and docker/miyoomini.Dockerfile
+# (`docker build -f docker/<name>.Dockerfile .`). Neither COPYs anything: the
+# worktree is bind-mounted at /src when a container runs. The context is sent to
+# the daemon anyway, so keep out what is large or does not belong in one.
+#
+# If a Dockerfile ever COPYs from the tree, check its source is not listed here.
+
+# Build trees and their outputs, including scripts/h700-docker.sh's own
+/build
+/build-*
+/out
+/dist
+/pkg
+/.cache
+/_deps
+
+# Version control, editors, agent tooling
+/.git
+/.idea
+/.vscode
+/.claude
+/.worktrees
+
+# Python tooling and per-machine state
+/tools/.venv
+**/__pycache__
+local.env
+local.md

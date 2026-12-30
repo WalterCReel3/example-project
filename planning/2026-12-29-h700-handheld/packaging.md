@@ -16,6 +16,12 @@ cmake --build build/h700 --target bundle-portmaster
 #    pkg/wreel-<ver>-h700-portmaster.zip when WREEL_BUILD_IS_SHIPPABLE is ON
 ```
 
+The shippable zip comes from the `h700-sysroot` preset inside the Docker image,
+and `scripts/h700-docker.sh` runs it there, passing the same
+`-DWREEL_TARGET_FIRMWARE=portmaster` to the configure (the preset does not set
+it, and without it there is no `bundle-portmaster` target). **Written, not run**
+([README.md](README.md), [DEVELOPMENT.md § Anbernic H700](../../docs/DEVELOPMENT.md#anbernic-h700)).
+
 ## Decisions
 
 Each is how to do already-approved work and can be undone.
@@ -268,14 +274,14 @@ pugixml's on "Arseny Kapoulkine": a file that copies that string without carryin
 the notice would pass. Excerpt markers are exact text, so a reworded pin fails the
 configure, which is intended. The sweeps are not ctest tests; they run at
 configure. **Not checked:** whether `--gc-sections` keeps the `imKStoUCS` and
-`tinfl` objects in a linked binary (`nm` on a sysroot build, pending the
-operator-run fetch); the notices are carried regardless.
+`tinfl` objects in a linked binary (`nm` on a h700 image's build, pending the
+operator's run of `scripts/h700-docker.sh`); the notices are carried regardless.
 
 ## Not run
 
 - Anything on a device or an SD card; any real firmware's PortMaster; whether
   those firmwares read this layout; whether a firmware's `/bin/sh` runs the
   launcher; whether `get_controls` behaves as the stub does.
-- A shippable (sysroot) bundle; the glibc floor of the staged binaries.
+- A shippable bundle (`scripts/h700-docker.sh` has not run); the glibc floor of the staged binaries.
 - Zip permissions surviving a copy to FAT or exFAT; the launcher `chmod +x`s the
   binary as a precaution.

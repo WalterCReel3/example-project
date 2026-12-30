@@ -335,8 +335,8 @@ if(CMAKE_CROSSCOMPILING AND DEFINED WREEL_BUILD_IS_SHIPPABLE
         AND NOT WREEL_BUILD_IS_SHIPPABLE)
     if(WREEL_TARGET_ID STREQUAL "h700")
         set(_wreel_shippable_hint
-            "  Use the h700-sysroot preset for a shippable build: it brings its own\n"
-            "  sysroot and GCC 10 (scripts/h700-sysroot.sh).\n")
+            "  Use the h700-sysroot preset for a shippable build: it needs bullseye's\n"
+            "  GCC 10 and an arm64 sysroot, which scripts/h700-docker.sh runs it in.\n")
     else()
         set(_wreel_shippable_hint
             "  Pass -DWREEL_SYSROOT=/path/to/device/rootfs for a shippable build.\n")

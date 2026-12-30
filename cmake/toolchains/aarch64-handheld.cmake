@@ -15,6 +15,10 @@
 #   Device sysroot — SHIPPABLE.
 #       Point -DWREEL_SYSROOT=/path/to/device/rootfs at a copy pulled off a
 #       device image. Add -DWREEL_USE_SYSTEM_SDL2=ON to link the firmware's SDL2.
+#       -DWREEL_SYSROOT=/ is the Debian multiarch layout, for a machine on which
+#       the arm64 -dev packages are installed beside the host's own (the h700
+#       Docker image, docker/h700.Dockerfile): the arm64 files are told apart
+#       from the host's by the aarch64-linux-gnu directory, not by a prefix.
 #
 # See docs/TARGETS.md § 2 for how to check a device's actual glibc version.
 
@@ -89,6 +93,15 @@ if(WREEL_SYSROOT)
     set(CMAKE_FIND_ROOT_PATH "${WREEL_SYSROOT}")
     set(WREEL_BUILD_IS_SHIPPABLE ON)
 
+    # What goes in front of /usr/... to name a file in the sysroot. Empty for
+    # the root directory, so that "/" does not become "//usr/...", and so that
+    # pkg-config below is not asked to prefix every path with a slash.
+    if(WREEL_SYSROOT STREQUAL "/")
+        set(_wreel_sysroot_prefix "")
+    else()
+        set(_wreel_sysroot_prefix "${WREEL_SYSROOT}")
+    endif()
+
     # This file is read again for every try_compile, without the cache, so
     # these are not set there unless carried over: WREEL_SYSROOT would be empty
     # and the re-read would take the compile-check branch below, and an empty
@@ -108,14 +121,27 @@ if(WREEL_SYSROOT)
     # and it holds for SDL2's own configure: FindPkgConfig runs pkg-config from
     # the configuring process, and SDL2 is built in-tree by add_subdirectory
     # through FetchContent, so it inherits this process's environment.
+    #
+    # With WREEL_SYSROOT=/ there is no prefix to add, and PKG_CONFIG_SYSROOT_DIR
+    # is left unset: pkg-config prints "-I/usr/include/libdrm" either way. What
+    # keeps the host's x86 files out is then the multiarch directory alone, and
+    # LIBDIR holds the aarch64 one: the amd64 .pc files live in
+    # /usr/lib/x86_64-linux-gnu/pkgconfig and are never named here.
     set(ENV{PKG_CONFIG_LIBDIR}
-        "${WREEL_SYSROOT}/usr/lib/aarch64-linux-gnu/pkgconfig:${WREEL_SYSROOT}/usr/lib/pkgconfig:${WREEL_SYSROOT}/usr/lib64/pkgconfig:${WREEL_SYSROOT}/usr/share/pkgconfig")
-    set(ENV{PKG_CONFIG_SYSROOT_DIR} "${WREEL_SYSROOT}")
+        "${_wreel_sysroot_prefix}/usr/lib/aarch64-linux-gnu/pkgconfig:${_wreel_sysroot_prefix}/usr/lib/pkgconfig:${_wreel_sysroot_prefix}/usr/lib64/pkgconfig:${_wreel_sysroot_prefix}/usr/share/pkgconfig")
+    if(_wreel_sysroot_prefix)
+        set(ENV{PKG_CONFIG_SYSROOT_DIR} "${_wreel_sysroot_prefix}")
+    else()
+        unset(ENV{PKG_CONFIG_SYSROOT_DIR})
+    endif()
     unset(ENV{PKG_CONFIG_PATH})
 
     # Everything found comes from the sysroot or is not found. BOTH, as
     # compile-check mode has it, falls back to the host's /usr, which is the
-    # same leak by another route.
+    # same leak by another route. (With WREEL_SYSROOT=/ the root is the host's
+    # own /usr, so ONLY confines nothing by path; what is searched is
+    # <root>/usr/lib/<CMAKE_LIBRARY_ARCHITECTURE>, which is the aarch64 one
+    # because the compiler is the aarch64 cross compiler.)
     set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
     set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
     set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
@@ -156,8 +182,10 @@ set(WREEL_STATIC_CXX ON CACHE BOOL "" FORCE)
 #
 # because that path only exists on the target. Debian's cross toolchain ships a
 # sysroot at /usr/aarch64-linux-gnu containing the loader; a device sysroot has
-# its own. Passed as -L rather than QEMU_LD_PREFIX so it travels with the
-# emulator command instead of depending on the environment ctest happens to run in.
+# its own, and so does a multiarch root: libc6:arm64 puts it at
+# /lib/ld-linux-aarch64.so.1, which is what -L / finds. Passed as -L rather than
+# QEMU_LD_PREFIX so it travels with the emulator command instead of depending on
+# the environment ctest happens to run in.
 find_program(_wreel_qemu_aarch64 qemu-aarch64-static qemu-aarch64)
 if(_wreel_qemu_aarch64)
     set(WREEL_TEST_EMULATOR "${_wreel_qemu_aarch64}")
