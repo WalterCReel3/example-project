@@ -40,6 +40,11 @@ wreel_add_test(test_timing  LIBS wreel::rig)
 # machine with one attached makes the axis cases skip themselves.
 wreel_add_test(test_rig_input LIBS wreel::rig)
 
+# Controller mappings, against SDL's virtual joystick standing in for a handheld
+# SDL does not know. Needs no video device. Where SDL has no virtual joystick
+# driver the cases that need one return early.
+wreel_add_test(test_rig_mappings LIBS wreel::rig)
+
 # Free functions over a TileLayer and two rectangles, so despite linking
 # wreel::game — and through it wreel::gfx — it opens no window, loads no
 # texture and reads no fixture. The layers are built in the test.

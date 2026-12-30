@@ -4,6 +4,7 @@
 
 #include <cstring>
 
+#include <rig/mappings.hpp>
 #include <util/logging.hpp>
 
 namespace rig
@@ -186,6 +187,13 @@ Pad::Pad()
                               SDL_GetError());
         }
     }
+
+    // Before the first device is opened, because the mapping is what decides
+    // which of the two paths below it takes. On every Pad, not once: SDL frees
+    // the mappings it holds when the last joystick subsystem user quits, so a
+    // Pad built after that needs them again. A device that already has a
+    // mapping is left alone, which makes a repeat harmless.
+    apply_target_mappings();
 
     open_first_device();
 }

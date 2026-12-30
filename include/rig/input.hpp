@@ -23,7 +23,9 @@
 // THREE PATHS, IN PREFERENCE ORDER
 //
 //   1. SDL_GameController, when SDL recognises the device. Buttons arrive
-//      already mapped to A/B/X/Y/dpad, from SDL's own database.
+//      already mapped to A/B/X/Y/dpad, from SDL's own database, from the
+//      mapping SDL derives from a Linux gamepad's key codes, from the field
+//      overrides, or from the per-target table in rig/mappings.hpp.
 //   2. A raw SDL_Joystick otherwise, with buttons taken by index and the dpad
 //      from hat 0. **This mapping is a guess** — there is no way to know what
 //      button 3 is on an unrecognised device — so it is logged as one.

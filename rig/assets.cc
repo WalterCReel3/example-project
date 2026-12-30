@@ -19,6 +19,13 @@ namespace
 std::string resolved_root;
 bool resolved = false;
 
+// Whether resolution reached the last rule, and whether the warning about that
+// has been given. Separate from `resolved` so that an optional lookup can
+// resolve the root without the warning, and a required one asked for later
+// still gets it.
+bool fell_back = false;
+bool warned = false;
+
 bool is_directory(const std::string& path)
 {
     // Plain ::stat rather than posix::wrap(): a missing directory is the
@@ -42,8 +49,9 @@ std::string with_separator(std::string path)
     return path;
 }
 
-std::string resolve()
+std::string resolve(bool& fallback)
 {
+    fallback = false;
     const char* env = std::getenv("WREEL_DATA_DIR");
     if (env && *env) {
         const std::string path = with_separator(env);
@@ -64,22 +72,33 @@ std::string resolve()
         }
     }
 
-    // A warning rather than info, deliberately. Reaching this on a device means
-    // the bundle is laid out wrong, and whatever assets do load are coming from
-    // wherever the firmware's launcher happened to be.
-    util::log_warning(
-        "assets: falling back to ./data/ relative to the working directory; "
-        "no data/ beside the executable and WREEL_DATA_DIR is unset");
+    fallback = true;
     return "data/";
+}
+
+void resolve_once()
+{
+    if (!resolved) {
+        resolved_root = resolve(fell_back);
+        resolved = true;
+        warned = false;
+    }
 }
 
 } // namespace
 
 const std::string& asset_root()
 {
-    if (!resolved) {
-        resolved_root = resolve();
-        resolved = true;
+    resolve_once();
+    if (fell_back && !warned) {
+        // A warning rather than info, deliberately. Reaching this on a device
+        // means the bundle is laid out wrong, and whatever assets do load are
+        // coming from wherever the firmware's launcher happened to be.
+        util::log_warning(
+            "assets: falling back to ./data/ relative to the working "
+            "directory; no data/ beside the executable and WREEL_DATA_DIR is "
+            "unset");
+        warned = true;
     }
     return resolved_root;
 }
@@ -89,9 +108,17 @@ std::string asset_path(const std::string& name)
     return asset_root() + name;
 }
 
+std::string optional_asset_path(const std::string& name)
+{
+    resolve_once();
+    return resolved_root + name;
+}
+
 void reset_asset_root()
 {
     resolved = false;
+    fell_back = false;
+    warned = false;
     resolved_root.clear();
 }
 
