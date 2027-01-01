@@ -249,10 +249,11 @@ in the "Short form" of CLAUDE.md constraint 2, decision `dq-2aa6fea6e494`
 (relayed by the coordinator, message `c-a88e245af875`; **relayed**, not seen by
 this document's author). CLAUDE.md now says the constraint is the glibc floor of
 the oldest firmware targeted, and that Debian 12's cross-GCC is the
-compile-check tool. It is now a result as far as a container goes: on
-2026-12-30 the operator's third run built the image, compiled and linked with
-the real GCC 10.2.1 against bullseye's glibc 2.31, and `glibc_floor` measured
-the highest `GLIBC_` at 2.29 (`cmd-20261230T215317Z-a581cb18fc00`). Nothing has run on a device.
+compile-check tool. The route's glibc ceiling is now a result as far as a
+container goes: on 2026-12-30 the operator's third run built the image,
+compiled and linked with the real GCC 10.2.1 against bullseye's glibc 2.31, and
+`glibc_floor` measured the highest `GLIBC_` at 2.29
+(`cmd-20261230T215317Z-a581cb18fc00`). Nothing has run on a device.
 
 To find a device's actual glibc, on the device:
 
@@ -285,7 +286,7 @@ problem but not the libc half.
 shippable build for a container whose compiler and libc are old enough and a
 ceiling test where one exists, and asks **a new shippable target** for a
 container pinned as `h700`'s is and a ceiling test where one can be written.
-The containers differ in how far they meet that:
+The targets differ in how far they meet that:
 
 - `h700` (`docker/h700.Dockerfile`, `scripts/h700-docker.sh`): pinned (base image
   by digest, apt by one `snapshot.debian.org` state, CMake and patchelf by
@@ -302,7 +303,8 @@ The containers differ in how far they meet that:
   "SHIPPABLE" in that file) and takes whatever `aarch64-linux-gnu-g++` is on
   `PATH`, by default Debian 12's GCC 12, with no compiler guard and no
   `glibc_floor`. Do not trust that label: a sysroot bundle for `rk3326` is
-  compile-check until it gets what `h700` has.
+  compile-check until it gets a pinned container and a ceiling test, as `h700`
+  has.
 
 > **The Miyoo Mini has its own reference document.** Everything learned about
 > that platform from running on it — the vendor SDL2 forks and what they can and

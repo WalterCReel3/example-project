@@ -742,7 +742,8 @@ The bundles are **personal-use** until then:
 
     `CLAUDE.md` was deliberately left unedited until the run showed
     `glibc_floor` passing, which it did (2026-12-30, highest `GLIBC_2.29`), and
-    then ratified (above). The exception is recorded in `docs/TARGETS.md`.
+    then ratified (above). How the route meets the ratified rule is recorded in
+    `docs/TARGETS.md` § 2.
     Proposed replacement for the heading and body of "### 2", **as proposed**
     (the ratified short form differs as described above):
 
