@@ -22,9 +22,9 @@ Branch `feat/h700-handheld`, cut from `master` at `69cc1a6`.
 
 ## Why
 
-The operator asked on 2026-12-30 (in the coordinator's conversation) for "any
-work in example-project for building for Anbernic (h700) targets. That would be
-for the handheld ready demos like coppers, orchard and the like." That reverses
+On 2026-12-30 the operator asked (in the coordinator's conversation) for
+example-project to build for Anbernic H700 targets, for the handheld-ready demos
+such as coppers and orchard. That reverses
 the 2026-10-16 narrowing recorded in
 [TARGETS.md § Validation scope](../../docs/TARGETS.md#validation-scope-desktop-and-miyoomini)
 for `h700`. It does **not** reverse it for `rk3326`, which stays as it was.
@@ -230,8 +230,7 @@ are not changed here.
 *Revised 2026-12-30:* the question went to the operator through the coordinator
 and is **answered**. Decision `dq-68a6097fa864` (raised in the coordinator's
 session; relayed): asked whether to use Knulli on a spare card, the operator
-answered, verbatim, "Stay on stock. We'll probe the failures and compatiblity".
-It replaces this section's first text, which recorded the question as
+chose to stay on stock and probe its failures and compatibility. It replaces this section's first text, which recorded the question as
 unanswered.
 
 - **Stock Anbernic firmware is the first device target.** The first run
@@ -651,8 +650,7 @@ as it was written. The Docker route's own entries are also in
 **Waiting on the operator** (the device run, and the items below)
 
 1. **Which firmware first?** Answered 2026-12-30: stock (decision 3,
-   `dq-68a6097fa864`, "Stay on stock. We'll probe the failures and
-   compatiblity"). Nothing has been built for one firmware in particular.
+   `dq-68a6097fa864`). Nothing has been built for one firmware in particular.
 2. **The operator's run of `scripts/h700-docker.sh`: done, 2026-12-30.** It
    builds `docker/h700.Dockerfile`, then runs the `h700-sysroot` preset in the
    image (configure with `-DWREEL_TARGET_FIRMWARE=portmaster`, build, `ctest` with
@@ -706,10 +704,10 @@ The bundles are **personal-use** until then:
     ([docs/H700.md § 8](../../docs/H700.md#8-the-device-gated-questions),
     question 25).
 11. **`CLAUDE.md` hard constraint 2: ratified 2027-01-01.** The operator
-    ratified the replacement text below in its "Short form", by decision
+    ratified the replacement text below in its short form, by decision
     `dq-2aa6fea6e494` (raised in the coordinator's session and relayed by the
     coordinator, message `c-a88e245af875`; **relayed**, not seen by this
-    session's agents). The "Short form" is the proposal's heading and body with
+    session's agents). The short form is the proposal's heading and body with
     one change to the compile-check sentence, which now reads "Debian 12's
     cross-GCC, for armhf as for aarch64, is a **compile-check** tool", and
     without the sentence "The containers differ in how far they are pinned:"
