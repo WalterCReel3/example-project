@@ -130,8 +130,8 @@ when it could not read a binary's version needs.
 
 **The decision is enforced by the configure, because the preset alone did not
 carry it** (found by the second review, confirmed and fixed by the builder who
-owns the files). `cmake --preset h700 -DWREEL_SYSROOT=<sysroot>` is a shippable
-build too, and with no prefix it found Debian's GCC 12 on `PATH`, labelled the zip
+owns the files). `cmake --preset h700 -DWREEL_SYSROOT=<sysroot>` is labelled a
+shippable build too, and with no prefix it found Debian's GCC 12 on `PATH`, labelled the zip
 shippable, and would have built a bundle that does not load on glibc 2.31; only
 the `glibc_floor` ctest, which `bundle-portmaster` does not depend on, would have
 caught it. Now, on h700 only: whenever `WREEL_SYSROOT` is set

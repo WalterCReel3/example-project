@@ -266,7 +266,7 @@ building the same dependencies for several targets.
 | `WREEL_USE_SYSTEM_SDL2` | `OFF` | link the sysroot's SDL2 instead of building the pinned copy |
 | `WREEL_MINI_SDL2` | `OFF`; `ON` from the `miyoomini` toolchain file | build SDL2 with the SSD202D drivers grafted in. Meaningless on other targets |
 | `WREEL_SDL2_LINKAGE` | `STATIC` | `STATIC` or `SHARED`. Forced `SHARED` whenever `WREEL_MINI_SDL2` is on, because the grafted drivers are LGPL-2.1 and must stay relinkable, and whenever `WREEL_SDL2_DLOPEN_BACKENDS` is on (the `h700-sysroot` route, so one binary can use the firmware's SDL2 or the bundled one) |
-| `WREEL_SYSROOT` | empty | a sysroot to compile and link against. Set, the aarch64 toolchains label the build **shippable**, but only `h700` with bullseye's GCC 10 is: an `rk3326` sysroot build takes the cross-GCC on `PATH` and is compile-check ([TARGETS.md § 2](TARGETS.md#2-the-glibc-forward-compatibility-trap)). In sysroot mode `pkg-config` is confined to it, `find_*` look only there, and a path with no `usr/include/stdio.h` is a configure error. Empty means compile-check: Debian's cross root, glibc 2.36, output that will not load on an older device. **On `h700` a sysroot also means bullseye's GCC 10**, enforced (below): the `h700-sysroot` preset is the documented way to get both |
+| `WREEL_SYSROOT` | empty | a sysroot to compile and link against. Set, the aarch64 toolchains label the build **shippable**, but only the `h700-sysroot` route, in its container with `glibc_floor` passing, is: an `rk3326` sysroot build has no container, compiler guard or `glibc_floor` and is compile-check ([TARGETS.md § 2](TARGETS.md#2-the-glibc-forward-compatibility-trap)). In sysroot mode `pkg-config` is confined to it, `find_*` look only there, and a path with no `usr/include/stdio.h` is a configure error. Empty means compile-check: Debian's cross root, glibc 2.36, output that will not load on an older device. **On `h700` a sysroot also means bullseye's GCC 10**, enforced (below): the `h700-sysroot` preset is the documented way to get both |
 | `WREEL_SYSROOT_REQUIRED` | `OFF`; `ON` in the `h700-sysroot` preset | with `h700`, a missing sysroot or compiler is an error instead of a quiet compile-check build. Unset `WREEL_SYSROOT` is an error: the preset reads `$WREEL_H700_SYSROOT` (a directory; `/` in the h700 image) and there is no default path. The error names `scripts/h700-docker.sh` |
 | `WREEL_TOOLCHAIN_PREFIX` | empty | the cross compiler's prefix, so `<prefix>gcc` and `<prefix>g++` are found. Empty means Debian's `aarch64-linux-gnu-` GCC 12 (compile-check). **On `h700` whenever `WREEL_SYSROOT` is set (the preset, or `-DWREEL_SYSROOT=...` by hand) it must be given and be an absolute path with a `<prefix>gcc`**: empty, a relative one (looked up on `PATH`, where GCC 12 is) or one with no compiler is a configure error naming `scripts/h700-docker.sh`; there is no default. `rk3326` has no such rule. In sysroot mode it is carried into every `try_compile`. The preset reads `$WREEL_H700_TOOLCHAIN` (`/usr/bin/aarch64-linux-gnu-` in the h700 image), **a full prefix ending in `aarch64-linux-gnu-`, unlike `$WREEL_H700_SYSROOT`, which is a directory**. A shippable `h700` configure whose C or C++ compiler reports version 11 or higher is a `FATAL_ERROR` after `project()` |
 | `WREEL_SDL2_DLOPEN_BACKENDS` | set by `h700.cmake` when `WREEL_SYSROOT` is | not a user option. SDL2 shared, with KMSDRM, Wayland, ALSA, PulseAudio, libudev and OpenGL ES on and `dlopen`ed, and a list of others forced off. The configure fails if SDL's own summary lacks a requested backend. Ignored with `WREEL_USE_SYSTEM_SDL2` |
@@ -441,8 +441,10 @@ Same CMake-version caveat applies inside that container.
 These run real Linux distributions — ArkOS, ROCKNIX, muOS, Batocera — with Mesa
 or vendor Mali drivers and a distro SDL2. Two approaches:
 
-1. **Device sysroot** (recommended for shipping): copy `/usr` off a device image
-   and point CMake at it with `-DWREEL_SYSROOT=`, as above. Set
+1. **Device sysroot**: copy `/usr` off a device image and point CMake at it
+   with `-DWREEL_SYSROOT=`, as above. For `rk3326` this is still compile-check,
+   not shippable: no container, no compiler guard and no `glibc_floor`
+   ([TARGETS.md § 2](TARGETS.md#2-the-glibc-forward-compatibility-trap)). Set
    `-DWREEL_USE_SYSTEM_SDL2=ON` to link the firmware's SDL2. **This is still the
    route for `rk3326`**; `h700` has its own, below. **Caution: the sysroot branch of
    `cmake/toolchains/aarch64-handheld.cmake` is shared with `h700` and changed
@@ -451,8 +453,10 @@ or vendor Mali drivers and a distro SDL2. Two approaches:
    differently from before. No `rk3326` sysroot configure has been run since.
 2. **Debian cross-GCC** for compile-checking, per above.
 
-Check the target's glibc before shipping — see
-[TARGETS.md](TARGETS.md#2-the-glibc-forward-compatibility-trap).
+Shipping follows CLAUDE.md constraint 2: a container whose compiler and libc are
+old enough for the oldest firmware targeted, and a ceiling test where one
+exists. For an aarch64 handheld that is the `h700` route below; see
+[TARGETS.md § 2](TARGETS.md#2-the-glibc-forward-compatibility-trap).
 
 ### Anbernic H700
 

@@ -236,7 +236,7 @@ requirements. Copy it to a handheld running an older glibc and you get:
 ./mygame: /lib/libc.so.6: version `GLIBC_2.36' not found
 ```
 
-Debian's cross-GCC is therefore **compile-check only**. It is genuinely useful
+Debian 12's cross-GCC is therefore **compile-check only**. It is genuinely useful
 for that — catching `-Werror` breakage and ABI mistakes fast without spinning a
 container — but never ship its output. **The `h700-sysroot` route is not an
 exception to that** ([§ 2a](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends)):
@@ -439,9 +439,9 @@ under the floor of 2.31.
 
 **GCC 10 is enforced, not left to the preset.** A shippable h700 build is made
 only through bullseye's GCC 10, and **the `h700-sysroot` preset is the documented
-route to it.** Because `cmake --preset h700 -DWREEL_SYSROOT=...` is also a
-shippable build (a sysroot is what makes one) and would otherwise have found
-Debian's GCC 12 on `PATH`, `cmake/toolchains/h700.cmake` and
+route to it.** Because `cmake --preset h700 -DWREEL_SYSROOT=...` is also
+labelled shippable by the build (a sysroot sets the label) and would otherwise
+have found Debian's GCC 12 on `PATH`, `cmake/toolchains/h700.cmake` and
 `cmake/ProjectOptions.cmake` apply the rule to every h700 configure that has a
 sysroot, whichever way it was reached:
 
