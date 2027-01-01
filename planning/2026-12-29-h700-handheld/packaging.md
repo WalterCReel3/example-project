@@ -19,8 +19,11 @@ cmake --build build/h700 --target bundle-portmaster
 The shippable zip comes from the `h700-sysroot` preset inside the Docker image,
 and `scripts/h700-docker.sh` runs it there, passing the same
 `-DWREEL_TARGET_FIRMWARE=portmaster` to the configure (the preset does not set
-it, and without it there is no `bundle-portmaster` target). **Written, not run**
-([README.md](README.md), [DEVELOPMENT.md § Anbernic H700](../../docs/DEVELOPMENT.md#anbernic-h700)).
+it, and without it there is no `bundle-portmaster` target).
+**Run in the image on 2026-12-30** (the operator's third run, exit 0: the zip
+`pkg/wreel-0.2.0-h700-portmaster.zip` built, `ctest` 33/33 under qemu with Debian
+11's arm64 libc; never on a device;
+[the record](README.md#the-operators-three-docker-runs-2026-12-30), [DEVELOPMENT.md § Anbernic H700](../../docs/DEVELOPMENT.md#anbernic-h700)).
 
 ## Decisions
 
@@ -274,14 +277,17 @@ pugixml's on "Arseny Kapoulkine": a file that copies that string without carryin
 the notice would pass. Excerpt markers are exact text, so a reworded pin fails the
 configure, which is intended. The sweeps are not ctest tests; they run at
 configure. **Not checked:** whether `--gc-sections` keeps the `imKStoUCS` and
-`tinfl` objects in a linked binary (`nm` on a h700 image's build, pending the
-operator's run of `scripts/h700-docker.sh`); the notices are carried regardless.
+`tinfl` objects in a linked binary (`nm` on the h700 image's build, which the
+operator's runs left in `.cache/h700-docker/build`; not yet run); the notices are
+carried regardless.
 
 ## Not run
 
 - Anything on a device or an SD card; any real firmware's PortMaster; whether
   those firmwares read this layout; whether a firmware's `/bin/sh` runs the
   launcher; whether `get_controls` behaves as the stub does.
-- A shippable bundle (`scripts/h700-docker.sh` has not run); the glibc floor of the staged binaries.
+- The shippable bundle's launchers and the survey against it (the bundle was built
+  and its binaries' glibc floor checked in the image, 2026-12-30: highest
+  `GLIBC_2.29`; neither launcher nor survey was run against it).
 - Zip permissions surviving a copy to FAT or exFAT; the launcher `chmod +x`s the
   binary as a precaution.

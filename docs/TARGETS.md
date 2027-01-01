@@ -15,7 +15,7 @@ elsewhere don't have to re-derive them.
 | `miyoomini` | Miyoo Mini, Mini Plus, Mini Flip | SigmaStar SSD202D | `armv7-a` | **none** | `Miyoo Mini` (SDL's pick) or `software` (forced); no GL | `union-miyoomini-toolchain` (GCC 8.3) |
 | `rk3326` | RG351P/M/V, RG353P/M/V | Rockchip RK3326 | `aarch64` | Mali-G31 | `opengles2` | device sysroot or Debian cross |
 | `h700` | RG35XX Plus/H/SP/2024, RG40XX, RG28XX | Allwinner H700 | `aarch64` | Mali-G31 MP2 | `opengles2` | Debian cross, **compile-check only** |
-| `h700-sysroot` | same | same | `aarch64` | same | `opengles2` | bullseye's own cross GCC 10 against Debian 11's arm64 libraries (glibc 2.31), inside the `docker/h700.Dockerfile` container whose apt is pinned to one snapshot, run by `scripts/h700-docker.sh`; the shippable route, **written and not run**, [below](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends) |
+| `h700-sysroot` | same | same | `aarch64` | same | `opengles2` | bullseye's own cross GCC 10 against Debian 11's arm64 libraries (glibc 2.31), inside the `docker/h700.Dockerfile` container whose apt is pinned to one snapshot, run by `scripts/h700-docker.sh`; the shippable route, **run in the image on 2026-12-30 (never on a device)**, [below](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends) |
 
 Every preset builds `gfx::renderer`; the driver column is what SDL selects
 underneath it. The two Mali rows were `software` until 2026-07-26, when D18 was
@@ -28,7 +28,7 @@ because "verified" is not one claim:
 |---|---|---|
 | **Compile-check**, Debian 12 GCC 12 against glibc 2.36 | configures and builds all six demos, both tools and the test suite, zero warnings under `-Werror` | **run**. Binaries need `GLIBC_2.36` and **will not load on a device whose libc is older** |
 | **qemu, Debian's 2.36 loader** (`qemu-aarch64-static -L /usr/aarch64-linux-gnu`) | `ctest` 31/31 including the input-mapping tests; `coppers`, `orchard`, `sprites`, `wreel-probe` and the `portmaster` launchers run headless with the `dummy` drivers. `metaballs`, `marchingcubes` and `skratch` cannot start: Debian's arm64 root has no EGL or GLES | **run**. Proves behaviour under emulation, never compatibility |
-| **qemu, bullseye's 2.31 loader** (`h700-sysroot`, bullseye's GCC 10) | the sysroot build, `glibc_floor`, readelf and the smoke runs | **not run.** Waits on the operator's one run of `scripts/h700-docker.sh` ([DEVELOPMENT.md § Anbernic H700](DEVELOPMENT.md#anbernic-h700)): the image has never been built, and the CMake side was run only against a stand-in, Debian 12's root and its GCC 12 in the container's layout. **Bullseye's GCC 10 has never been installed or run** |
+| **qemu, bullseye's 2.31 loader** (`h700-sysroot`, bullseye's GCC 10) | the sysroot build, `glibc_floor`, readelf and the smoke runs | **run, 2026-12-30, in the image, never on a device.** The operator's third run of `scripts/h700-docker.sh` (`cmd-20261230T215317Z-a581cb18fc00`, exit 0, on `038d5f4`; [DEVELOPMENT.md § Anbernic H700](DEVELOPMENT.md#anbernic-h700)): bullseye's GCC 10.2.1 built all of it with 0 warnings, `ctest` 33/33 including `glibc_floor` and `glibc_floor_script` under qemu 5.2 with Debian 11's arm64 libc, highest `GLIBC_` 2.29 (`sprites` 2.17) against the floor of 2.31. The survey was not run against this bundle. Runs 1 and 2 failed first (git on a linked worktree; D46) |
 | **On an H700 device** | everything | **never.** Nobody working on this has the device. [H700.md](H700.md) lists every question that only it can answer |
 
 **One preset, three panels.** All three Miyoo devices are the same SSD202D with two
@@ -224,9 +224,11 @@ own GCC 10 cross toolchain** against Debian 11's arm64 libraries, inside a
 container this repository defines (`docker/h700.Dockerfile`, apt pinned to one
 snapshot), so the glibc it asks for is 2.31 and not 2.36 (this section's reason
 for the rule does not apply to it). That is a decision of the h700 work,
-**awaiting the operator's ratification** (CLAUDE.md is not edited), and not yet
-a result: the image has never been built, nothing has been linked against
-bullseye's glibc and nothing has been compiled with the real GCC 10.
+**awaiting the operator's ratification** (CLAUDE.md is not edited). It is now a
+result as far as a container goes: on 2026-12-30 the operator's third run built
+the image, compiled and linked with the real GCC 10.2.1 against bullseye's glibc
+2.31, and `glibc_floor` measured the highest `GLIBC_` at 2.29
+(`cmd-20261230T215317Z-a581cb18fc00`). Nothing has run on a device.
 
 To find a device's actual glibc, on the device:
 
@@ -267,12 +269,20 @@ Decided 2026-12-30 in
 (decisions 1 and 2), where the reasoning is. Decision 1 was revised twice the
 same day: from the host's GCC 12 to bullseye's GCC 10, and then from a custom
 sysroot downloader to a pinned bullseye container (below). This is the record of
-what was chosen and pinned, and of what was **not** verified. The shippable build
+what was chosen and pinned, and of what was and was not verified. The shippable build
 is the `h700-sysroot` preset, run by `scripts/h700-docker.sh` inside the
 container `docker/h700.Dockerfile` defines; its commands are in
-[DEVELOPMENT.md § Anbernic H700](DEVELOPMENT.md#anbernic-h700). **The image, the
-build in it and the bundle are written and have not run**: only the operator's
-run of that one script settles them.
+[DEVELOPMENT.md § Anbernic H700](DEVELOPMENT.md#anbernic-h700). **The operator ran that
+script three times on 2026-12-30, and the third exited 0**
+(`cmd-20261230T191916Z-1bb290c75d4f`, exit 128: the container's git found the
+linked worktree's gitfile, fixed by `a36c2a1`; `cmd-20261230T213248Z-e238a7a5ab13`,
+exit 1: configure passed and 674 of 675 build steps completed, the one failure
+`tests/test_json.cc`, three `-Werror=unused-result`, D46, fixed by `038d5f4`;
+`cmd-20261230T215317Z-a581cb18fc00`, exit 0 in 59.8 s). So the image, the build
+in it, `ctest` (33/33 under qemu with Debian 11's arm64 libc) and the bundle have
+run, in the image. **Nothing has run on a device**, the wrapper's Ctrl-C has not
+been exercised against a real Docker CLI, the survey has not run against the
+shippable bundle, and `miyoomini` has not been rebuilt.
 
 **The floor is glibc 2.31.** The figures below are **relayed** from web research
 done on 2026-12-29 and are unverified on a device. The stock figures disagree:
@@ -342,13 +352,13 @@ files, not run:
 | Pin | Value | Why |
 |---|---|---|
 | Base image | `debian:bullseye-20240904@sha256:8ccc486c29a3ad02ad5af7f1156e2152dff3ba5634eec9be375269ef123457d8` (the multi-arch index digest) | The dated tag, not the moving `bullseye`: Docker's Debian images are built by debuerreotype, which runs `full-upgrade` before export (read), so a 2026 `bullseye` already holds security versions newer than the apt snapshot below (for example perl 5.32.1-4+deb11u4, 2024-10-21, against the snapshot's deb11u3, and libc6 2.31-13+deb11u12 and later against deb11u11). apt does not downgrade, and `libc6:arm64`, being `Multi-Arch: same`, must equal the image's `libc6:amd64`, so that base would fail `apt-get install`. The dated tag was pushed 2024-09-04, before the snapshot. The digest is Docker Hub's tag API, `hub.docker.com/v2/repositories/library/debian/tags/bullseye-20240904`, `"digest"` and `tag_last_pushed` 2024-09-04T23:25:57Z, read raw on 2026-12-30 (**read**); it equals the one a reviewer got through a summariser. The version dates for perl and glibc are **relayed** from snapshot.debian.org. A wrong digit fails at `FROM`, not silently |
-| Archive state | apt's only sources are the three suites the base image's own `sources.list` names, each at `20240915T000000Z`, each `[check-valid-until=no]`: `snapshot.debian.org/archive/debian/` `bullseye main` and `bullseye-updates main`, and `snapshot.debian.org/archive/debian-security/` `bullseye-security main` | Reproducibility: a rebuild resolves the same package versions. All three suites, because the image holds packages from all three, and apt cannot install a package whose dependency (`perl-base (= ...)`, or the `Multi-Arch: same` `libc6`) is at a version the sources do not offer. The date is on or after the base image's build (2024-09-04), and after bullseye's last point release, 11.11 (the `bullseye` `Release` at that timestamp reads `Version: 11.11`, `Date: Sat, 31 Aug 2024`, read through WebFetch by two agents earlier the same day). The `bullseye-security` and `bullseye-updates` `Release` files at that timestamp exist, dated 2024-09-14 (**read**, raw, 2026-12-30), and the security archive has a `main/` directory (its `Release` says `Components: updates/main`, and `updates` there is a link to `.`; the usual `bullseye-security main` line is the one used). Glibc stays 2.31 and GCC 10.x in all three: bullseye never leaves 2.31 and 10.2.1, and the image's last step still fails the build otherwise. `check-valid-until=no` because a snapshot's `Release` expired long ago; http transport because the base image has no CA certificates yet, so what vouches for the packages is the signed `Release`, checked by apt against the base image's keyring. **Whether that verifies is shown only by the first `docker build`** |
+| Archive state | apt's only sources are the three suites the base image's own `sources.list` names, each at `20240915T000000Z`, each `[check-valid-until=no]`: `snapshot.debian.org/archive/debian/` `bullseye main` and `bullseye-updates main`, and `snapshot.debian.org/archive/debian-security/` `bullseye-security main` | Reproducibility: a rebuild resolves the same package versions. All three suites, because the image holds packages from all three, and apt cannot install a package whose dependency (`perl-base (= ...)`, or the `Multi-Arch: same` `libc6`) is at a version the sources do not offer. The date is on or after the base image's build (2024-09-04), and after bullseye's last point release, 11.11 (the `bullseye` `Release` at that timestamp reads `Version: 11.11`, `Date: Sat, 31 Aug 2024`, read through WebFetch by two agents earlier the same day). The `bullseye-security` and `bullseye-updates` `Release` files at that timestamp exist, dated 2024-09-14 (**read**, raw, 2026-12-30), and the security archive has a `main/` directory (its `Release` says `Components: updates/main`, and `updates` there is a link to `.`; the usual `bullseye-security main` line is the one used). Glibc stays 2.31 and GCC 10.x in all three: bullseye never leaves 2.31 and 10.2.1, and the image's last step still fails the build otherwise. `check-valid-until=no` because a snapshot's `Release` expired long ago; http transport because the base image has no CA certificates yet, so what vouches for the packages is the signed `Release`, checked by apt against the base image's keyring. **It verified: run 1's `docker build` succeeded** |
 | Compiler | bullseye's `gcc-aarch64-linux-gnu`, `g++-aarch64-linux-gnu` and `binutils-aarch64-linux-gnu`, 4:10.2.1 | Bullseye's own GCC 10, whose runtime was built against glibc 2.31. The image's last step fails the build unless `g++` reports 10.x |
 | glibc | `libc6:arm64` and `libc6-dev:arm64`, required to be 2.31-* | The floor. The same step fails the build otherwise, and `ctest`'s `glibc_floor` measures the result |
 | CMake | 3.31.6, Kitware's x86_64 release binary, SHA-256 `5a1133ff103c71eb5120e2cc3de922733e7d8a26a98ae716397e8676adb367bf` | The presets need 3.21 and bullseye has 3.18. The release binary is what `docker/miyoomini.Dockerfile` takes too. The digest is from Kitware's `cmake-3.31.6-SHA-256.txt`, compared against the raw bytes of that file (**run**) |
 | patchelf | 0.19.1, x86_64 release, SHA-256 `a6818fef80128fb354423234ecacdcca3e993913d774e5d8346bc63f70fed4cf` | `bundle-portmaster` uses it to drop unused `NEEDED` entries and clear RUNPATH, and skips both without it. The release publishes no checksum file; this is the digest GitHub's API records for the asset, relayed through WebFetch's summariser (**relayed**). A mismatch fails `sha256sum -c` in the build |
 | Ninja | bullseye's `ninja-build` 1.10.1, from apt | Ninja publishes no checksum for its release binaries, and apt's signed index is a stronger check than none. CMake 3.31 needs 1.10 |
-| Git | bullseye's 2.30.2 | Two things. It ignores the `GIT_CONFIG_COUNT`/`KEY`/`VALUE` variables `cmake/Dependencies.cmake` uses to point FetchContent at the read-only dependency cache: they are in git 2.31's `git-config` documentation and not in 2.30.2's (**read**, both raw). And it refuses the file transport for submodules: Debian's `1:2.30.2-1+deb11u1` onward backports CVE-2022-39253 (the Debian security tracker's bullseye row, **read**), whose patch removes `file` from the always-allowed transports (the patch's `transport.c` hunk, **read**), so `protocol.file.allow` defaults to `user`, and `git submodule` sets `GIT_PROTOCOL_FROM_USER=0` (v2.30.2's `git-submodule.sh`, **read**). FreeType (under SDL2_ttf) and libxmp (under SDL2_mixer) are submodules cloned from `file:///cache`. The container script therefore writes `url.insteadOf` for the cache, `protocol.file.allow always` and `safe.directory '*'` into its own global git config, and the `Dependencies.cmake` pair for `protocol.file.allow` does nothing under 2.30. **Not run against a real shallow mirror under 2.30** |
+| Git | bullseye's 2.30.2 | Two things. It ignores the `GIT_CONFIG_COUNT`/`KEY`/`VALUE` variables `cmake/Dependencies.cmake` uses to point FetchContent at the read-only dependency cache: they are in git 2.31's `git-config` documentation and not in 2.30.2's (**read**, both raw). And it refuses the file transport for submodules: Debian's `1:2.30.2-1+deb11u1` onward backports CVE-2022-39253 (the Debian security tracker's bullseye row, **read**), whose patch removes `file` from the always-allowed transports (the patch's `transport.c` hunk, **read**), so `protocol.file.allow` defaults to `user`, and `git submodule` sets `GIT_PROTOCOL_FROM_USER=0` (v2.30.2's `git-submodule.sh`, **read**). FreeType (under SDL2_ttf) and libxmp (under SDL2_mixer) are submodules cloned from `file:///cache`. The container script therefore writes `url.insteadOf` for the cache, `protocol.file.allow always` and `safe.directory '*'` into its own global git config, and the `Dependencies.cmake` pair for `protocol.file.allow` does nothing under 2.30. **Run 2's configure cloned the dependencies from `/cache` under 2.30 (relayed)** |
 
 Not a pin: no ccache is installed in the image (`HOME` is `/tmp` there and nothing
 requires it).
@@ -367,9 +377,10 @@ GCC 10 runtime was built against glibc 2.31, and GCC 10 is above the GCC 8.3
 floor, so C++17 is unaffected. **The cost:** the compile-check presets keep
 GCC 12, so compile-check and shippable no longer share a compiler and a
 `-Werror` warning can differ between them, as it can for `miyoomini`'s GCC 8.3;
-the shippable build is what catches it. **Not yet shown:** that GCC 10's runtime
-really links to a 2.31 floor: the image has not been built, so bullseye's GCC 10
-has not been installed, let alone run.
+the shippable build is what catches it. **Shown 2026-12-30** (the operator's third
+run): GCC 10.2.1's runtime, linked statically, and the bundled `libSDL2` ask for
+at most `GLIBC_2.29` (`sprites`: `GLIBC_2.17`),
+under the floor of 2.31.
 
 **GCC 10 is enforced, not left to the preset.** A shippable h700 build is made
 only through bullseye's GCC 10, and **the `h700-sysroot` preset is the documented
@@ -398,14 +409,12 @@ affected: all of it is gated on `WREEL_TARGET_ID` being `h700`, and its
 compile-check configure log was checked. **What was run**: the failure paths, and
 the success path against a wrapper that makes the host's GCC 12 report 10.2.0 to
 CMake's compiler-id probe; the version guard's positive path rests on that
-wrapper alone, and **has never seen bullseye's real GCC 10**. Whether its
-identification looks as the guard expects is the first thing to check at the
-first real configure. The guard tests the compiler's reported version, not the
+wrapper alone **in the tree that wrote it**; bullseye's real GCC 10.2.1 then passed
+it at the configure of the operator's runs 2 and 3 (2026-12-30). The guard tests the compiler's reported version, not the
 glibc it will need: `glibc_floor` is still what measures that.
 
-**What only the operator's run can settle**, and which nothing here has run (the
-builder ran the container script's own steps against the compile-check tree and
-the wrapper against a fake `docker`, not the image or a real daemon):
+**What only the operator's run could settle**, as written before it, and what it
+showed (2026-12-30; each item is answered by runs 1 to 3 above):
 
 - that apt resolves the arm64 `-dev` set beside the amd64 packages at the
   snapshot (the `Multi-Arch` fields were read from Debian sources, not the full
@@ -417,10 +426,22 @@ the wrapper against a fake `docker`, not the image or a real daemon):
   `--sysroot=/` finds every SDL2 backend, and that the backend check passes;
 - that GCC 10 links with its `libc6-dev-arm64-cross` libraries first and still
   meets `glibc_floor` (2.31);
-- that qemu 5.2 runs the 31 tests with `-L /`;
-- that git 2.30 clones from the `file://` cache;
-- the evidence block's values: compiler version, `NEEDED` and highest `GLIBC_`
-  per shipped binary, the zip's path and SHA-256.
+- that qemu 5.2 runs the 31 tests with `-L /` (it ran 33: 100% passed);
+- that git 2.30 clones from the `file://` cache (configure passed in run 2);
+- the evidence block's values: compiler 10.2.1, highest `GLIBC_` 2.29 for
+  `coppers`, `orchard`, `wreel-probe` and the bundled `libSDL2-2.0.so.0` and 2.17
+  for `sprites`, `NEEDED` `libSDL2-2.0.so.0` (bundled), `libm`, `libc`, and
+  `libdl` and `libpthread` for SDL, zip
+  `pkg/wreel-0.2.0-h700-portmaster.zip`, SHA-256
+  `3fcf950c56d300e161bedd32297fa024ddc8ab0eb7e3b64e8bcdc163d634f168`.
+
+**Known, harmless log warnings** (runs 2 and 3): CMake's "Compatibility with CMake
+< 3.10 will be removed from a future version of CMake" from SDL2's
+`CMakeLists.txt` and from the FreeType that SDL2_ttf vendors, both upstream's
+`cmake_minimum_required`; and, in run 2's build, `wayland-scanner` DTD warnings on
+SDL's `wayland.xml` at `type="destructor"`, because bullseye's 1.18.0 scanner
+predates that attribute. Neither fails a build or changes a test (the scanner's
+are relayed from run 2's record: run 3 was incremental and its log has none).
 
 **SDL2: the pinned 2.32.10, shared, with its backends loaded at run time.** In
 sysroot mode only, SDL2 is built `SHARED` with KMSDRM, Wayland, ALSA and
@@ -462,7 +483,7 @@ shipped archive (`lib/lib*.a` other than `libSDL2.a`, `libSDL2main.a` and doctes
 and every object file outside `_deps` and `tests/`, then the `\since` tags. The four
 programs all contain `IMG_LoadSVG_RW` and `SDL_roundf` (`nm`, run); those binaries
 link SDL statically, so that shows only that the SVG loader is linked in, and a
-shared-SDL build would show the undefined reference (none was built). The figure is SDL2_image's own guard,
+shared-SDL build would show the undefined reference (the shared build in the image exists since 2026-12-30; `nm` on it has not been run). The figure is SDL2_image's own guard,
 `#if !SDL_VERSION_ATLEAST(2, 0, 16)` in `src/IMG_svg.c` (release-2.8.12), with
 the comment "SDL_roundf() is available starting with 2.0.16". Stock's SDL is
 reported as **2.0.12** (one unverifiable secondary snippet) and as **2.28.5** (the
@@ -473,9 +494,12 @@ programs is an `undefined symbol: SDL_roundf` line in the launcher's trace
 (`--- library resolution ---`). The program then runs on, because the launcher
 runs it with lazy binding ([H700.md § 5](H700.md#5-switching-sdl)), and fails only
 if an SVG is decoded; the tree ships no `.svg`. It stops at start only with
-`LD_BIND_NOW=1`. The lazy-binding half is shown only for the compile-check
-binaries (`readelf -d`: `FLAGS_1: PIE`, no `BIND_NOW`, run), which link SDL
-statically; the shippable binaries are unbuilt. Turning `SDL2IMAGE_SVG` off would
+`LD_BIND_NOW=1`. The lazy-binding half: for the compile-check binaries (`readelf -d`:
+`FLAGS_1: PIE`, no `BIND_NOW`, run), which link SDL statically, and, since
+2026-12-30, for the four shipped executables of the operator's third Docker run
+(the same `readelf -d` from the host, relayed: `FLAGS_1` is `PIE` only, no
+`BIND_NOW`, no `FLAGS NOW`). Whether the launcher's environment sets
+`LD_BIND_NOW` for a real run is read (it does not) and not run. Turning `SDL2IMAGE_SVG` off would
 lower the floor to 2.0.12; that is an engine change and is not proposed
 ([planning](../planning/2026-12-29-h700-handheld/README.md)). Only a
 Mali-patched SDL2 is reported to draw on the stock kernel (relayed: upstream has
@@ -494,40 +518,56 @@ operator chose stock as the first target (decision `dq-68a6097fa864`, answered:
 measures and is not expected to make every demo work.
 
 **Expected to fail, or to need a decision, at the first real build**, from the
-people who wrote it, none of it tried (nothing has run in the image):
+people who wrote it, as written before the first run; the outcome of each is in
+**Outcome** at its end, from the operator's three runs of 2026-12-30 (the
+records, read by the lead; the third run's log read by the builder):
 
 - `docker build` itself: apt resolving the host tools (the second `RUN`, which
   installs git and so perl) and then `libc6:arm64` and the arm64 `-dev` set
   beside amd64 (the third) at the snapshot, either with apt's own message; the
   `Release` files verifying under the base image's keyring; and the two
-  `sha256sum -c` lines.
+  `sha256sum -c` lines. **Outcome:** `docker build` succeeded in run 1, so the
+  apt resolution, the `Release` verification and both `sha256sum -c` lines
+  passed, and the final step's version checks printed GCC 10.2.1, cmake 3.31.6,
+  ninja 1.10.1, patchelf 0.19.1, qemu 5.2.0, git 2.30.2, wayland-scanner 1.18.0
+  and `libc6:arm64` 2.31-13+deb11u11.
 - `libffi`: `wayland-client.pc` names it in `Requires.private`, and `pkg-config`
   fails the whole lookup without `libffi.pc`. `libffi-dev:arm64` is installed
   for that; the image's last step runs `pkg-config --modversion` over the SDL
-  backends' libraries and fails the build if one does not answer. Bullseye's
-  `.pc` has not been read.
+  backends' libraries and fails the build if one does not answer. **Outcome:**
+  every module resolved in run 1.
 - The `/` sysroot: Debian's cross GCC searches `<sysroot>/usr/include/aarch64-linux-gnu`
   and `<sysroot>/usr/lib/aarch64-linux-gnu`, and with `--sysroot=/` also its own
   `/usr/aarch64-linux-gnu/include` first (the last was probed on the host's GCC
   12, **run**). So the **cross libc6-dev headers come first**; whether GCC 10's
-  link still meets `glibc_floor` is the open question.
+  link still meets `glibc_floor` is the open question. **Outcome:** it does:
+  `glibc_floor` passed in run 3.
 - A version need above 2.31 in the GCC 10 runtime, which the decision rules out
-  by construction but nobody has measured. `glibc_floor` (below) finds it.
+  by construction but nobody had measured. `glibc_floor` (below) finds it.
+  **Outcome:** none; the highest is `GLIBC_2.29`.
 - A `-Werror` warning from GCC 10 that GCC 12 did not raise, or the reverse. The
   wrapper builds with ninja's `-k 0`, so one run lists every such error and not
-  only the first.
+  only the first. **Outcome:** one, found by run 2: `tests/test_json.cc` discarded
+  `nlohmann::json::parse()`'s `warn_unused_result` value three times, which GCC 10
+  reports as `-Werror=unused-result` and GCC 12 does not (D46, fixed by
+  `038d5f4`). It was the only failure of 675 steps; run 3 built with 0 warnings.
 - The CA bundle, which is bullseye's `ca-certificates` as the snapshot has it
   (the base image has none; the Dockerfile installs it), from 2021, against
   github.com's current certificate chain at the CMake and patchelf downloads.
   `wget -nv` names a TLS failure in the log; `--no-check-certificate` was left out on
   purpose. The SHA-256 lines would catch a wrong file, not a refused connection.
+  **Outcome:** no failure. The CMake and patchelf downloads completed in run 1
+  (the image built), so the 2021 bundle accepted github.com's chain then.
 - glibc 2.31 keeps `libpthread` and `libdl` separate; every build so far used
   2.36, which merged them and hides any missing `-pthread` or `-ldl`.
+  **Outcome:** nothing missing: the build linked, and `NEEDED` lists `libdl` and
+  `libpthread` for the bundled SDL only.
 - SDL generates its Wayland protocol code with the container's `wayland-scanner`
   (bullseye's `libwayland-bin`) and compiles it against bullseye's
   `libwayland-dev`, both built from one source package, so the 1.21-against-1.18
   mismatch the earlier arrangement (host scanner, bullseye headers) risked
-  should not arise. Not shown.
+  should not arise. **Outcome:** it did not arise: SDL built. The scanner did print
+  DTD warnings (below).
 
 **The check.** [`scripts/check-glibc-floor.sh`](../scripts/check-glibc-floor.sh)
 reads each ELF's version needs (`.gnu.version_r`, what the loader will demand)
@@ -540,8 +580,10 @@ is a test, so a build that has not run `ctest` has not run it. Its own tests are
 [`scripts/test-check-glibc-floor.sh`](../scripts/test-check-glibc-floor.sh)
 (10 cases with a stand-in `readelf`, 8 of which fail against the previous
 script), registered as ctest `glibc_floor_script` in sysroot builds only. The
-check was exercised only on binaries it is *expected* to reject (GLIBC_2.34 to
-2.36); it has never passed on a real 2.31 link.
+check was exercised on binaries it is *expected* to reject (GLIBC_2.34 to
+2.36), and then, on 2026-12-30, **passed on a real 2.31 link**: the image's `ctest`
+ran `glibc_floor` and `glibc_floor_script` (both passed) on every shipped
+executable and on `libSDL2` (highest `GLIBC_2.29`).
 
 **The compile-check build says nothing about this.** Its configure has no
 `PKG_CONFIG_LIBDIR`, so the host's x86 `pkg-config` puts `-isystem /usr/include`

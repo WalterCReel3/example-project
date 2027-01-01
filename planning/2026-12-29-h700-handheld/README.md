@@ -3,12 +3,13 @@
 **Status:** `in-progress` — the scope, the build route, the Docker image and
 its wrapper script, the `h700-sysroot` CMake mode, the PortMaster bundle with its
 survey launcher, the GUID-keyed mapping mechanism and the device checklist are
-written and tested as far as [Tasks](#tasks) says. **Waiting on the operator:**
-one run of `scripts/h700-docker.sh`, which builds `docker/h700.Dockerfile` and
-runs the shippable build in it. The firmware question is **answered**: stock
-first ([decision 3](#3-which-firmware-is-validated-first-stock-answered)).
-Nothing has been built in the image or against bullseye's real libraries or
-compiler. **Nothing here has run on an H700 device.**
+written and tested as far as [Tasks](#tasks) says. **The operator ran
+`scripts/h700-docker.sh` three times on 2026-12-30, and the third exited 0**
+([the three runs](#the-operators-three-docker-runs-2026-12-30)): the shippable
+build, `ctest` 33/33 and the bundle were built and run **in the image, under qemu
+with Debian 11's arm64 libc**. The firmware question is **answered**: stock first
+([decision 3](#3-which-firmware-is-validated-first-stock-answered)). **Waiting
+on the operator now:** the device run. **Nothing here has run on an H700 device.**
 Revised 2026-12-30: the route moved from a custom sysroot downloader to a Docker
 container ([decision 1](#1-a-bullseye-sysroot-and-bullseyes-gcc-10-cross-compiler-set-the-glibc-floor-at-231)).
 **Written:** 2026-12-29
@@ -111,8 +112,10 @@ C++17 is unaffected.
 **The cost:** the compile-check presets and the shippable preset no longer share
 a compiler, so a `-Werror` warning can differ between them, as it does for
 `miyoomini`'s GCC 8.3, and the shippable build is what catches it. The compiler
-route is now apt's `g++-aarch64-linux-gnu` from bullseye, and **bullseye's GCC 10
-has never been installed or run here**: the image has not been built.
+route is now apt's `g++-aarch64-linux-gnu` from bullseye. **Bullseye's GCC 10.2.1
+was installed and run by the operator's three Docker runs (2026-12-30)**, and the
+cost was paid once: `tests/test_json.cc` failed under it with
+`-Werror=unused-result` (D46, fixed by `038d5f4`).
 
 A post-link check (`scripts/check-glibc-floor.sh`) still reads every shipped
 ELF's version needs and fails above 2.31, so a symbol that gets through anyway
@@ -135,9 +138,8 @@ version 11 or higher. **The `h700-sysroot` preset remains the documented route**
 the bare route works only with an absolute `-DWREEL_TOOLCHAIN_PREFIX=` too.
 `rk3326` is unaffected. Run against failure paths and, for the positive path,
 against a wrapper that makes the host's GCC 12 report 10.2.0 to CMake's
-compiler-id probe: **bullseye's real GCC 10 has never been seen by the guard**,
-and how it identifies itself is the first thing to check at the first real
-configure.
+compiler-id probe; **bullseye's real GCC 10.2.1 then passed the guard** at the
+configure of the operator's runs 2 and 3 (2026-12-30).
 
 **`CLAUDE.md` hard constraint 2** says never to ship Debian's cross-GCC output
 and that shippable binaries come from the device SDK containers. This route is
@@ -149,7 +151,7 @@ binary will not load on a handheld. That reason is narrower than the sentence
 (see open question 11): the real constraint is the glibc floor of the oldest
 firmware targeted, and here the compiler is Debian 11's, its runtime was built
 against glibc 2.31, and the libraries are glibc 2.31's, all pinned. Whether the
-result really asks for no more than 2.31 is what the pending run measures. A
+result really asks for no more than 2.31 was measured by the operator's third run (2026-12-30): highest `GLIBC_2.29`. A
 proposed replacement text is in open question 11, and `CLAUDE.md` is not edited.
 
 ### 2. SDL2 stays the pinned 2.32.10, built shared and bundled, with backends loaded at run time
@@ -415,8 +417,8 @@ nothing assumes 640×480 beyond the requested window size.
 
 | Demo | Status for h700 | What is missing |
 |---|---|---|
-| `coppers` | ready | a shippable build and a bundle |
-| `orchard` | ready | same, plus malmen's credit in the bundle |
+| `coppers` | ready | **a device**: the shippable build and bundle exist since 2026-12-30 (built and `ctest`ed in the image under qemu), never on a card |
+| `orchard` | ready | same; malmen's credit is in the bundle |
 | `sprites` | ready | same |
 | `wreel-probe` | ready | same; it is the device report |
 | `wreel-diag` | nearly | its checks were written around the Miyoo fbdev path, and on Mali they mean less |
@@ -492,7 +494,7 @@ established: *run* means the builder executed it and reported the output.
 |---|---|---|---|
 | Survey: configure and build every target with `h700` in compile-check mode | done | run | clean: 674 steps, zero warnings, 30/30 under qemu; the compile-check SDL feature set is unrepresentative (host-header leak, D36); GL demos cannot start under qemu; `miyoomini` not buildable offline |
 | Custom sysroot downloader: `h700-sysroot-fetch.sh`, `h700-sysroot.sh` (`assemble`, `resolve`), two package lists, a 124-check fixture suite, with fetch fixes and the toolchain fetch | **retired 2026-12-30**, scripts removed | run, against a fixture | the operator refused the downloader and chose Docker (decision 1). Its tests ran against fixtures, never against real bullseye content, and nothing it fetched or assembled was ever run. The one finding that outlives it: the `Architecture: all` duplicate stanza (D37) was a fixture blind spot, kept in `defects.md` as a record |
-| Shippable CMake: sysroot-correct toolchain, SDL2 shared with `dlopen`ed backends, `h700-sysroot` preset, `glibc_floor` | done, **against a stand-in** | run | mechanics proven on Debian 12's glibc 2.36 laid out as a bullseye root; compile-check configuration unchanged (SDL summary byte-identical). The sysroot branch of `aarch64-handheld.cmake` is shared with `rk3326` and changed (below). Nothing against the real sysroot |
+| Shippable CMake: sysroot-correct toolchain, SDL2 shared with `dlopen`ed backends, `h700-sysroot` preset, `glibc_floor` | done, against a stand-in, **then in the image (2026-12-30)** | run | mechanics proven on Debian 12's glibc 2.36 laid out as a bullseye root; compile-check configuration unchanged (SDL summary byte-identical). The sysroot branch of `aarch64-handheld.cmake` is shared with `rk3326` and changed (below). **The operator's runs 2 and 3 then configured, built and tested it against the real bullseye root** (`ctest` 33/33, including `glibc_floor`) |
 | Packaging: PortMaster-layout bundle with launchers, licences and credits | done | run | built and launched under qemu in compile-check mode; the Onion bundle is byte-identical in its generated files and was not built; never on a card |
 | Input: GUID-keyed mapping route and `wreel-probe --input` | done | run (virtual joystick), read (SDL source) | mechanism and tests on desktop and under qemu; the `h700` table is empty; see above |
 | Docs (this and `docs/H700.md`), first pass | done | read | records the above |
@@ -504,11 +506,12 @@ established: *run* means the builder executed it and reported the output.
 | Second review of the three review-fix tasks | done | read | nothing was executed by the reviewer. Nine findings, each confirmed by the fixer before it was changed: three compiled-in notices not carried (SDL `imKStoUCS`, libxmp `miniz_tinfl`, SDL2_image GIF) and a sweep that could not see them and could pass vacuously; rig calling an SDL 2.26 function; a shippable h700 configure that could use host GCC 12; rig choosing among duplicate lines differently from SDL; the override-priority claim and the route label; a stale launcher error note; a BOM in `local.env`; a sweep regex applied to absolute paths; a false hidapi exemption reason. The reviewer built and ran nothing |
 | Re-review fixes: licences, launcher | done | run | the three notices and four more that a new source-phrase sweep found, staged (excerpts, and libxmp's `docs/CREDITS` whole); GIF kept on; both sweeps filter on relative paths and fail when they check nothing; hidapi taken under its BSD text; launcher: stale note removed, BOM stripped, priority wording corrected, bundle README Controllers section. `scripts/test-portmaster-launcher.sh` new cases pass under dash, bash and busybox ash and 8 fail against the previous launcher; configure and `bundle-portmaster` run in compile-check mode; Onion's generated files unchanged. **The sweep's "compiled" judgement is hand-written regexes with reasons, and libxmp and pugixml files pass on a holder string; a pin bump is caught only outside them** |
 | Re-review fixes: rig | done | run (virtual joystick) | local `rig::decode_guid` (no SDL newer than 2.0.10 referenced, by `\since` tags, not by compiling against 2.0.x), duplicates as SDL chooses with logging, route label from `SDL_GameControllerMappingForDeviceIndex`; `test_rig_mappings` 27 cases / 2744 assertions, five new mutations caught, a differential test against real SDL 2.32.10 over 8 duplicate orderings. `desktop-software` 28/28, `desktop-debug` 31/31, `h700` 31/31 under qemu, zero warnings. **`miyoomini` never built with it** |
-| GCC 10 enforcement | done | run, against stand-ins | the default prefix whenever `WREEL_SYSROOT` is set on h700, an absolute prefix required, a `GCC < 11` guard after `project()`, preset and warning texts pointing at `h700-sysroot`; `rk3326` unaffected (log checked). `h700` 31/31, `rk3326` 31/31, `desktop-software` 28/28, `desktop-debug` 31/31, zero warnings. **The guard's positive path was seen only with a wrapper reporting 10.2.0, never real GCC 10** |
+| GCC 10 enforcement | done | run, against stand-ins | the default prefix whenever `WREEL_SYSROOT` is set on h700, an absolute prefix required, a `GCC < 11` guard after `project()`, preset and warning texts pointing at `h700-sysroot`; `rk3326` unaffected (log checked). `h700` 31/31, `rk3326` 31/31, `desktop-software` 28/28, `desktop-debug` 31/31, zero warnings. **The guard's positive path was seen with a wrapper reporting 10.2.0; bullseye's real GCC 10.2.1 passed it in the operator's runs 2 and 3** |
 | Docs: final pass for round 2 | done | read, relayed | brings H700.md, TARGETS.md, DEVELOPMENT.md, THIRD-PARTY.md, packaging.md, the rig-device-bindings snapshot, this README and `defects.md` (D43 to D45) in line with the four tasks above, and adds device questions 27 and 28. Written before the Docker route; the route's own docs task follows below |
-| Docker route for the shippable build: `docker/h700.Dockerfile`, `scripts/h700-docker.sh`, `.dockerignore`, a toolchain file and preset that take a `/` sysroot, and the downloader's retirement | done, **written, not run in Docker** | run (on the host), read | `shellcheck -x scripts/*.sh` clean; the wrapper against a fake `docker` (daemon unreachable, build failure, run failure with status 7, no cache); the container script's five steps against the `h700` compile-check tree (31/31 under qemu; the evidence block fails only on GCC 12's `GLIBC_2.36`, as it must); the pkg-config confinement check under `cmake -P`; a real `h700-sysroot` configure on the host with `WREEL_H700_SYSROOT=/`, refused by the GCC 11-or-higher guard on the host's GCC 12; `desktop-software` 28/28 and `h700` 31/31, zero warnings. Base-image digest and patchelf's SHA-256 relayed from web APIs through a summariser; CMake's compared against Kitware's raw file. **Docker was refused, so the image, apt at the snapshot, the final version-check step, the build in the image and git 2.30 against the cache were never run** |
+| Docker route for the shippable build: `docker/h700.Dockerfile`, `scripts/h700-docker.sh`, `.dockerignore`, a toolchain file and preset that take a `/` sysroot, and the downloader's retirement | done, written without Docker; **run by the operator 2026-12-30 (three runs, the third exit 0)** | run (on the host), read, relayed | `shellcheck -x scripts/*.sh` clean; the wrapper against a fake `docker` (daemon unreachable, build failure, run failure with status 7, no cache); the container script's five steps against the `h700` compile-check tree (31/31 under qemu; the evidence block fails only on GCC 12's `GLIBC_2.36`, as it must); the pkg-config confinement check under `cmake -P`; a real `h700-sysroot` configure on the host with `WREEL_H700_SYSROOT=/`, refused by the GCC 11-or-higher guard on the host's GCC 12; `desktop-software` 28/28 and `h700` 31/31, zero warnings. Base-image digest and patchelf's SHA-256 relayed from web APIs through a summariser; CMake's compared against Kitware's raw file. Docker was refused where this was written; **the image, apt at the snapshot, the final version-check step, the build in the image and git 2.30 against the cache first ran in the operator's runs of 2026-12-30** ([below](#the-operators-three-docker-runs-2026-12-30)) |
 | Docs for the Docker route (this edit): TARGETS § 2a, DEVELOPMENT, H700.md § 1, this snapshot, `defects.md`, and the proposed `CLAUDE.md` constraint 2 text | done | read | the docs claim nothing about the route beyond the row above. `CLAUDE.md` is not edited. Written on top of the stay-on-stock commit, not undoing it |
-| **First real build: the operator runs `scripts/h700-docker.sh`** (image, configure, build, `ctest` with `glibc_floor`, `bundle-portmaster`, evidence) | **pending** | none | waits on the operator; the command, what it writes and its undo are in [DEVELOPMENT.md § Anbernic H700](../../docs/DEVELOPMENT.md#anbernic-h700). Until it runs, **no result in this directory is a claim about glibc 2.31 or about bullseye's GCC 10** |
+| **First real build: the operator runs `scripts/h700-docker.sh`** (image, configure, build, `ctest` with `glibc_floor`, `bundle-portmaster`, evidence) | **done 2026-12-30, in the image; never on a device** | relayed (command records), read (run 3's log) | three runs, the third exit 0: [the record below](#the-operators-three-docker-runs-2026-12-30). The command, what it writes and its undo are in [DEVELOPMENT.md § Anbernic H700](../../docs/DEVELOPMENT.md#anbernic-h700) |
+| Docs: the three runs recorded (`h700-docs-run-record`) | done | read | TARGETS § 2a (each expected risk given its outcome), DEVELOPMENT.md Status, H700.md § 1, this snapshot, `README.md`, the other planning indexes and `PR-DESCRIPTION.md`. No code or CMake change; the anchor check was run on the changed docs |
 | The full gate on `393fedc` by a non-writer | done, on `393fedc` only | run | desktop-software 28/28, desktop-debug 31/31, `h700` compile-check 31/31 and `rk3326` 31/31 under qemu, all with zero warnings; the compile-check `bundle-portmaster` and the launcher test under `sh`, `dash`, `bash` and busybox; the sysroot and glibc-floor script suites; qemu smoke runs of the demos and the probe. **Not run: `miyoomini` (its GCC 8.3 container is not available offline; the vendored SDL stops at `mi_sys.h`), anything on a device, the real `h700-sysroot` build.** That gate predates the stock work below |
 | Stock follow-up docs: the original RG35XX's chip, RG28XX and 2024 edition in the model lists, stock steps in the checklist; non-writer review and re-review, and the fixes between them | done | read | uncommitted at the time; the reviewers executed nothing. Reviewer-7's eight findings were confirmed and fixed before the second review (kernel vendor, the SDL floor with lazy binding, contradictions between sources, the second card as a recommendation) |
 | Stock survey: `0-WREEL-Survey.sh`, the launch from `Roms/APPS`, and the docs for staying on stock (decision 3) | done | run, read | the survey was run under `qemu-aarch64-static` with the dummy video driver (14 runs, all exit 0) and its test under `sh`, `dash`, `bash` and busybox; the docs are read only. Follow-up: each demo's way back to the menu in `survey.txt` and the bundle README. **Nothing about the Roms/APPS path, the menu's HOME and working directory, or the stock tools has been seen on a device** |
@@ -517,11 +520,43 @@ established: *run* means the builder executed it and reported the output.
 | Stock re-review fixes (h700-stock-fix-3), after a focused re-review by a non-writer that found every item of the row above done | done | run, read | uncommitted at the time. A re-run now removes each run's screenshot and log copies before that run, skipped ones included, so none of the last run's survives under this run's name; the "already in log.txt above" check looks only at the 300 lines printed; the silent refusal on stock is documented (H700.md step 4 and question 22, the bundle README); `local.env` advice covers anything in it, and the note column names only the two variables the survey sets; coppers' layer-for-screenshot fallback is a note; time-limit wording says who is sent which signal; the index row for this snapshot records the firmware answer. Run: the survey test under `sh`, `dash`, `bash` and busybox (new re-run case, mutation-checked), the launcher test, shellcheck, and a two-run survey under qemu on a fresh compile-check bundle. Under Debian's busybox 1.35 the no-`readlink` case is real (the shell supplies none); the test now skips it where a shell would. Nothing about a device is changed |
 | Stock fixes after the second re-review (h700-stock-fix-4) | done | run, read | uncommitted at the time. The survey removes every `*.bmp` and `*.log` in its own folder before its first run, so a re-run cut short keeps nothing of the last one for the runs it never reaches (the survey header, H700.md step 4 and the DEVELOPMENT.md row now hold as written); the note column appends instead of overwriting, and coppers' read-back line is also looked for in the `log.txt` copy; docs only: the probe launcher's note after a refused survey can sit in `/tmp` or the folder the menu's `$0` pointed to (outside `Roms/APPS` included), a read-only card and an unfound `$0` folder are named as further silent causes with an old `survey.txt` surviving a re-run, and H700.md § 7 item 2 keys on a missing `--- exited N ---` line. `launch.sh.in` unchanged. Run: the survey test under `sh`, `dash`, `bash` and busybox `ash` (new cut-short, `cp`-failure and read-back-in-`log.txt` cases; the cut-short case fails 12 checks with the new line removed), the launcher test for coppers and wreel-probe under the same four, shellcheck. Not run: the survey under qemu against a built bundle, `miyoomini`, anything on a device. A survey killed with TERM under the background watchdog (no `timeout -k`) leaves the program it was running, as before this change |
 
-### What the real build is expected to hit
+### The operator's three Docker runs (2026-12-30)
 
-From the builders, all unverified; whoever runs the pending task should look
-here first. It now applies to the container: nothing below has run in the image.
-The Docker route's own entries are also in
+Outcomes are from the command records, read by the lead (**relayed**); run 3's
+figures were read against its log, `.cache/h700-docker/log.txt` (a copy is at
+`.cache/lead-notes/h700-docker-run3-log.txt`). Neither file is committed.
+
+| Run | Command id | Result |
+|---|---|---|
+| 1 | `cmd-20261230T191916Z-1bb290c75d4f` | exit 128. `docker build` succeeded; the image reports `aarch64-linux-gnu-g++` 10.2.1, cmake 3.31.6, ninja 1.10.1, patchelf 0.19.1, qemu-aarch64 5.2.0, git 2.30.2, wayland-scanner 1.18.0, `libc6:arm64` 2.31-13+deb11u11, every pkg-config module resolved. The container failed at "starting": git found the linked worktree's gitfile. Fixed by `a36c2a1` |
+| 2 | `cmd-20261230T213248Z-e238a7a5ab13` | exit 1. Configure passed, including the dependency clones from `/cache` under git 2.30; the build (`-k 0`) completed 674 of 675 steps. The one failure was `tests/test_json.cc`, 3x `-Werror=unused-result` (D46). Fixed by `038d5f4` |
+| 3 | `cmd-20261230T215317Z-a581cb18fc00` | exit 0 in 59.8 s on `038d5f4`. 0 compiler warnings; `ctest` 100% passed, 0 failed out of 33, including `glibc_floor` and `glibc_floor_script`, in the image under qemu with Debian 11's arm64 libc. Highest `GLIBC_` per shipped binary: 2.29 for `coppers`, `orchard`, `wreel-probe` and the bundled `libSDL2-2.0.so.0`, 2.17 for `sprites`. `NEEDED`: `libSDL2-2.0.so.0` (bundled in `libs.aarch64`), `libm`, `libc`, and `libdl` and `libpthread` for SDL. Zip `pkg/wreel-0.2.0-h700-portmaster.zip`, sha256 `3fcf950c56d300e161bedd32297fa024ddc8ab0eb7e3b64e8bcdc163d634f168` |
+
+Lazy binding: the lead ran the host's `aarch64-linux-gnu-readelf -d` on the four
+shipped executables: `FLAGS_1` is `PIE` only, with no `BIND_NOW` and no `FLAGS
+NOW`. That settles the ELF flags. Whether the launcher's environment sets
+`LD_BIND_NOW` for a real run is still not observed (read: it sets it only for the
+loader trace).
+
+Two non-fatal log warnings are known and harmless: CMake's "Compatibility with
+CMake < 3.10" deprecation warnings from SDL2 and from the FreeType that SDL2_ttf
+vendors, and `wayland-scanner`'s DTD warnings on SDL's `wayland.xml`
+`type="destructor"` (bullseye's 1.18.0 scanner predates the attribute; in run 2's
+build, relayed: run 3 was incremental).
+
+**Still not run:** anything on a device; the wrapper's Ctrl-C against a real
+Docker CLI; the survey against the shippable bundle (unless the final gate does
+it); `miyoomini`, which has not been rebuilt.
+
+### What the real build was expected to hit
+
+From the builders, written before the runs; **each item's outcome is in
+[TARGETS.md § 2a](../../docs/TARGETS.md#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends)**
+(the **Outcome** lines). In short: `docker build` succeeded; `glibc_floor` passed
+with a highest need of 2.29; the one GCC 10 `-Werror` warning was D46; the CA
+bundle, apt resolution, git 2.30 against the cache, `libffi.pc`, `libpthread` and
+`libdl`, and the Wayland scanner pairing raised no failure. The list below is kept
+as it was written. The Docker route's own entries are also in
 [TARGETS.md § 2a](../../docs/TARGETS.md#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends).
 
 - **`docker build` itself.** apt resolving `libc6:arm64` and the arm64 `-dev` set
@@ -561,20 +596,21 @@ The Docker route's own entries are also in
 
 ## Open questions
 
-**Waiting on the operator**
+**Waiting on the operator** (the device run, and the items below)
 
 1. **Which firmware first?** Answered 2026-12-30: stock (decision 3,
    `dq-68a6097fa864`, "Stay on stock. We'll probe the failures and
    compatiblity"). Nothing has been built for one firmware in particular.
-2. **The operator's run of `scripts/h700-docker.sh`.** One command: it builds
-   `docker/h700.Dockerfile`, then runs the `h700-sysroot` preset in the image
-   (configure with `-DWREEL_TARGET_FIRMWARE=portmaster`, build, `ctest` with
-   `glibc_floor`, `bundle-portmaster`) and prints the evidence. It is in front of
-   the operator and **has not run**; its undo is `scripts/h700-docker.sh --clean`,
-   which removes the image and the worktree files and leaves the base image and
-   BuildKit's build cache (it says so).
-   If it fails it names the step, and `.cache/h700-docker/log.txt` is what to send
-   back. Recorded as a command, not a decision. The details are in
+2. **The operator's run of `scripts/h700-docker.sh`: done, 2026-12-30.** It
+   builds `docker/h700.Dockerfile`, then runs the `h700-sysroot` preset in the
+   image (configure with `-DWREEL_TARGET_FIRMWARE=portmaster`, build, `ctest` with
+   `glibc_floor`, `bundle-portmaster`) and prints the evidence. Three runs, the
+   third exit 0 ([record](#the-operators-three-docker-runs-2026-12-30)). The
+   remaining operator step is the device: copy the zip and follow
+   [docs/H700.md](../../docs/H700.md). Its undo is `scripts/h700-docker.sh
+   --clean`, which removes the image and the worktree files and leaves the base
+   image and BuildKit's build cache (it says so). Recorded as a command, not a
+   decision. The details are in
    [DEVELOPMENT.md § Anbernic H700](../../docs/DEVELOPMENT.md#anbernic-h700).
 
 **Licence items, reported and not decided.** The bundles are **personal-use** until
@@ -591,7 +627,7 @@ the operator decides these:
 6. **libstdc++ and libgcc** are statically linked under the GCC Runtime Library
    Exception and no text for them is shipped. Recorded, not a known problem.
 
-**Technical, answered only by a device or by the pending build**
+**Technical, answered only by a device or by an offline `nm`**
 
 7. Everything in [docs/H700.md § 8](../../docs/H700.md#8-the-device-gated-questions),
    in particular: whether stock firmware's SDL runs our 2.32-built programs (reported as
@@ -704,6 +740,7 @@ the operator decides these:
 13. **Whether to turn GIF loading off.** It is on (SDL2_image's default), with
     the XPaint notice staged, by the lead's choice; no demo loads a `.gif` and
     turning it off would change the binary. Not decided here.
-14. **Whether the `imKStoUCS` and `tinfl` objects survive linking** (`nm` on a
-    h700 image's build): **pending verification** after the operator's run of `scripts/h700-docker.sh`, not a
-    device question. The notices are carried regardless.
+14. **Whether the `imKStoUCS` and `tinfl` objects survive linking** (`nm` on the
+    h700 image's build, which the operator's runs left in
+    `.cache/h700-docker/build`): **pending verification**, the `nm` not yet run;
+    not a device question. The notices are carried regardless.

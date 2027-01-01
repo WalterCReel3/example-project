@@ -32,7 +32,7 @@ validation scope ([docs/TARGETS.md § Validation scope](../../docs/TARGETS.md#va
 request; `rk3326` and `steam` are not. For `h700`, "have run only under qemu"
 is still the state of play, in more detail: compile-check against glibc 2.36 and
 qemu with Debian's loader, run; the shippable glibc 2.31 build, and qemu with
-that loader, **not run** and waiting on the operator's run of `scripts/h700-docker.sh` (the Docker image for it has never been built); hardware, never.
+that loader, **run in the Docker image by the operator on 2026-12-30** (three runs of `scripts/h700-docker.sh`; the third, `cmd-20261230T215317Z-a581cb18fc00`, exited 0: `ctest` 33/33 under qemu with Debian 11's arm64 libc, highest `GLIBC_2.29`); hardware, never.
 Its device runs are listed in [docs/H700.md](../../docs/H700.md), and the
 snapshot is [2026-12-29-h700-handheld](../2026-12-29-h700-handheld/README.md).
 

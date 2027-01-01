@@ -162,9 +162,10 @@ What has been run, and where:
   build and `ctest` against Debian's glibc 2.36 and its qemu loader, plus a
   PortMaster bundle launched under qemu. The shippable `h700-sysroot` build
   (bullseye's GCC 10 against glibc 2.31, in the `docker/h700.Dockerfile`
-  container) has been exercised only against stand-ins; the image is written and
-  has never been built, and it waits on the operator's run of
-  `scripts/h700-docker.sh` ([docs/H700.md](docs/H700.md)). The GCC 8.3 `miyoomini` build
+  container) was built and tested **in the image, under qemu with Debian 11's
+  arm64 libc**, by the operator's third run of `scripts/h700-docker.sh` on
+  2026-12-30 (exit 0, `ctest` 33/33, highest `GLIBC_` 2.29 against the 2.31
+  floor; [docs/H700.md](docs/H700.md)). That is still not a device. The GCC 8.3 `miyoomini` build
   under qemu, 2026-10-16: 20 of the 24 suites that built passed (`test_atlas` and
   `test_animation` did not build then, D34); `test_audio`,
   `test_playlist` and `test_renderer` fail on that target's premises, and

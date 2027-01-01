@@ -2598,7 +2598,10 @@ discarding its result is not flagged, and what each assertion checks is unchange
 No `#pragma GCC diagnostic` and no `-Wno-`. Shown (run, 2026-12-30): the old file
 gives 3 errors under `g++-12` with doctest as `-I` and under `clang++-14
 -Wunused-result`, and the new file gives none under either, nor under the
-`-isystem` configuration the presets use. **Not shown:** bullseye's real GCC 10.2.1
-has not compiled the fixed file; GCC 10 is not installed on this host. No other
+`-isystem` configuration the presets use. **Then shown by the operator's third Docker
+run** (`cmd-20261230T215317Z-a581cb18fc00`, exit 0, 2026-12-30, relayed and read
+against its log): bullseye's GCC 10.2.1 compiled and linked the fixed
+`test_json` (its two build steps) with 0 warnings, and `test_json` is among the 33
+tests that passed under qemu. GCC 10 is not installed on this host. No other
 `nodiscard` or `warn_unused_result` declaration exists in the repository, and the
 `-k 0` run reported no other failing object.
