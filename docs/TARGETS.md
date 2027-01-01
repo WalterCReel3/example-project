@@ -28,7 +28,7 @@ because "verified" is not one claim:
 |---|---|---|
 | **Compile-check**, Debian 12 GCC 12 against glibc 2.36 | configures and builds all six demos, both tools and the test suite, zero warnings under `-Werror` | **run**. Binaries need `GLIBC_2.36` and **will not load on a device whose libc is older** |
 | **qemu, Debian's 2.36 loader** (`qemu-aarch64-static -L /usr/aarch64-linux-gnu`) | `ctest` 31/31 including the input-mapping tests; `coppers`, `orchard`, `sprites`, `wreel-probe` and the `portmaster` launchers run headless with the `dummy` drivers. `metaballs`, `marchingcubes` and `skratch` cannot start: Debian's arm64 root has no EGL or GLES | **run**. Proves behaviour under emulation, never compatibility |
-| **qemu, bullseye's 2.31 loader** (`h700-sysroot`, bullseye's GCC 10) | the sysroot build, `glibc_floor`, readelf and the smoke runs | **run, 2026-12-30, in the image, never on a device.** The operator's third run of `scripts/h700-docker.sh` (`cmd-20261230T215317Z-a581cb18fc00`, exit 0, on `038d5f4`; [DEVELOPMENT.md § Anbernic H700](DEVELOPMENT.md#anbernic-h700)): bullseye's GCC 10.2.1 built all of it with 0 warnings, `ctest` 33/33 including `glibc_floor` and `glibc_floor_script` under qemu 5.2 with Debian 11's arm64 libc, highest `GLIBC_` 2.29 (`sprites` 2.17) against the floor of 2.31. The survey was not run against this bundle. Runs 1 and 2 failed first (git on a linked worktree; D46) |
+| **qemu, bullseye's 2.31 loader** (`h700-sysroot`, bullseye's GCC 10) | the sysroot build, `glibc_floor`, readelf and the smoke runs | **run, 2026-12-30, in the image, never on a device.** The operator's third run of `scripts/h700-docker.sh` (`cmd-20261230T215317Z-a581cb18fc00`, exit 0, on `038d5f4`; [DEVELOPMENT.md § Anbernic H700](DEVELOPMENT.md#anbernic-h700)): bullseye's GCC 10.2.1 built all of it with 0 warnings, `ctest` 33/33 including `glibc_floor` and `glibc_floor_script` under qemu 5.2 with Debian 11's arm64 libc, highest `GLIBC_` 2.29 (`sprites` 2.17) against the floor of 2.31. The survey was not run against this bundle. Runs 1 and 2 failed first (git on a linked worktree; D46). **Final gate, 2027-01-01** (`cmd-20270101T150443Z-98fd45d521aa`, exit 0, on `2c15cf2`, which is docs-only over `038d5f4`): nothing compiled (ninja had no work), `ctest` 33/33 again including `glibc_floor`, highest `GLIBC_` 2.29 (`sprites` 2.17) again, and a zip of a **different hash** from run 3's, so the hash is per run ([§ 2a](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends)) |
 | **On an H700 device** | everything | **never.** Nobody working on this has the device. [H700.md](H700.md) lists every question that only it can answer |
 
 **One preset, three panels.** All three Miyoo devices are the same SSD202D with two
@@ -118,6 +118,27 @@ The two consequences the narrowing recorded have both moved:
   against SDL's virtual joystick and no real pad. Entries: none, all
   device-gated;
 - the `h700` preset gained a shippable sibling, `h700-sysroot`.
+
+<a id="the-miyoomini-gate-2027-01-01"></a>
+
+**`miyoomini` at the end of the branch, 2027-01-01.** The operator's final-gate
+command (`cmd-20270101T150443Z-98fd45d521aa`, on `2c15cf2`) also ran the
+`miyoomini` preset in the `wreel-miyoomini` container: **GCC 8.3.0**
+(`/opt/miyoomini-toolchain`), Release, `WREEL_WERROR=ON`, printed `miyoomini
+exit: 0` (relayed from the lead's reading of the command; the kept log has no
+exit line). The build linked all 562 steps with **0 `warning:` lines** and no
+errors (**run**: counted in the kept log; it does hold 604 GCC "parameter passing
+… changed in GCC 7.1" ABI *notes* from doctest, which are not warnings).
+`ctest` passed **28/28** under `qemu-arm-static -L <sysroot>`, including
+`test_audio`, `test_playlist`, `test_renderer` and `test_entities`, which
+failed under emulation on 2026-10-16 (D33, D35), and `test_atlas`,
+`test_animation` and `test_orchard`. The lead's account is that the run carried the D35
+remedy, `SDL_RENDER_DRIVER=software` under the emulator (relayed; the kept log
+does not show the variable). The
+`miyoomini` preset leaves `gfx::gles2` off, so `skratch`, `metaballs` and
+`marchingcubes` were skipped at configure, as designed, and **GCC 8.3 has still
+not compiled them**. That is a tree at `2c15cf2`, not `master`. It is an emulator
+run, not a Miyoo Mini: nothing in this paragraph ran on the device.
 
 The source does not name `steam`, so whether "desktop" includes it is not
 recorded. The planning index and target-validation treat it as outside the
@@ -282,7 +303,11 @@ exit 1: configure passed and 674 of 675 build steps completed, the one failure
 in it, `ctest` (33/33 under qemu with Debian 11's arm64 libc) and the bundle have
 run, in the image. **Nothing has run on a device**, the wrapper's Ctrl-C has not
 been exercised against a real Docker CLI, the survey has not run against the
-shippable bundle, and `miyoomini` has not been rebuilt.
+shippable bundle. **A fourth run, the operator's final gate on 2027-01-01**
+(`cmd-20270101T150443Z-98fd45d521aa`, on `2c15cf2`, docs-only over `038d5f4`),
+also exited 0, but compiled nothing (ninja had no work): it re-ran `ctest`
+(33/33, `glibc_floor` included) and re-bundled, so it adds no compile evidence
+beyond run 3's. Its command also ran `miyoomini`: see [below](#the-miyoomini-gate-2027-01-01).
 
 **The floor is glibc 2.31.** The figures below are **relayed** from web research
 done on 2026-12-29 and are unverified on a device. The stock figures disagree:
@@ -431,9 +456,21 @@ showed (2026-12-30; each item is answered by runs 1 to 3 above):
 - the evidence block's values: compiler 10.2.1, highest `GLIBC_` 2.29 for
   `coppers`, `orchard`, `wreel-probe` and the bundled `libSDL2-2.0.so.0` and 2.17
   for `sprites`, `NEEDED` `libSDL2-2.0.so.0` (bundled), `libm`, `libc`, and
-  `libdl` and `libpthread` for SDL, zip
+  `libdl` and `libpthread` for SDL, and, for run 3 only, zip
   `pkg/wreel-0.2.0-h700-portmaster.zip`, SHA-256
   `3fcf950c56d300e161bedd32297fa024ddc8ab0eb7e3b64e8bcdc163d634f168`.
+
+**The zip's hash belongs to the run that built it.** The zip is not byte-stable
+across runs: run 3 (`cmd-20261230T215317Z-a581cb18fc00`, on `038d5f4`) gave
+`3fcf950c…f168` and the final run (`cmd-20270101T150443Z-98fd45d521aa`, on
+`2c15cf2`) gave
+`0408d64c8c13d041b36b5b6717bc3ef9cfbd71b778cbe3bc01271d93f54ec396`, with the same
+binaries and the same `GLIBC_` figures. Entry mtimes are the likely cause; that
+was **not established**. A zip is verified against the hash printed by the run
+that built **that** zip, never against one quoted in a document; the last
+`sha256sum` line in that run's log is the one for the file it left in `pkg/`.
+The bundle's contents are the comparison that survives a rebuild (`unzip -l`,
+`readelf -V` on each binary), not the archive's hash.
 
 **Known, harmless log warnings** (runs 2 and 3): CMake's "Compatibility with CMake
 < 3.10 will be removed from a future version of CMake" from SDL2's
@@ -550,7 +587,12 @@ records, read by the lead; the third run's log read by the builder):
   only the first. **Outcome:** one, found by run 2: `tests/test_json.cc` discarded
   `nlohmann::json::parse()`'s `warn_unused_result` value three times, which GCC 10
   reports as `-Werror=unused-result` and GCC 12 does not (D46, fixed by
-  `038d5f4`). It was the only failure of 675 steps; run 3 built with 0 warnings.
+  `038d5f4`). It was the only failure of 675 steps. **Basis for "no other GCC 10
+warning":** run 2 compiled 674 of the 675 steps and its only diagnostics were
+those three `test_json` errors (read by a reviewer from run 2's full log; that log is not among
+the copies kept for the final gate, so it is **relayed** here); run 3
+rebuilt `test_json` alone, with 0 warnings; the final run compiled nothing. So
+no single run compiled all 675 steps without error.
 - The CA bundle, which is bullseye's `ca-certificates` as the snapshot has it
   (the base image has none; the Dockerfile installs it), from 2021, against
   github.com's current certificate chain at the CMake and patchelf downloads.

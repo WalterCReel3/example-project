@@ -7,7 +7,11 @@ written and tested as far as [Tasks](#tasks) says. **The operator ran
 `scripts/h700-docker.sh` three times on 2026-12-30, and the third exited 0**
 ([the three runs](#the-operators-three-docker-runs-2026-12-30)): the shippable
 build, `ctest` 33/33 and the bundle were built and run **in the image, under qemu
-with Debian 11's arm64 libc**. The firmware question is **answered**: stock first
+with Debian 11's arm64 libc**. **The final gate on 2027-01-01**
+([below](#the-final-gate-2027-01-01)) ran it again on `2c15cf2` (exit 0, nothing
+recompiled, 33/33) and **built and tested `miyoomini` under GCC 8.3 (28/28 under
+qemu, 0 warnings)**; its zip's hash differs from run 3's, so **the hash is per
+run**. The firmware question is **answered**: stock first
 ([decision 3](#3-which-firmware-is-validated-first-stock-answered)). **Waiting
 on the operator now:** the device run. **Nothing here has run on an H700 device.**
 Revised 2026-12-30: the route moved from a custom sysroot downloader to a Docker
@@ -406,7 +410,9 @@ the file named.
   container-only, and docker is out of reach. Without it the preset falls back
   to Debian's armhf GCC and fails inside the vendored SDL2 (`mi_sys.h`, and
   `SDL_ibus.c` from the same host-header leak). That is the expected failure
-  without the container, not a regression.
+  without the container, not a regression. (That was 2026-12-29, at
+  `69cc1a6`. The operator's final gate built it in the container on 2027-01-01:
+  [the final gate](#the-final-gate-2027-01-01).)
 
 ### Demos (read)
 
@@ -519,6 +525,11 @@ established: *run* means the builder executed it and reported the output.
 | Stock review fixes | done | run | uncommitted at the time; the findings above applied: the program's log copied after each run, the probe's stdout line-buffered, `cwd at start:` recorded, the quit texts corrected, the watchdog preferred to a `timeout` without `-k`, a `readlink`-free sweep, a guard on `$0`, `local.env` warnings per variable and `survey.prev.txt`. The one code change outside the launchers is `setvbuf` in `probe/main.cc`, which the lead approved. Device-gated behaviour is unchanged: still untried on a device |
 | Stock re-review fixes (h700-stock-fix-3), after a focused re-review by a non-writer that found every item of the row above done | done | run, read | uncommitted at the time. A re-run now removes each run's screenshot and log copies before that run, skipped ones included, so none of the last run's survives under this run's name; the "already in log.txt above" check looks only at the 300 lines printed; the silent refusal on stock is documented (H700.md step 4 and question 22, the bundle README); `local.env` advice covers anything in it, and the note column names only the two variables the survey sets; coppers' layer-for-screenshot fallback is a note; time-limit wording says who is sent which signal; the index row for this snapshot records the firmware answer. Run: the survey test under `sh`, `dash`, `bash` and busybox (new re-run case, mutation-checked), the launcher test, shellcheck, and a two-run survey under qemu on a fresh compile-check bundle. Under Debian's busybox 1.35 the no-`readlink` case is real (the shell supplies none); the test now skips it where a shell would. Nothing about a device is changed |
 | Stock fixes after the second re-review (h700-stock-fix-4) | done | run, read | uncommitted at the time. The survey removes every `*.bmp` and `*.log` in its own folder before its first run, so a re-run cut short keeps nothing of the last one for the runs it never reaches (the survey header, H700.md step 4 and the DEVELOPMENT.md row now hold as written); the note column appends instead of overwriting, and coppers' read-back line is also looked for in the `log.txt` copy; docs only: the probe launcher's note after a refused survey can sit in `/tmp` or the folder the menu's `$0` pointed to (outside `Roms/APPS` included), a read-only card and an unfound `$0` folder are named as further silent causes with an old `survey.txt` surviving a re-run, and H700.md § 7 item 2 keys on a missing `--- exited N ---` line. `launch.sh.in` unchanged. Run: the survey test under `sh`, `dash`, `bash` and busybox `ash` (new cut-short, `cp`-failure and read-back-in-`log.txt` cases; the cut-short case fails 12 checks with the new line removed), the launcher test for coppers and wreel-probe under the same four, shellcheck. Not run: the survey under qemu against a built bundle, `miyoomini`, anything on a device. A survey killed with TERM under the background watchdog (no `timeout -k`) leaves the program it was running, as before this change |
+| The final gate on `2c15cf2` by a non-writer (h700-final-gate-2) | done | run (the sandbox checks), read (the operator's two logs) | desktop-software 28/28, desktop-debug 31/31, `h700` compile-check 31/31 and `rk3326` 31/31 under qemu, all with 0 warnings; the survey and launcher tests under `sh`, `dash`, `bash` and busybox; shellcheck; the shippable zip inspected (230 files, credits and licences present, no home paths); 732 links, none broken. It found the docs citing run 3's zip hash where the final run's zip differed, and the `miyoomini` rows stale. Not run: the Docker container (forbidden to it), anything on a device, the survey against the shippable bundle |
+
+Rows above written before 2027-01-01 that say `miyoomini` was never built or
+was not run are dated history and stay as written; the
+[final gate](#the-final-gate-2027-01-01) supersedes them for `2c15cf2`.
 
 ### The operator's three Docker runs (2026-12-30)
 
@@ -544,9 +555,46 @@ vendors, and `wayland-scanner`'s DTD warnings on SDL's `wayland.xml`
 `type="destructor"` (bullseye's 1.18.0 scanner predates the attribute; in run 2's
 build, relayed: run 3 was incremental).
 
-**Still not run:** anything on a device; the wrapper's Ctrl-C against a real
-Docker CLI; the survey against the shippable bundle (unless the final gate does
-it); `miyoomini`, which has not been rebuilt.
+**Still not run** (as of run 3; the final gate below changes the `miyoomini`
+line): anything on a device; the wrapper's Ctrl-C against a real Docker CLI; the
+survey against the shippable bundle; `miyoomini`, which had not been rebuilt.
+
+<a id="the-final-gate-2027-01-01"></a>
+
+### The final gate (2027-01-01), on `2c15cf2`
+
+One operator command, `cmd-20270101T150443Z-98fd45d521aa`, ran both containers on
+the tip, `2c15cf2`, which is docs-only over `038d5f4` (10 files: docs, planning,
+README, `THIRD-PARTY.md`). The exit lines are the command's own, relayed by the
+lead; the figures below were read against the kept logs
+(`.cache/lead-notes/h700-docker-gate-log.txt` and
+`.cache/lead-notes/miyoomini-gate-log.txt`, not committed) except where marked.
+
+| Part | Result |
+|---|---|
+| `h700` (`scripts/h700-docker.sh`) | `h700 exit: 0`. **Nothing compiled**: ninja had no work, so the GCC 10 compile evidence is still run 3's (which itself rebuilt only `test_json`). `ctest` 33/33 including `glibc_floor` and `glibc_floor_script`. Highest `GLIBC_`: 2.29 (`sprites` 2.17). Zip `pkg/wreel-0.2.0-h700-portmaster.zip`, sha256 `0408d64c8c13d041b36b5b6717bc3ef9cfbd71b778cbe3bc01271d93f54ec396` |
+| `miyoomini` (`wreel-miyoomini` image) | `miyoomini exit: 0`. GCC 8.3.0. Release build, 562 steps under `-Werror`, 0 `warning:` lines (604 GCC 7.1 parameter-passing *notes* from doctest are not warnings). `ctest` 28/28 under `qemu-arm-static -L <sysroot>` with the D35 `SDL_RENDER_DRIVER=software` setup (relayed; the kept log does not show it), including `test_audio`, `test_playlist`, `test_renderer`, `test_entities`, `test_atlas`, `test_animation` and `test_orchard`. `skratch`, `metaballs` and `marchingcubes` are skipped at configure (no `gfx::gles2` there) and GCC 8.3 has not compiled them |
+
+**The zip's hash is per run.** Run 3's zip was
+`3fcf950c56d300e161bedd32297fa024ddc8ab0eb7e3b64e8bcdc163d634f168`; this run's is
+`0408d64c…`, with the same binaries and the same `GLIBC_` figures. The archive is
+not byte-stable across runs. Entry mtimes are the likely cause; that is **not
+established**. A hash quoted in a document belongs to the run named beside it, and
+a zip is checked against the run that built that file
+([docs/H700.md](../../docs/H700.md#start-here-model-firmware-version-copy-survey-demos),
+step 3).
+
+**Basis for "zero GCC 10 warnings".** Run 2 compiled 674 of 675 steps and its
+only diagnostics were the three `test_json` errors (read by a reviewer from run
+2's full log; that log is not among the kept copies, so **relayed** here). Run 3
+recompiled `test_json` with 0 warnings. This run compiled nothing. No single run
+compiled all 675 steps clean; the claim is the three put together.
+
+**Still not run:** anything on a device (no one here has one); the wrapper's
+Ctrl-C against a real Docker CLI; the survey against the shippable bundle; the
+sandbox gate's glibc 2.36 qemu runs prove load-and-run, not glibc 2.31. The
+`miyoomini` run is an emulator run of the tree at `2c15cf2`, not `master` and not
+a Miyoo Mini.
 
 ### What the real build was expected to hit
 

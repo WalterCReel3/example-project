@@ -36,6 +36,16 @@ that loader, **run in the Docker image by the operator on 2026-12-30** (three ru
 Its device runs are listed in [docs/H700.md](../../docs/H700.md), and the
 snapshot is [2026-12-29-h700-handheld](../2026-12-29-h700-handheld/README.md).
 
+**Updated 2027-01-01:** the operator's final-gate command on `2c15cf2` re-ran
+`scripts/h700-docker.sh` (exit 0, nothing recompiled, `ctest` 33/33) and also ran
+`miyoomini` in its GCC 8.3.0 container: a Release build of 562 steps under
+`-Werror` with 0 warnings, and `ctest` 28/28 under `qemu-arm-static` with the D35
+software-render setup (the setup relayed; the kept log does not show it). That is
+an emulator run of the branch tip, not a device run: the Miyoo Mini hardware
+record above is unchanged. The `h700` zip's sha256 differs from run to run, so
+each figure belongs to its run
+([the final gate](../2026-12-29-h700-handheld/README.md#the-final-gate-2027-01-01)).
+
 This is the cheapest high-value work available. Every hour here removes guesses
 from the foundation the rest of the project sits on.
 

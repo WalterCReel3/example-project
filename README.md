@@ -189,6 +189,19 @@ What has been run, and where:
   audio driver, no real display, no real audio device, no GPU frame rate; the
   `miyoomini`, `rk3326`, `h700` and `steam` presets were not configured with it
   present, and GCC 8.3 has not compiled it.
+- **Final gate, 2027-01-01, on `feat/h700-handheld` at `2c15cf2` (not yet on
+  `master`), the operator's command, run in both containers:** `h700`'s
+  `scripts/h700-docker.sh` exited 0 having compiled nothing (the tip is
+  docs-only over `038d5f4`), `ctest` 33/33 including `glibc_floor`, highest
+  `GLIBC_` 2.29. **`miyoomini` under GCC 8.3.0** built all 562 steps under
+  `-Werror` with 0 warnings and passed `ctest` 28/28 under `qemu-arm-static`,
+  including `test_audio`, `test_playlist`, `test_renderer` and `test_entities`,
+  which failed under emulation on 2026-10-16 (D33, D35; the software-render
+  setup is the lead's account and is not in the kept log). `skratch`, `metaballs`
+  and `marchingcubes` are not built there (no `gfx::gles2`), so GCC 8.3 has still
+  not compiled them. The `h700` zip's sha256 is **per run**: run 3 gave
+  `3fcf950c…`, this run `0408d64c…`, same binaries
+  ([docs/H700.md](docs/H700.md) step 3). Emulators only.
 - **Never run:** anything on the Mali handhelds (`rk3326`, `h700`; the `h700` device checklist is [docs/H700.md](docs/H700.md)), the `steam`
   preset, the Mini Flip, and `sprites` and `wreel-probe` on any device;
   `metaballs` and `marchingcubes` on a real display or heard through a real audio

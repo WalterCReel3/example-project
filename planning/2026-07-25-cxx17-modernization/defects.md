@@ -17,7 +17,9 @@ on 2026-11-30. D36 to D46 were added 2026-12-30 by the h700 work: D36 is open;
 D37 and D38 to D45 were found in new code before it first ran or shipped
 (D38 to D42 by the branch's review and D43 to D45 by its second review, which
 read and ran nothing, each then confirmed by the builder who fixed it) and are
-fixed. D46 was found by the operator's second Docker run (GCC 10.2.1).
+fixed. D46 was found by the operator's second Docker run (GCC 10.2.1). D47 was added
+2027-01-01, from a reviewer's reading confirmed by running CMake, and is open; the
+same day's `miyoomini` run under qemu through `ctest` is recorded in D33 and D35.
 
 ---
 
@@ -2082,12 +2084,33 @@ then falls through to the next one (`SDL_render.c`, the loop over
 A guard in `Mini_QueueCopy` instead is not enough, for the `GFX_Flip` reason
 above. The grafted sources are the project's own and unchanged since 2026-08-09.
 
-**Status: cause pinned by reading a core; remedy recorded and not run under
-`qemu-arm`.** The setup was written 2026-11-30 for D35 and has been run on no
-`miyoomini` build. Whether `test_entities` passes under qemu with it set by
-`ctest` rather than by hand is not known; the 10/10 above was the case run
-directly with the variable exported. That needs one more container run of
-`ctest`.
+**Run through `ctest`, 2027-01-01.** The operator's final-gate command
+(`cmd-20270101T150443Z-98fd45d521aa`, on `2c15cf2`, relayed from the task and
+read against its log, `.cache/lead-notes/miyoomini-gate-log.txt`) built the
+`miyoomini` preset under GCC 8.3.0 in the `wreel-miyoomini` image, with the
+host's static `qemu-arm-static` mounted at `/usr/bin`. The configure printed
+`Tests will run under emulator: /usr/bin/qemu-arm-static;-L;/opt/miyoomini-toolchain/usr/arm-linux-gnueabihf/sysroot`,
+and `ctest` reported **100% tests passed, 0 tests failed out of 28**, with
+`Test #27: test_entities ... Passed 0.23 sec` among them. The generated
+`CTestTestfile.cmake` (`.cache/miyoomini-gate/tests/`, read) has all 28
+`add_test` lines running `/usr/bin/qemu-arm-static -L <sysroot> <binary>`, each
+with `SDL_RENDER_DRIVER=software` in its environment, so the remedy above was
+what `ctest` applied and not a variable exported by hand.
+
+What the log does not show: `ctest` ran without `-V`, so there are no case or
+assertion counts, and nothing in it is a run of `test_entities` without the
+variable on this build. That the pass is *because of* `software` rests on the
+2026-11-30 run, which passed the case with it and crashed without it. The tree
+under test is `2c15cf2`, not the 2026-10-16 one.
+
+Earlier container runs of this suite (per the task's brief, relayed) used
+`binfmt_misc` with `QEMU_LD_PREFIX` and no `CMAKE_CROSSCOMPILING_EMULATOR`,
+which is why the remedy never applied to them (see D35 and D47).
+
+**Status: cause pinned by reading a core; remedy run under `qemu-arm` through
+`ctest` on 2027-01-01, passing.** Open only in the sense D35 and D47 name: the
+remedy exists only where `CMAKE_CROSSCOMPILING_EMULATOR` is set, and the guard
+in the grafted driver remains the operator's call, unmade.
 
 ---
 
@@ -2225,15 +2248,53 @@ were run by building `test_audio` and `test_playlist` with
 which is the condition the `miyoomini` build is in: 4 + 3 cases ran, 6 + 4
 skipped, all green. That header edit was reverted.
 
-**Not run:** anything on the `miyoomini` build. No GCC 8.3 build, no `qemu-arm`,
-and so none of the following has been seen: that the Mini driver is listed under
-that name by the real SDL2 (read from `SDL_render_mini.c`, `.name = "Miyoo
-Mini"`, and from the 2026-10-16 failure messages), that `Accelerated` creates
-it under the dummy video driver, that `SDL_RENDER_DRIVER=software` leaves
-`test_atlas`, `test_animation` and `test_tmx` green under qemu (they passed
-without it), and that the extra skipped cases are the only difference from the
-2026-10-16 counts. Those need the `wreel-miyoomini` container, so the setup is
-**unrun on the target** until someone runs `ctest` there.
+**Not run, as of 2026-11-30:** anything on the `miyoomini` build. No GCC 8.3
+build, no `qemu-arm`, and so none of the following had been seen: that the Mini
+driver is listed under that name by the real SDL2 (read from
+`SDL_render_mini.c`, `.name = "Miyoo Mini"`, and from the 2026-10-16 failure
+messages), that `Accelerated` creates it under the dummy video driver, that
+`SDL_RENDER_DRIVER=software` leaves `test_atlas`, `test_animation` and
+`test_tmx` green under qemu (they passed without it), and that the extra skipped
+cases are the only difference from the 2026-10-16 counts. **2027-01-01 answered
+part of that; see the next section.**
+
+**Run under qemu through `ctest`, 2027-01-01.** The same operator command as in
+D33 (`cmd-20270101T150443Z-98fd45d521aa`, `2c15cf2`, GCC 8.3.0, the
+`wreel-miyoomini` image; relayed from the task, read against its log): the
+configure set the emulator, and **28 of 28 passed**. Among them, `test_audio`
+(#12), `test_playlist` (#22) and `test_renderer` (#23) passed, the three this
+entry is about, and so did `test_atlas` (#24), `test_animation` (#25) and
+`test_tmx` (#26), the suites the list above worried `software` might break. The
+`CTestTestfile.cmake` carries `SDL_RENDER_DRIVER=software` on all 28 tests. The
+log's configure also shows `SDL_DUMMYAUDIO (Wanted: OFF): OFF`, the premise of
+the audio half.
+
+*What this supports, and what it does not:*
+
+- **The emulator setup applied, and it is the only reason it did.**
+  `cmake/Testing.cmake` sets `SDL_RENDER_DRIVER=software` only when
+  `CMAKE_CROSSCOMPILING_EMULATOR` is set. Earlier container runs used `binfmt_misc`
+  with `QEMU_LD_PREFIX` and no emulator (per the brief, relayed), so the remedy
+  never applied to them, and a build configured without an emulator does not get
+  it; see D47 for a way that happens on a host that does have qemu.
+- **`test_audio` and `test_playlist` passed; which of their branches ran is not
+  in the log.** The cases needing an open device skip where no `dummy` driver is
+  compiled in, and `ctest` without `-V` prints neither skips nor counts. The
+  `SDL_DUMMYAUDIO OFF` line is why the skip-and-assert-silence branch is the
+  expected one.
+- **`test_renderer` passed, and the log does not say whether its `Miyoo Mini`
+  branches ran.** `VideoFixture` calls `unsetenv("SDL_RENDER_DRIVER")` before
+  building `gfx::System` (`tests/test_renderer.cc`), so the `software` value
+  `ctest` set in its environment is cleared for this suite, and which branch
+  runs is decided by `mini_render_driver_listed()` on the real SDL2 at run time.
+  The log holds neither that answer nor a `-V` trace of it. The configure does
+  say SDL2 was built "with the Miyoo Mini drivers", so the listed branch is the
+  likely one, but that is inferred. The claim "the `Miyoo Mini` branches in
+  `test_renderer` have never run anywhere" is therefore not overturned, and not
+  confirmed either: a pass is what either branch gives. Showing it needs one run
+  of `bin/test_renderer -s` (or `ctest -V`) on the `miyoomini` build.
+- **Still not run:** anything on the device, and the counts against 2026-10-16's
+  (skipped cases by suite).
 
 ---
 
@@ -2605,3 +2666,63 @@ against its log): bullseye's GCC 10.2.1 compiled and linked the fixed
 tests that passed under qemu. GCC 10 is not installed on this host. No other
 `nodiscard` or `warn_unused_result` declaration exists in the repository, and the
 `-k 0` run reported no other failing object.
+
+---
+
+## D47 — `find_program(<var> qemu-arm-static qemu-arm)` reads its second name as a search path, so a host with only the unsuffixed qemu gets no emulator
+
+**WRONG — open, recorded 2027-01-01 and not fixed here.** Found by a reviewer
+reading the toolchain files; confirmed by reading CMake's documentation and by
+running CMake. `cmake/toolchains/miyoomini.cmake` (`find_program(_wreel_qemu_arm
+qemu-arm-static qemu-arm)`, in *Running cross-built tests*) and
+`cmake/toolchains/aarch64-handheld.cmake` (`find_program(_wreel_qemu_aarch64
+qemu-aarch64-static qemu-aarch64)`, the same block). `rk3326` and `h700` reach the
+second through that file; `miyoomini` the first.
+
+**Cause.** `find_program`'s short form is `find_program(<VAR> <name>
+[<path>...])`: one name, then search paths (CMake's `find_program` page, read
+2027-01-01; the page's search order lists "the paths specified by the PATHS
+option or in the short-hand version of the command"). Naming several programs
+takes the `NAMES` keyword. So the second argument, `qemu-arm` or `qemu-aarch64`,
+was never a fallback name: it is a directory to search, relative, and nothing is
+there.
+
+**Consequence.** Only the `-static` name is ever looked for. A host with
+only the unsuffixed `qemu-arm` (or `qemu-aarch64`) on `PATH` finds nothing, so `_wreel_qemu_arm` is unset,
+`WREEL_TEST_EMULATOR` is never set, and `cmake/Testing.cmake` leaves
+`CMAKE_CROSSCOMPILING_EMULATOR` unset. Then `ctest` runs the cross-built binary
+directly and depends on `binfmt_misc` with no `-L`, which the toolchain files say
+fails where the target's loader is not at its native path (`Could not open
+'/lib/ld-linux-aarch64.so.1'`). It also drops the D35 setup: without an emulator
+`SDL_RENDER_DRIVER=software` is not set, which is the condition D33's
+`test_entities` crash needs on the `miyoomini` build. Nothing is reported about
+it; the configure just omits the `Tests will run under emulator:` line.
+
+**Shown (run, 2027-01-01, CMake 3.25.1, `cmake -P` with `PATH` reduced to a
+directory holding only executable stand-ins named `qemu-arm` and
+`qemu-aarch64`):**
+
+| Call | Result |
+|---|---|
+| `find_program(V qemu-arm-static qemu-arm)` | `V-NOTFOUND` |
+| `find_program(V NAMES qemu-arm-static qemu-arm)` | the stand-in |
+| `find_program(V qemu-aarch64-static qemu-aarch64)` | `V-NOTFOUND` |
+| `find_program(V NAMES qemu-aarch64-static qemu-aarch64)` | the stand-in |
+
+**Not shown:** a full configure of either toolchain on such a host, and what
+`ctest` then does there. **Not affected on this host, and in the 2027-01-01
+`miyoomini` run:** both have the `-static` binaries, which the first name finds
+(the configure printed `Tests will run under emulator:
+/usr/bin/qemu-arm-static;...`), so the defect has not cost a run here.
+
+**Fix, for a follow-up:** the `NAMES` form in both files, keeping the
+static-first order:
+
+```cmake
+find_program(_wreel_qemu_arm NAMES qemu-arm-static qemu-arm)
+find_program(_wreel_qemu_aarch64 NAMES qemu-aarch64-static qemu-aarch64)
+```
+
+One thing to decide there: whether a non-static `qemu-arm` is a good enough
+emulator for `-L <sysroot>` runs. It reads the same options, and its shared
+libraries come from the host. The guess that it is has not been run.
