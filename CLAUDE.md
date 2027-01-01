@@ -159,11 +159,23 @@ requirement, and a type failing it produces a template error rather than a
 constraint diagnostic. Prefer traits over `enable_if` where either works; it reads
 better and the errors are less awful.
 
-### 2. Never ship Debian's cross-GCC output
+### 2. Never ship Debian 12's cross-GCC output
 
-Debian 12's `aarch64-linux-gnu-g++` links against glibc 2.36. That binary will not
-load on any handheld. Cross-GCC is a **compile-check** tool. Shippable binaries
-come from the device SDK containers.
+Debian 12's `aarch64-linux-gnu-g++` (GCC 12) targets glibc 2.36, and even
+against an older sysroot its static `libstdc++` and `libgcc_eh` pull in
+`GLIBC_2.32` to `2.36` symbols (`__libc_single_threaded`, `_dl_find_object`,
+`arc4random`). The constraint is the **glibc floor of the oldest firmware we
+target**: a shipped binary must not ask for a newer glibc than that. The
+relayed figures differ widely (PortMaster documents 2.31 as the floor for ports;
+Knulli about 2.43, ROCKNIX 2.44, stock V1.2.4 2.36 and stock V1.1.4 2.35,
+Ubuntu 22.04 by one secondary source; older stock firmware is 32-bit and a
+different question), so a GCC 12 binary loads on some and fails with
+`version 'GLIBC_2.36' not found` on others, V1.1.4 among them. Debian 12's
+cross-GCC, for armhf as for aarch64, is a **compile-check** tool. Shippable
+binaries come from a container whose compiler and libc are old enough, and pass
+a ceiling test where one exists. A new shippable target needs an old-enough
+compiler and libc in a container pinned as `h700`'s is, and a test that fails
+above its ceiling where one can be written.
 
 ### 3. Miyoo Mini has no GPU
 

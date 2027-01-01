@@ -22,9 +22,9 @@ Branch `feat/h700-handheld`, cut from `master` at `69cc1a6`.
 
 ## Why
 
-The operator asked on 2026-12-30 (in the coordinator's conversation) for "any
-work in example-project for building for Anbernic (h700) targets. That would be
-for the handheld ready demos like coppers, orchard and the like." That reverses
+On 2026-12-30 the operator asked (in the coordinator's conversation) for
+example-project to build for Anbernic H700 targets, for the handheld-ready demos
+such as coppers and orchard. That reverses
 the 2026-10-16 narrowing recorded in
 [TARGETS.md § Validation scope](../../docs/TARGETS.md#validation-scope-desktop-and-miyoomini)
 for `h700`. It does **not** reverse it for `rk3326`, which stays as it was.
@@ -130,8 +130,8 @@ when it could not read a binary's version needs.
 
 **The decision is enforced by the configure, because the preset alone did not
 carry it** (found by the second review, confirmed and fixed by the builder who
-owns the files). `cmake --preset h700 -DWREEL_SYSROOT=<sysroot>` is a shippable
-build too, and with no prefix it found Debian's GCC 12 on `PATH`, labelled the zip
+owns the files). `cmake --preset h700 -DWREEL_SYSROOT=<sysroot>` is labelled a
+shippable build too, and with no prefix it found Debian's GCC 12 on `PATH`, labelled the zip
 shippable, and would have built a bundle that does not load on glibc 2.31; only
 the `glibc_floor` ctest, which `bundle-portmaster` does not depend on, would have
 caught it. Now, on h700 only: whenever `WREEL_SYSROOT` is set
@@ -145,18 +145,22 @@ against a wrapper that makes the host's GCC 12 report 10.2.0 to CMake's
 compiler-id probe; **bullseye's real GCC 10.2.1 then passed the guard** at the
 configure of the operator's runs 2 and 3 (2026-12-30).
 
-**`CLAUDE.md` hard constraint 2** says never to ship Debian's cross-GCC output
-and that shippable binaries come from the device SDK containers. This route is
-still an exception to the first half, and not yet ratified: see open question 11.
+**`CLAUDE.md` hard constraint 2** said never to ship Debian's cross-GCC output
+and that shippable binaries come from the device SDK containers. This route was
+an exception to the first half, and the operator ratified a replacement text on
+2027-01-01 (open question 11), which now says what this route does: the rule is
+the glibc floor of the oldest firmware, and Debian **12's** cross-GCC is the
+compile-check tool.
 It ships **Debian 11's** cross-GCC output, from a container this repository
 defines and not a device SDK container, checked by the `glibc_floor` test. The
-constraint's stated reason is that Debian 12's cross GCC links glibc 2.36, so its
-binary will not load on a handheld. That reason is narrower than the sentence
-(see open question 11): the real constraint is the glibc floor of the oldest
-firmware targeted, and here the compiler is Debian 11's, its runtime was built
-against glibc 2.31, and the libraries are glibc 2.31's, all pinned. Whether the
-result really asks for no more than 2.31 was measured by the operator's third run (2026-12-30): highest `GLIBC_2.29`. A
-proposed replacement text is in open question 11, and `CLAUDE.md` is not edited.
+old constraint's stated reason was that Debian 12's cross GCC links glibc 2.36,
+so its binary would not load on a handheld. That reason was narrower than the
+sentence (see open question 11): the real constraint is the glibc floor of the
+oldest firmware targeted, as the ratified text now says, and here the compiler
+is Debian 11's, its runtime was built against glibc 2.31, and the libraries are
+glibc 2.31's, all pinned. Whether the result really asks for no more than 2.31
+was measured by the operator's third run (2026-12-30): highest `GLIBC_2.29`.
+The ratified text, and the proposal it came from, are in open question 11.
 
 ### 2. SDL2 stays the pinned 2.32.10, built shared and bundled, with backends loaded at run time
 
@@ -226,8 +230,7 @@ are not changed here.
 *Revised 2026-12-30:* the question went to the operator through the coordinator
 and is **answered**. Decision `dq-68a6097fa864` (raised in the coordinator's
 session; relayed): asked whether to use Knulli on a spare card, the operator
-answered, verbatim, "Stay on stock. We'll probe the failures and compatiblity".
-It replaces this section's first text, which recorded the question as
+chose to stay on stock and probe its failures and compatibility. It replaces this section's first text, which recorded the question as
 unanswered.
 
 - **Stock Anbernic firmware is the first device target.** The first run
@@ -647,8 +650,7 @@ as it was written. The Docker route's own entries are also in
 **Waiting on the operator** (the device run, and the items below)
 
 1. **Which firmware first?** Answered 2026-12-30: stock (decision 3,
-   `dq-68a6097fa864`, "Stay on stock. We'll probe the failures and
-   compatiblity"). Nothing has been built for one firmware in particular.
+   `dq-68a6097fa864`). Nothing has been built for one firmware in particular.
 2. **The operator's run of `scripts/h700-docker.sh`: done, 2026-12-30.** It
    builds `docker/h700.Dockerfile`, then runs the `h700-sysroot` preset in the
    image (configure with `-DWREEL_TARGET_FIRMWARE=portmaster`, build, `ctest` with
@@ -661,8 +663,10 @@ as it was written. The Docker route's own entries are also in
    decision. The details are in
    [DEVELOPMENT.md § Anbernic H700](../../docs/DEVELOPMENT.md#anbernic-h700).
 
-**Licence items, reported and not decided.** The bundles are **personal-use** until
-the operator decides these:
+**Licence items: decided** (personal use for now, 2027-01-01,
+dq-538de4f91141; to settle items 3–5 (malmen, the Coppers assets, a LICENSE
+file) before any sharing).
+The bundles are **personal-use** until then:
 
 3. **malmen / `emerald-droplets.xm`.** The credit is in orchard's `CREDITS.txt`
    and in the module's instrument names. Whether that meets the attribution
@@ -699,7 +703,19 @@ the operator decides these:
     checklist asks the operator to report that line
     ([docs/H700.md § 8](../../docs/H700.md#8-the-device-gated-questions),
     question 25).
-11. **`CLAUDE.md` hard constraint 2: for the operator to ratify.** It says
+11. **`CLAUDE.md` hard constraint 2: ratified 2027-01-01.** The operator
+    ratified the replacement text below in its short form, by decision
+    `dq-2aa6fea6e494` (raised in the coordinator's session and relayed by the
+    coordinator, message `c-a88e245af875`; **relayed**, not seen by this
+    session's agents). The short form is the proposal's heading and body with
+    one change to the compile-check sentence, which now reads "Debian 12's
+    cross-GCC, for armhf as for aarch64, is a **compile-check** tool", and
+    without the sentence "The containers differ in how far they are pinned:"
+    and the three per-container bullets under it, which the short form leaves
+    out; a reworded form of them is in
+    [docs/TARGETS.md § 2](../../docs/TARGETS.md#2-the-glibc-forward-compatibility-trap).
+    `CLAUDE.md` is edited to that text; what follows is the proposal as first
+    written, kept as the reasoning. Before ratification `CLAUDE.md` said
     Debian's cross-GCC output is never shipped, that such a binary "will not load
     on any handheld", and that shippable binaries come from the device SDK
     containers. Four things in it do not hold against the tree:
@@ -722,10 +738,12 @@ the operator decides these:
       unchecked downloads, while `h700`'s is pinned by digest, snapshot and
       SHA-256.
 
-    `CLAUDE.md` is deliberately not edited, and the operator should ratify a
-    text, or say to build differently, after the run shows `glibc_floor` passing.
-    The exception is recorded in `docs/TARGETS.md`. Proposed replacement for the
-    heading and body of "### 2":
+    `CLAUDE.md` was deliberately left unedited until the run showed
+    `glibc_floor` passing, which it did (2026-12-30, highest `GLIBC_2.29`), and
+    then ratified (above). How the route meets the ratified rule is recorded in
+    `docs/TARGETS.md` § 2.
+    Proposed replacement for the heading and body of "### 2", **as proposed**
+    (the ratified short form differs as described above):
 
     > ### 2. Never ship Debian 12's cross-GCC output
     >
@@ -771,13 +789,16 @@ the operator decides these:
     > pinned as `h700`'s is, and a test that fails above its ceiling where one
     > can be written.
 12. **Whether the generated Wayland protocol code needs the wayland-protocols
-    notices.** The shippable `libSDL2` is compiled with `wayland-scanner` output
-    generated from SDL's `wayland-protocols/*.xml`, whose MIT-style notices ask
-    to be kept in "all copies or substantial portions". The bundles carry the
-    16 `<copyright>` blocks verbatim (`SDL2-wayland-protocols-notices.txt`) to be
-    safe; whether the generated interface tables need them at all is a legal
-    call that is the operator's. SDL's `yuv2rgb` BSD-3 notice and libxmp's
-    prowizard MIT notice are staged as well, and so, after the second review,
+    notices.** **Decided: the notices stay in the bundles** (personal use for
+    now, 2027-01-01, dq-538de4f91141; to settle items 3–5 (malmen, the Coppers
+    assets, a LICENSE file) before any sharing). The shippable `libSDL2` is
+    compiled with `wayland-scanner` output generated from SDL's
+    `wayland-protocols/*.xml`, whose MIT-style notices ask to be kept in "all
+    copies or substantial portions". The bundles carry the 16 `<copyright>`
+    blocks verbatim (`SDL2-wayland-protocols-notices.txt`) to be safe; whether
+    the generated interface tables need them at all is left open, and they stay
+    while the bundles are personal-use. SDL's `yuv2rgb` BSD-3 notice and
+    libxmp's prowizard MIT notice are staged as well, and so, after the second review,
     are SDL's `imKStoUCS.c` (MIT/X11), libxmp's `docs/CREDITS` whole (it carries
     `miniz_tinfl.c`, `vorbis.c` and `mkstemp.c`), SDL2_image's XPaint GIF notice
     and excerpts for FreeType's `fthash.c` and libxmp's `lzw.c` and `xmf_load.c`.

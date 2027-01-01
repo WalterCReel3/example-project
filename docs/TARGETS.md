@@ -91,11 +91,10 @@ GUID-keyed mapping route serves only `rk3326` and `h700`, so it waits until they
 "re-enter the build scope" — and it records no reason for the narrowing itself.
 None is supplied here.
 
-**2026-12-30: `h700` is back in scope.** The operator's request, in the
-coordinator's conversation, as the
-[h700 snapshot](../planning/2026-12-29-h700-handheld/README.md#why) quotes it:
-"any work in example-project for building for Anbernic (h700) targets. That
-would be for the handheld ready demos like coppers, orchard and the like." That
+**2026-12-30: `h700` is back in scope.** The operator asked, in the
+coordinator's conversation, for builds for Anbernic H700 targets, for the
+handheld-ready demos such as coppers and orchard
+([h700 snapshot](../planning/2026-12-29-h700-handheld/README.md#why)). That
 reverses the narrowing for `h700` only. **`rk3326` stays narrowed**: it is still
 a preset that cross-compiles and it has had none of this work. **Its sysroot mode
 was changed, though**: the `WREEL_SYSROOT` branch of
@@ -236,19 +235,23 @@ requirements. Copy it to a handheld running an older glibc and you get:
 ./mygame: /lib/libc.so.6: version `GLIBC_2.36' not found
 ```
 
-Debian's cross-GCC is therefore **compile-check only**. It is genuinely useful
+Debian 12's cross-GCC is therefore **compile-check only**. It is genuinely useful
 for that — catching `-Werror` breakage and ABI mistakes fast without spinning a
-container — but never ship its output. **The one exception is the `h700-sysroot`
-route** ([§ 2a](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends)),
-which does not use Debian 12's compiler at all: it compiles with **Debian 11's
-own GCC 10 cross toolchain** against Debian 11's arm64 libraries, inside a
-container this repository defines (`docker/h700.Dockerfile`, apt pinned to one
-snapshot), so the glibc it asks for is 2.31 and not 2.36 (this section's reason
-for the rule does not apply to it). That is a decision of the h700 work,
-**awaiting the operator's ratification** (CLAUDE.md is not edited). It is now a
-result as far as a container goes: on 2026-12-30 the operator's third run built
-the image, compiled and linked with the real GCC 10.2.1 against bullseye's glibc
-2.31, and `glibc_floor` measured the highest `GLIBC_` at 2.29
+container — but never ship its output. **The `h700-sysroot` route is not an
+exception to that** ([§ 2a](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends)):
+it does not use Debian 12's compiler at all. It compiles with **Debian 11's own
+GCC 10 cross toolchain** against Debian 11's arm64 libraries, inside a container
+this repository defines (`docker/h700.Dockerfile`, apt pinned to one snapshot),
+so the glibc it asks for is 2.31 and not 2.36. That route is a decision of the
+h700 work, and the rule it meets was **ratified by the operator on 2027-01-01**
+in the short form of CLAUDE.md constraint 2, decision `dq-2aa6fea6e494`
+(relayed by the coordinator, message `c-a88e245af875`; **relayed**, not seen by
+this document's author). CLAUDE.md now says the constraint is the glibc floor of
+the oldest firmware targeted, and that Debian 12's cross-GCC is the
+compile-check tool. The route's glibc ceiling is now a result as far as a
+container goes: on 2026-12-30 the operator's third run built the image,
+compiled and linked with the real GCC 10.2.1 against bullseye's glibc 2.31, and
+`glibc_floor` measured the highest `GLIBC_` at 2.29
 (`cmd-20261230T215317Z-a581cb18fc00`). Nothing has run on a device.
 
 To find a device's actual glibc, on the device:
@@ -271,10 +274,36 @@ The 2.28 figure is also the toolchain sysroot's glibc
 so binaries from that container cannot exceed it. No device output of either
 command above is recorded, and stock firmware has not been checked separately.
 
-Shippable device binaries come from the device SDK container, which is built
-against a matching (old) glibc. Static-linking `libstdc++` and `libgcc`
+Shippable device binaries come from a container whose compiler and libc are old
+enough for the oldest firmware targeted, and pass a ceiling test where one
+exists: for the Miyoo Mini that is the device SDK container, for `h700` the
+container of § 2a. Static-linking `libstdc++` and `libgcc`
 (`-static-libstdc++ -static-libgcc`) removes the *C++* runtime half of the
 problem but not the libc half.
+
+**Where each target stands against that rule.** The ratified text asks every
+shippable build to come from a container whose compiler and libc are old enough
+and to pass a ceiling test where one exists. It asks **a new shippable target**
+for a container pinned as `h700`'s is and a ceiling test where one can be
+written. The targets differ in how far they meet that:
+
+- `h700` (`docker/h700.Dockerfile`, `scripts/h700-docker.sh`): pinned (base image
+  by digest, apt by one `snapshot.debian.org` state, CMake and patchelf by
+  SHA-256), **compiler-guarded** (a shippable h700 configure refuses GCC 11 or
+  newer) and **ceiling-tested** (`glibc_floor`, ceiling 2.31, label `shippable`).
+- `miyoomini` (`docker/miyoomini.Dockerfile`, GCC 8.3 against glibc 2.28): **not
+  pinned**. Its base image is built locally from an unpinned `git clone` of
+  `union-miyoomini-toolchain`, and its CMake, Ninja and patchelf are fixed by
+  version but downloaded with no checksum. It has **no** automated glibc ceiling
+  test. One binary from it loaded on a device.
+- `rk3326`: **not shippable, and the build does not say so.** It is outside the
+  validated build scope, yet `aarch64-handheld.cmake`'s "Device sysroot" mode
+  still labels the build shippable (no `-compile-check` in the bundle name,
+  "SHIPPABLE" in that file) and takes whatever `aarch64-linux-gnu-g++` is on
+  `PATH`, by default Debian 12's GCC 12, with no compiler guard and no
+  `glibc_floor`. Do not trust that label: a sysroot bundle for `rk3326` is
+  compile-check until it gets a pinned container and a ceiling test, as `h700`
+  has.
 
 > **The Miyoo Mini has its own reference document.** Everything learned about
 > that platform from running on it — the vendor SDL2 forks and what they can and
@@ -363,10 +392,9 @@ each:
   nothing on the dev box (**run**, 2026-12-30). Not tried.
 
 The operator was offered all three as one question: plain apt (recommended by
-the lead), mmdebstrap, or a Docker image. They chose Docker; their words were
-"Docker image.  _Don't_ we already rely on docker for other builds (like the
-miyoo mini?)" (relayed). So what is the operator's is the choice of Docker and
-the observation that the repository already relies on it for `miyoomini`. The
+the lead), mmdebstrap, or a Docker image. They chose Docker, noting that the
+repository already relies on it for `miyoomini` (relayed). So what is the
+operator's is the choice of Docker and that observation. The
 refusal of the downloader is theirs too (above). Everything else in this list,
 including each one-line reason for rejecting an alternative, is this record's own,
 written when the route changed.
@@ -409,9 +437,9 @@ under the floor of 2.31.
 
 **GCC 10 is enforced, not left to the preset.** A shippable h700 build is made
 only through bullseye's GCC 10, and **the `h700-sysroot` preset is the documented
-route to it.** Because `cmake --preset h700 -DWREEL_SYSROOT=...` is also a
-shippable build (a sysroot is what makes one) and would otherwise have found
-Debian's GCC 12 on `PATH`, `cmake/toolchains/h700.cmake` and
+route to it.** Because `cmake --preset h700 -DWREEL_SYSROOT=...` is also
+labelled shippable by the build (a sysroot sets the label) and would otherwise
+have found Debian's GCC 12 on `PATH`, `cmake/toolchains/h700.cmake` and
 `cmake/ProjectOptions.cmake` apply the rule to every h700 configure that has a
 sysroot, whichever way it was reached:
 
@@ -550,8 +578,8 @@ request, run on an RG35XX Plus on V1.2.4-260522), rated about 85% for the RG35XX
 family and about 65% for the RG28XX, and **untested on a device**; the bundle
 ships a survey launcher to measure it
 ([H700.md](H700.md#start-here-model-firmware-version-copy-survey-demos)). The
-operator chose stock as the first target (decision `dq-68a6097fa864`, answered:
-"Stay on stock. We'll probe the failures and compatiblity"), so the first run
+operator chose stock as the first target (decision `dq-68a6097fa864`), to probe
+its failures and compatibility, so the first run
 measures and is not expected to make every demo work.
 
 **Expected to fail, or to need a decision, at the first real build**, from the
