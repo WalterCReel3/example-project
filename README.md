@@ -43,8 +43,9 @@ Full detail, and the three constraints that drive every design decision here, in
 The short version of those constraints:
 
 1. **C++17 is the ceiling** — the Miyoo Mini toolchain is GCC 8.3.
-2. **Never ship Debian's cross-GCC output** — glibc 2.36 binaries won't load on
-   a handheld. Device SDK containers exist for this.
+2. **Never ship Debian 12's cross-GCC output**: a shipped binary must not ask
+   for a newer glibc than the oldest firmware we target; shippable builds come
+   from pinned containers with an old-enough compiler and libc.
 3. **Miyoo Mini has no GPU at all** — `gfx::renderer` without a GPU is the
    baseline, not a fallback.
 

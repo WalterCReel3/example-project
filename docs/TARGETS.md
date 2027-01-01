@@ -245,8 +245,11 @@ own GCC 10 cross toolchain** against Debian 11's arm64 libraries, inside a
 container this repository defines (`docker/h700.Dockerfile`, apt pinned to one
 snapshot), so the glibc it asks for is 2.31 and not 2.36 (this section's reason
 for the rule does not apply to it). That is a decision of the h700 work,
-**awaiting the operator's ratification** (CLAUDE.md is not edited). It is now a
-result as far as a container goes: on 2026-12-30 the operator's third run built
+**ratified by the operator on 2027-01-01** in the "Short form" of CLAUDE.md
+constraint 2, decision `dq-2aa6fea6e494` (relayed by the coordinator, message
+`c-a88e245af875`; **relayed**, not seen by this document's author). CLAUDE.md
+now says the constraint is the glibc floor of the oldest firmware targeted, and
+that Debian 12's cross-GCC is the compile-check tool. It is now a result as far as a container goes: on 2026-12-30 the operator's third run built
 the image, compiled and linked with the real GCC 10.2.1 against bullseye's glibc
 2.31, and `glibc_floor` measured the highest `GLIBC_` at 2.29
 (`cmd-20261230T215317Z-a581cb18fc00`). Nothing has run on a device.
@@ -275,6 +278,28 @@ Shippable device binaries come from the device SDK container, which is built
 against a matching (old) glibc. Static-linking `libstdc++` and `libgcc`
 (`-static-libstdc++ -static-libgcc`) removes the *C++* runtime half of the
 problem but not the libc half.
+
+**Where each target stands against that rule.** The ratified text asks for a
+container whose compiler and libc are old enough, pinned as `h700`'s is, and a
+ceiling test where one can be written. The containers differ in how far they
+meet that:
+
+- `h700` (`docker/h700.Dockerfile`, `scripts/h700-docker.sh`): pinned (base image
+  by digest, apt by one `snapshot.debian.org` state, CMake and patchelf by
+  SHA-256), **compiler-guarded** (a shippable h700 configure refuses GCC 11 or
+  newer) and **ceiling-tested** (`glibc_floor`, ceiling 2.31, label `shippable`).
+- `miyoomini` (`docker/miyoomini.Dockerfile`, GCC 8.3 against glibc 2.28): **not
+  pinned**. Its base image is built locally from an unpinned `git clone` of
+  `union-miyoomini-toolchain`, and its CMake, Ninja and patchelf are fixed by
+  version but downloaded with no checksum. It has **no** automated glibc ceiling
+  test. One binary from it loaded on a device.
+- `rk3326`: **not shippable, and the build does not say so.** It is outside the
+  validated build scope, yet `aarch64-handheld.cmake`'s "Device sysroot" mode
+  still labels the build shippable (no `-compile-check` in the bundle name,
+  "SHIPPABLE" in that file) and takes whatever `aarch64-linux-gnu-g++` is on
+  `PATH`, by default Debian 12's GCC 12, with no compiler guard and no
+  `glibc_floor`. Do not trust that label: a sysroot bundle for `rk3326` is
+  compile-check until it gets what `h700` has.
 
 > **The Miyoo Mini has its own reference document.** Everything learned about
 > that platform from running on it — the vendor SDL2 forks and what they can and

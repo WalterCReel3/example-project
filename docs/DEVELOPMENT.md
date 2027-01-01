@@ -95,10 +95,13 @@ targets.
 `crossbuild-essential-armhf crossbuild-essential-arm64 qemu-user-static binfmt-support patchelf`
 
 Read [TARGETS.md § the glibc forward-compatibility trap](TARGETS.md#2-the-glibc-forward-compatibility-trap)
-before using these. Short version: **Debian's cross-GCC is for compile-checking
-only.** It links against bookworm's glibc 2.36 and its output will not run on any
-handheld. It is still worth having — it catches `-Werror` and ABI problems in
-seconds rather than minutes.
+before using these. Short version: the constraint is the **glibc floor of the
+oldest firmware targeted**, and **Debian 12's cross-GCC is a compile-check
+tool.** It targets bookworm's glibc 2.36, and even against an older sysroot its
+static runtime asks for `GLIBC_2.32` to `2.36` symbols, so its output fails to
+load on firmware below that. Shippable builds come from a pinned container whose
+compiler and libc are old enough. The cross-GCC is still worth having: it
+catches `-Werror` and ABI problems in seconds rather than minutes.
 
 `qemu-user-static` + `binfmt-support` register ARM binary handlers with the
 kernel, which means cross-built **test binaries execute directly on your dev
