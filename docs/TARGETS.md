@@ -238,21 +238,21 @@ requirements. Copy it to a handheld running an older glibc and you get:
 
 Debian's cross-GCC is therefore **compile-check only**. It is genuinely useful
 for that — catching `-Werror` breakage and ABI mistakes fast without spinning a
-container — but never ship its output. **The one exception is the `h700-sysroot`
-route** ([§ 2a](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends)),
-which does not use Debian 12's compiler at all: it compiles with **Debian 11's
-own GCC 10 cross toolchain** against Debian 11's arm64 libraries, inside a
-container this repository defines (`docker/h700.Dockerfile`, apt pinned to one
-snapshot), so the glibc it asks for is 2.31 and not 2.36 (this section's reason
-for the rule does not apply to it). That is a decision of the h700 work,
-**ratified by the operator on 2027-01-01** in the "Short form" of CLAUDE.md
-constraint 2, decision `dq-2aa6fea6e494` (relayed by the coordinator, message
-`c-a88e245af875`; **relayed**, not seen by this document's author). CLAUDE.md
-now says the constraint is the glibc floor of the oldest firmware targeted, and
-that Debian 12's cross-GCC is the compile-check tool. It is now a result as far as a container goes: on 2026-12-30 the operator's third run built
-the image, compiled and linked with the real GCC 10.2.1 against bullseye's glibc
-2.31, and `glibc_floor` measured the highest `GLIBC_` at 2.29
-(`cmd-20261230T215317Z-a581cb18fc00`). Nothing has run on a device.
+container — but never ship its output. **The `h700-sysroot` route is not an
+exception to that** ([§ 2a](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends)):
+it does not use Debian 12's compiler at all. It compiles with **Debian 11's own
+GCC 10 cross toolchain** against Debian 11's arm64 libraries, inside a container
+this repository defines (`docker/h700.Dockerfile`, apt pinned to one snapshot),
+so the glibc it asks for is 2.31 and not 2.36. That route is a decision of the
+h700 work, and the rule it meets was **ratified by the operator on 2027-01-01**
+in the "Short form" of CLAUDE.md constraint 2, decision `dq-2aa6fea6e494`
+(relayed by the coordinator, message `c-a88e245af875`; **relayed**, not seen by
+this document's author). CLAUDE.md now says the constraint is the glibc floor of
+the oldest firmware targeted, and that Debian 12's cross-GCC is the
+compile-check tool. It is now a result as far as a container goes: on
+2026-12-30 the operator's third run built the image, compiled and linked with
+the real GCC 10.2.1 against bullseye's glibc 2.31, and `glibc_floor` measured
+the highest `GLIBC_` at 2.29 (`cmd-20261230T215317Z-a581cb18fc00`). Nothing has run on a device.
 
 To find a device's actual glibc, on the device:
 
@@ -274,15 +274,18 @@ The 2.28 figure is also the toolchain sysroot's glibc
 so binaries from that container cannot exceed it. No device output of either
 command above is recorded, and stock firmware has not been checked separately.
 
-Shippable device binaries come from the device SDK container, which is built
-against a matching (old) glibc. Static-linking `libstdc++` and `libgcc`
+Shippable device binaries come from a container whose compiler and libc are old
+enough for the oldest firmware targeted, and pass a ceiling test where one
+exists: for the Miyoo Mini that is the device SDK container, for `h700` the
+container of § 2a. Static-linking `libstdc++` and `libgcc`
 (`-static-libstdc++ -static-libgcc`) removes the *C++* runtime half of the
 problem but not the libc half.
 
-**Where each target stands against that rule.** The ratified text asks for a
-container whose compiler and libc are old enough, pinned as `h700`'s is, and a
-ceiling test where one can be written. The containers differ in how far they
-meet that:
+**Where each target stands against that rule.** The ratified text asks every
+shippable build for a container whose compiler and libc are old enough and a
+ceiling test where one exists, and asks **a new shippable target** for a
+container pinned as `h700`'s is and a ceiling test where one can be written.
+The containers differ in how far they meet that:
 
 - `h700` (`docker/h700.Dockerfile`, `scripts/h700-docker.sh`): pinned (base image
   by digest, apt by one `snapshot.debian.org` state, CMake and patchelf by

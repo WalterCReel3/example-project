@@ -153,13 +153,14 @@ the glibc floor of the oldest firmware, and Debian **12's** cross-GCC is the
 compile-check tool.
 It ships **Debian 11's** cross-GCC output, from a container this repository
 defines and not a device SDK container, checked by the `glibc_floor` test. The
-constraint's stated reason is that Debian 12's cross GCC links glibc 2.36, so its
-binary will not load on a handheld. That reason is narrower than the sentence
-(see open question 11): the real constraint is the glibc floor of the oldest
-firmware targeted (the ratified text says so), and here the compiler is Debian 11's, its runtime was built
-against glibc 2.31, and the libraries are glibc 2.31's, all pinned. Whether the
-result really asks for no more than 2.31 was measured by the operator's third run (2026-12-30): highest `GLIBC_2.29`. The
-ratified text, and the proposal it came from, are in open question 11.
+old constraint's stated reason was that Debian 12's cross GCC links glibc 2.36,
+so its binary would not load on a handheld. That reason was narrower than the
+sentence (see open question 11): the real constraint is the glibc floor of the
+oldest firmware targeted, as the ratified text now says, and here the compiler
+is Debian 11's, its runtime was built against glibc 2.31, and the libraries are
+glibc 2.31's, all pinned. Whether the result really asks for no more than 2.31
+was measured by the operator's third run (2026-12-30): highest `GLIBC_2.29`.
+The ratified text, and the proposal it came from, are in open question 11.
 
 ### 2. SDL2 stays the pinned 2.32.10, built shared and bundled, with backends loaded at run time
 
@@ -664,7 +665,9 @@ as it was written. The Docker route's own entries are also in
    decision. The details are in
    [DEVELOPMENT.md § Anbernic H700](../../docs/DEVELOPMENT.md#anbernic-h700).
 
-**Licence items: decided** (personal use for now, 2027-01-01, dq-538de4f91141; to settle items 3–5 (malmen, the Coppers assets, a LICENSE file) before any sharing).
+**Licence items: decided** (personal use for now, 2027-01-01,
+dq-538de4f91141; to settle items 3–5 (malmen, the Coppers assets, a LICENSE
+file) before any sharing).
 The bundles are **personal-use** until then:
 
 3. **malmen / `emerald-droplets.xm`.** The credit is in orchard's `CREDITS.txt`
@@ -709,8 +712,10 @@ The bundles are **personal-use** until then:
     session's agents). The "Short form" is the proposal's heading and body with
     one change to the compile-check sentence, which now reads "Debian 12's
     cross-GCC, for armhf as for aarch64, is a **compile-check** tool", and
-    without the sentence "The containers differ in how far they are pinned:" and the three per-container bullets under it, which the short form leaves out and
-    which stay in [docs/TARGETS.md § 2](../../docs/TARGETS.md#2-the-glibc-forward-compatibility-trap).
+    without the sentence "The containers differ in how far they are pinned:"
+    and the three per-container bullets under it, which the short form leaves
+    out; a reworded form of them is in
+    [docs/TARGETS.md § 2](../../docs/TARGETS.md#2-the-glibc-forward-compatibility-trap).
     `CLAUDE.md` is edited to that text; what follows is the proposal as first
     written, kept as the reasoning. Before ratification `CLAUDE.md` said
     Debian's cross-GCC output is never shipped, that such a binary "will not load
@@ -785,13 +790,16 @@ The bundles are **personal-use** until then:
     > pinned as `h700`'s is, and a test that fails above its ceiling where one
     > can be written.
 12. **Whether the generated Wayland protocol code needs the wayland-protocols
-    notices.** **Decided** (personal use for now, 2027-01-01, dq-538de4f91141; to settle items 3–5 (malmen, the Coppers assets, a LICENSE file) before any sharing). The shippable `libSDL2` is compiled with `wayland-scanner` output
-    generated from SDL's `wayland-protocols/*.xml`, whose MIT-style notices ask
-    to be kept in "all copies or substantial portions". The bundles carry the
-    16 `<copyright>` blocks verbatim (`SDL2-wayland-protocols-notices.txt`) to be
-    safe; whether the generated interface tables need them at all is a legal
-    call that is the operator's. SDL's `yuv2rgb` BSD-3 notice and libxmp's
-    prowizard MIT notice are staged as well, and so, after the second review,
+    notices.** **Decided: the notices stay in the bundles** (personal use for
+    now, 2027-01-01, dq-538de4f91141; to settle items 3–5 (malmen, the Coppers
+    assets, a LICENSE file) before any sharing). The shippable `libSDL2` is
+    compiled with `wayland-scanner` output generated from SDL's
+    `wayland-protocols/*.xml`, whose MIT-style notices ask to be kept in "all
+    copies or substantial portions". The bundles carry the 16 `<copyright>`
+    blocks verbatim (`SDL2-wayland-protocols-notices.txt`) to be safe; whether
+    the generated interface tables need them at all is left open, and they stay
+    while the bundles are personal-use. SDL's `yuv2rgb` BSD-3 notice and
+    libxmp's prowizard MIT notice are staged as well, and so, after the second review,
     are SDL's `imKStoUCS.c` (MIT/X11), libxmp's `docs/CREDITS` whole (it carries
     `miniz_tinfl.c`, `vorbis.c` and `mkstemp.c`), SDL2_image's XPaint GIF notice
     and excerpts for FreeType's `fthash.c` and libxmp's `lzw.c` and `xmf_load.c`.

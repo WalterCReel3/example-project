@@ -99,7 +99,7 @@ before using these. Short version: the constraint is the **glibc floor of the
 oldest firmware targeted**, and **Debian 12's cross-GCC is a compile-check
 tool.** It targets bookworm's glibc 2.36, and even against an older sysroot its
 static runtime asks for `GLIBC_2.32` to `2.36` symbols, so its output fails to
-load on firmware below that. Shippable builds come from a pinned container whose
+load on firmware below that. Shippable builds come from a container whose
 compiler and libc are old enough. The cross-GCC is still worth having: it
 catches `-Werror` and ABI problems in seconds rather than minutes.
 
@@ -335,7 +335,11 @@ cmake --build --preset rk3326
 ctest --preset rk3326      # test binaries run under qemu-user-static
 ```
 
-For a shippable build, add a device sysroot:
+A device sysroot builds against the device's own libraries. It is still
+compile-check, not shippable: the compiler is whatever `aarch64-linux-gnu-g++`
+is on `PATH`, by default Debian 12's GCC 12, with no compiler guard and no
+`glibc_floor` test, which is the output CLAUDE.md constraint 2 says not to ship
+([TARGETS.md § 2](TARGETS.md#2-the-glibc-forward-compatibility-trap)):
 
 ```sh
 cmake --preset rk3326 -DWREEL_SYSROOT=/path/to/device/rootfs \
