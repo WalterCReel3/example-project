@@ -72,5 +72,84 @@ function(wreel_add_test name)
         list(APPEND test_environment "SDL_RENDER_DRIVER=software")
     endif()
 
+    # No RPATH is built in when SDL2 is shared and dlopen()s its backends
+    # (cmake/ProjectOptions.cmake), so the loader has to be told where this
+    # build tree's libSDL2 is, as the launch script tells it where the
+    # bundle's is.
+    if(WREEL_SDL2_DLOPEN_BACKENDS)
+        list(APPEND test_environment
+            "LD_LIBRARY_PATH=${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
+    endif()
+
     set_tests_properties(${name} PROPERTIES ENVIRONMENT "${test_environment}")
 endfunction()
+
+# Every shipped executable, and libSDL2, must load on a glibc no newer than the
+# floor. A sysroot build links glibc 2.31 headers and libraries, but the GCC 12
+# runtime it also links was built against 2.36, so a symbol newer than the
+# sysroot can say is possible and only the finished ELF shows it.
+#
+# Registered at the end of the top-level directory, because the demos and tools
+# are defined after this file is included. Test executables are not shipped and
+# are not checked.
+set(WREEL_GLIBC_FLOOR "2.31" CACHE STRING
+    "Highest GLIBC_x.y a shipped binary may need (sysroot builds)")
+
+function(_wreel_collect_executables dir out)
+    set(found "")
+    get_property(targets DIRECTORY "${dir}" PROPERTY BUILDSYSTEM_TARGETS)
+    foreach(target IN LISTS targets)
+        get_target_property(type ${target} TYPE)
+        get_target_property(source_dir ${target} SOURCE_DIR)
+        cmake_path(IS_PREFIX CMAKE_SOURCE_DIR "${source_dir}" NORMALIZE in_source)
+        cmake_path(IS_PREFIX CMAKE_BINARY_DIR "${source_dir}" NORMALIZE in_build)
+        set(tests_dir "${CMAKE_SOURCE_DIR}/tests")
+        cmake_path(IS_PREFIX tests_dir "${source_dir}" NORMALIZE in_tests)
+        if(type STREQUAL "EXECUTABLE" AND in_source AND NOT in_build
+                AND NOT in_tests)
+            list(APPEND found ${target})
+        endif()
+    endforeach()
+    get_property(subdirs DIRECTORY "${dir}" PROPERTY SUBDIRECTORIES)
+    foreach(subdir IN LISTS subdirs)
+        _wreel_collect_executables("${subdir}" below)
+        list(APPEND found ${below})
+    endforeach()
+    set(${out} ${found} PARENT_SCOPE)
+endfunction()
+
+function(_wreel_add_glibc_floor_test)
+    _wreel_collect_executables("${CMAKE_SOURCE_DIR}" executables)
+    set(files "")
+    foreach(target IN LISTS executables)
+        list(APPEND files "$<TARGET_FILE:${target}>")
+    endforeach()
+    # SDL2 is shared in this mode and ships beside the binaries.
+    if(WREEL_SDL2_TARGET AND TARGET ${WREEL_SDL2_TARGET})
+        list(APPEND files "$<TARGET_SONAME_FILE:${WREEL_SDL2_TARGET}>")
+    endif()
+    if(NOT files)
+        message(FATAL_ERROR "glibc_floor found nothing to check.")
+    endif()
+
+    add_test(NAME glibc_floor
+        COMMAND "${CMAKE_SOURCE_DIR}/scripts/check-glibc-floor.sh"
+                --max "${WREEL_GLIBC_FLOOR}" ${files})
+    # The script runs on the host, not under the emulator.
+    set_tests_properties(glibc_floor PROPERTIES
+        LABELS "shippable"
+        ENVIRONMENT "WREEL_TOOLCHAIN_PREFIX=${WREEL_TOOLCHAIN_PREFIX}")
+
+    # The checker's own tests: a stand-in readelf, so they need no target files
+    # and run on the host like the check itself.
+    add_test(NAME glibc_floor_script
+        COMMAND "${CMAKE_SOURCE_DIR}/scripts/test-check-glibc-floor.sh")
+    set_tests_properties(glibc_floor_script PROPERTIES LABELS "shippable")
+    message(STATUS "glibc floor ${WREEL_GLIBC_FLOOR}: checking ${executables} "
+                   "and ${WREEL_SDL2_TARGET}")
+endfunction()
+
+if(WREEL_BUILD_IS_SHIPPABLE AND WREEL_SDL2_DLOPEN_BACKENDS)
+    cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}"
+        CALL _wreel_add_glibc_floor_test)
+endif()

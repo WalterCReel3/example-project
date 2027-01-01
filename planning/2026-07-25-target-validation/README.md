@@ -28,6 +28,24 @@ Miyoo Mini Plus are recorded in [results.md](results.md) from 2026-07-28
 `rk3326` and `h700` have run only under qemu. All three are outside the current
 validation scope ([docs/TARGETS.md § Validation scope](../../docs/TARGETS.md#validation-scope-desktop-and-miyoomini)).
 
+**Updated 2026-12-30:** `h700` is back in the validation scope at the operator's
+request; `rk3326` and `steam` are not. For `h700`, "have run only under qemu"
+is still the state of play, in more detail: compile-check against glibc 2.36 and
+qemu with Debian's loader, run; the shippable glibc 2.31 build, and qemu with
+that loader, **run in the Docker image by the operator on 2026-12-30** (three runs of `scripts/h700-docker.sh`; the third, `cmd-20261230T215317Z-a581cb18fc00`, exited 0: `ctest` 33/33 under qemu with Debian 11's arm64 libc, highest `GLIBC_2.29`); hardware, never.
+Its device runs are listed in [docs/H700.md](../../docs/H700.md), and the
+snapshot is [2026-12-29-h700-handheld](../2026-12-29-h700-handheld/README.md).
+
+**Updated 2027-01-01:** the operator's final-gate command on `2c15cf2` re-ran
+`scripts/h700-docker.sh` (exit 0, nothing recompiled, `ctest` 33/33) and also ran
+`miyoomini` in its GCC 8.3.0 container: a Release build of 562 steps under
+`-Werror` with 0 warnings, and `ctest` 28/28 under `qemu-arm-static` with the D35
+software-render setup (the setup relayed; the kept log does not show it). That is
+an emulator run of the branch tip, not a device run: the Miyoo Mini hardware
+record above is unchanged. The `h700` zip's sha256 differs from run to run, so
+each figure belongs to its run
+([the final gate](../2026-12-29-h700-handheld/README.md#the-final-gate-2027-01-01)).
+
 This is the cheapest high-value work available. Every hour here removes guesses
 from the foundation the rest of the project sits on.
 
@@ -57,7 +75,7 @@ authoritative record — this list is kept for the reasoning, not the checklist.
 | `steam` | needs the sniper container | glibc targeting, static libstdc++. **Out of the current validation scope** (desktop and `miyoomini`, [docs/TARGETS.md](../../docs/TARGETS.md#validation-scope-desktop-and-miyoomini)); never configured, still open |
 | ~~`docker/miyoomini.Dockerfile`~~ | ~~needs Docker + upstream base image~~ | **DONE 2026-07-27.** Both images build; the CMake/Ninja layering works and is needed exactly as predicted, since buster's CMake 3.13 cannot read the presets. One wrinkle worth knowing: run commands with `bash -c`, not `bash -lc` — a login shell re-reads `/etc/profile` and discards the image's `PATH`, so the layered CMake loses to buster's |
 | ~~any real hardware~~ | ~~needs a device~~ | **Miyoo Mini Plus: DONE 2026-07-28** (OnionOS; video driver `Mini`, input, audio, but nothing on the panel); display path first drew 2026-07-30 (stock firmware), and since — see [results.md](results.md). No Anbernic or TrimUI device has been run |
-| Mali GLES2 on `rk3326` / `h700` | needs a device | **Out of the current validation scope** (desktop and `miyoomini`, [docs/TARGETS.md](../../docs/TARGETS.md#validation-scope-desktop-and-miyoomini)); build-verified only, still open. **new since 2026-07-26.** Both now request an accelerated render driver and can build `gfx::gles2`. If a firmware's vendor blobs do not expose a working GLES2 context, `gfx::renderer` degrades to software and the game still runs — that is what `PreferAccelerated` is for — but `gfx::gles2` cannot, and would throw at context creation |
+| Mali GLES2 on `rk3326` / `h700` | needs a device | **`rk3326` is out of the current validation scope; `h700` re-entered it 2026-12-30** ([docs/TARGETS.md](../../docs/TARGETS.md#validation-scope-desktop-and-miyoomini)); build-verified only, still open for both. For `h700` it is [docs/H700.md](../../docs/H700.md) questions 5 to 8. **new since 2026-07-26.** Both now request an accelerated render driver and can build `gfx::gles2`. If a firmware's vendor blobs do not expose a working GLES2 context, `gfx::renderer` degrades to software and the game still runs — that is what `PreferAccelerated` is for — but `gfx::gles2` cannot, and would throw at context creation |
 
 Resolved since this was written:
 

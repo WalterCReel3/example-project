@@ -10,10 +10,14 @@
 # offers instead of leaving you to infer it from a crash.
 
 add_executable(wreel-probe
-    main.cc)
+    main.cc
+    input.cc)
 
 wreel_set_target_defaults(wreel-probe)
 
+# --input applies the same controller mappings a demo's rig::Pad does, which is
+# what wreel::rig is here for.
+#
 # Deliberately does not link wreel::gfx. The probe reports what the *device*
 # offers, so it should not depend on our renderers being able to run there — and
 # for GL it needs two entry points, which it resolves itself.
@@ -21,6 +25,7 @@ target_link_libraries(wreel-probe PRIVATE
     wreel::util
     wreel::posix
     wreel::audio
+    wreel::rig
     ${WREEL_SDL2_TARGET})
 
 target_compile_definitions(wreel-probe PRIVATE

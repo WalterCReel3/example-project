@@ -6,15 +6,21 @@
 //
 // Exits non-zero if SDL cannot initialise video at all. Every other finding is
 // reported and leaves the exit status at zero.
+//
+// `--input [seconds]` is a different job: press each control and read off what
+// index it arrives as, to write a controller mapping. See input.cc.
 
 #include <SDL.h>
 
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include <vector>
 
 #include <audio/device.hpp>
+
+#include "input.hpp"
 
 #if defined(WREEL_PROBE_GL)
 // SDL's bundled Khronos headers, for the types and enums only. No GL library is
@@ -340,10 +346,55 @@ void report_gl()
 #endif
 }
 
+constexpr int default_input_seconds = 20;
+
+void usage(std::FILE* out)
+{
+    std::fprintf(out,
+                 "usage: wreel-probe              report what this device "
+                 "offers\n"
+                 "       wreel-probe --input [seconds]\n"
+                 "                               log every joystick event for "
+                 "that long (default %d),\n"
+                 "                               to write a controller "
+                 "mapping; hold any control\n"
+                 "                               for 3 s to stop early\n",
+                 default_input_seconds);
+}
+
 } // namespace
 
-int main(int, char**)
+int main(int argc, char** argv)
 {
+    if (argc > 1) {
+        if (std::strcmp(argv[1], "--help") == 0 ||
+            std::strcmp(argv[1], "-h") == 0) {
+            usage(stdout);
+            return 0;
+        }
+        if (std::strcmp(argv[1], "--input") == 0 && argc <= 3) {
+            int seconds = default_input_seconds;
+            if (argc == 3) {
+                char* end = nullptr;
+                const long parsed = std::strtol(argv[2], &end, 10);
+                if (end == argv[2] || *end != '\0' || parsed < 1 ||
+                    parsed > 3600) {
+                    usage(stderr);
+                    return 2;
+                }
+                seconds = static_cast<int>(parsed);
+            }
+            return run_input_mode(seconds);
+        }
+        usage(stderr);
+        return 2;
+    }
+
+    // Line-buffered so a crash or a kill part-way through the report keeps what
+    // was printed; a launcher redirects stdout to a file, which is otherwise
+    // fully buffered.
+    std::setvbuf(stdout, nullptr, _IOLBF, 0);
+
     // Renderers are additive now, so this lists what is compiled in rather than
     // naming the one selected backend.
     std::printf("wreel-probe %s  [target: %s, renderers: renderer%s]\n",

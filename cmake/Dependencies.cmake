@@ -101,8 +101,11 @@ if(WREEL_DEP_CACHE)
         "url.file://${WREEL_DEP_CACHE}/github.com/.insteadOf")
     set(ENV{GIT_CONFIG_VALUE_${_wreel_n}} "https://github.com/")
     math(EXPR _wreel_n "${_wreel_n} + 1")
-    # git >= 2.38.1 refuses the file transport for a submodule clone, which is
-    # how SDL2_ttf gets FreeType and SDL2_mixer gets libxmp from the mirror.
+    # A submodule clone refuses the file transport unless protocol.file.allow is
+    # set (upstream git >= 2.38.1; distributions backport it, Debian 11's 2.30.2
+    # included), and SDL2_ttf gets FreeType and SDL2_mixer gets libxmp that way
+    # from the mirror. git < 2.31 ignores all of these GIT_CONFIG_* variables, so
+    # there the same two settings belong in a git config file.
     set(ENV{GIT_CONFIG_KEY_${_wreel_n}} "protocol.file.allow")
     set(ENV{GIT_CONFIG_VALUE_${_wreel_n}} "always")
     math(EXPR _wreel_n "${_wreel_n} + 1")
@@ -126,6 +129,172 @@ if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.0)
     set(CMAKE_POLICY_VERSION_MINIMUM 3.5 CACHE STRING
         "Floor for third-party cmake_minimum_required under CMake 4.x" FORCE)
 endif()
+
+# ---------------------------------------------------------------------------
+# SDL2 for a sysroot build: backends dlopen()ed, absence fails the configure
+# ---------------------------------------------------------------------------
+#
+# Only when the toolchain sets WREEL_SDL2_DLOPEN_BACKENDS (h700 with a sysroot).
+#
+# SDL2's own configure drops a backend whose headers or libraries it cannot find
+# and carries on: "Unable to found the alsa development library" is a WARNING,
+# and the build succeeds with no ALSA driver in it. A sysroot build is the one
+# that ships, so there that is an error. What is checked is not the SDL_ALSA
+# option, which says what was asked for, but the generated config header, which
+# says what SDL will compile.
+
+# SDL2's configure finds backends by running pkg-config in this process, with
+# whatever PKG_CONFIG_LIBDIR the toolchain file left in the environment. If that
+# had not taken, the host's x86 .pc files would answer instead and the build
+# would configure "successfully" with host headers in it. Ask the same
+# pkg-config the same question and require the answer to point into the sysroot.
+function(_wreel_check_pkg_config_confined)
+    find_program(_wreel_pkg_config NAMES pkg-config pkgconf)
+    if(NOT _wreel_pkg_config)
+        message(FATAL_ERROR
+            "pkg-config is not installed. SDL2 finds KMSDRM, Wayland, PulseAudio "
+            "and EGL through it, and without it every one of them would be "
+            "dropped without a word.")
+    endif()
+    execute_process(
+        COMMAND "${_wreel_pkg_config}" --cflags-only-I --libs-only-L libdrm
+        OUTPUT_VARIABLE _flags ERROR_VARIABLE _err
+        RESULT_VARIABLE _rc OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(NOT _rc EQUAL 0)
+        message(FATAL_ERROR
+            "pkg-config cannot find libdrm in the sysroot '${WREEL_SYSROOT}':\n"
+            "  ${_err}\n  PKG_CONFIG_LIBDIR=$ENV{PKG_CONFIG_LIBDIR}\n"
+            "${WREEL_SYSROOT_HELP}")
+    endif()
+    separate_arguments(_flag_list UNIX_COMMAND "${_flags}")
+
+    # What a flag's path must start with. A sysroot prefixes everything its .pc
+    # files print. The root directory has no prefix to see, so there the flags
+    # can only say "under /usr/", and pkg-config leaves out a -L for a directory
+    # it takes to be a system one, so they cannot say which architecture. The
+    # libdir variable is never left out, and for the arm64 packages' .pc files it
+    # is /usr/lib/aarch64-linux-gnu, where the host's own is x86_64-linux-gnu.
+    set(_outside "")
+    if(WREEL_SYSROOT STREQUAL "/")
+        set(_inside_I "/usr/")
+        set(_inside_L "/usr/lib/aarch64-linux-gnu")
+        execute_process(
+            COMMAND "${_wreel_pkg_config}" --variable=libdir libdrm
+            OUTPUT_VARIABLE _libdir RESULT_VARIABLE _libdir_rc
+            OUTPUT_STRIP_TRAILING_WHITESPACE)
+        if(NOT _libdir_rc EQUAL 0 OR NOT _libdir STREQUAL _inside_L)
+            list(APPEND _outside "libdir=${_libdir}")
+        endif()
+    else()
+        set(_inside_I "${WREEL_SYSROOT}/")
+        set(_inside_L "${WREEL_SYSROOT}/")
+    endif()
+    foreach(_flag IN LISTS _flag_list)
+        string(SUBSTRING "${_flag}" 0 2 _kind)
+        string(SUBSTRING "${_flag}" 2 -1 _path)
+        if(_kind STREQUAL "-L")
+            set(_inside "${_inside_L}")
+        else()
+            set(_inside "${_inside_I}")
+        endif()
+        string(LENGTH "${_inside}" _prefix_length)
+        string(SUBSTRING "${_path}" 0 ${_prefix_length} _head)
+        if(NOT (_kind STREQUAL "-I" OR _kind STREQUAL "-L")
+                OR NOT _head STREQUAL _inside)
+            list(APPEND _outside "${_flag}")
+        endif()
+    endforeach()
+    if(NOT _flag_list OR _outside)
+        message(FATAL_ERROR
+            "pkg-config is not confined to the sysroot: libdrm resolves to\n"
+            "    ${_flags}\n"
+            "  and ${_outside} does not belong to the sysroot '${WREEL_SYSROOT}' "
+            "(for '/', the arm64 files: /usr/lib/aarch64-linux-gnu). The "
+            "toolchain file sets PKG_CONFIG_LIBDIR and PKG_CONFIG_SYSROOT_DIR; "
+            "something unset them.")
+    endif()
+endfunction()
+
+# Read what SDL2 generated and fail, listing everything at once, if a backend we
+# asked for is not in it. `dir` is the SDL2 binary directory.
+function(_wreel_check_sdl2_backends dir)
+    set(config "${dir}/SDL_config.h.intermediate")
+    if(NOT EXISTS "${config}")
+        message(FATAL_ERROR
+            "SDL2 wrote no ${config}. Its configure layout changed; this check "
+            "has to follow it.")
+    endif()
+    file(STRINGS "${config}" _defines REGEX "^#define ")
+
+    # name -> what it proves
+    set(_required
+        SDL_VIDEO_DRIVER_KMSDRM                 "KMSDRM video"
+        SDL_VIDEO_DRIVER_KMSDRM_DYNAMIC         "KMSDRM loads libdrm at run time"
+        SDL_VIDEO_DRIVER_KMSDRM_DYNAMIC_GBM     "KMSDRM loads libgbm at run time"
+        SDL_VIDEO_OPENGL_EGL                    "EGL"
+        SDL_VIDEO_OPENGL_ES2                    "OpenGL ES 2"
+        SDL_VIDEO_RENDER_OGL_ES2                "the GLES2 render driver"
+        SDL_VIDEO_DRIVER_WAYLAND                "Wayland video"
+        SDL_VIDEO_DRIVER_WAYLAND_DYNAMIC        "Wayland loads libwayland-client at run time"
+        SDL_VIDEO_DRIVER_WAYLAND_DYNAMIC_EGL    "Wayland loads libwayland-egl at run time"
+        SDL_VIDEO_DRIVER_WAYLAND_DYNAMIC_CURSOR "Wayland loads libwayland-cursor at run time"
+        SDL_VIDEO_DRIVER_WAYLAND_DYNAMIC_XKBCOMMON "Wayland loads libxkbcommon at run time"
+        SDL_AUDIO_DRIVER_ALSA                   "ALSA audio"
+        SDL_AUDIO_DRIVER_ALSA_DYNAMIC           "ALSA loads libasound at run time"
+        SDL_AUDIO_DRIVER_PULSEAUDIO             "PulseAudio audio"
+        SDL_AUDIO_DRIVER_PULSEAUDIO_DYNAMIC     "PulseAudio loads libpulse at run time"
+        SDL_UDEV_DYNAMIC                        "udev (loaded at run time)"
+        HAVE_LIBUDEV_H                          "libudev headers"
+        SDL_INPUT_LINUXEV                       "evdev input"
+        SDL_JOYSTICK_LINUX                      "evdev joysticks")
+    # Compiled in, so a hard NEEDED entry: must not appear.
+    set(_forbidden SDL_VIDEO_DRIVER_X11 "X11 video")
+
+    set(_missing "")
+    list(LENGTH _required _n)
+    math(EXPR _last "${_n} - 1")
+    foreach(_i RANGE 0 ${_last} 2)
+        list(GET _required ${_i} _name)
+        math(EXPR _j "${_i} + 1")
+        list(GET _required ${_j} _what)
+        if(NOT "${_defines}" MATCHES "(^|;)#define ${_name}( |;|$)")
+            list(APPEND _missing "    ${_name}  (${_what})")
+        endif()
+    endforeach()
+    list(GET _forbidden 0 _name)
+    list(GET _forbidden 1 _what)
+    if("${_defines}" MATCHES "(^|;)#define ${_name}( |;|$)")
+        list(APPEND _missing "    ${_name} is defined, and was asked to be off (${_what})")
+    endif()
+
+    # A dlopen()ed library is named by the soname SDL found in the sysroot, and
+    # a firmware may carry only the versioned file ("libasound.so.2"): a bare
+    # "libasound.so" is a development symlink that no device has.
+    foreach(_define IN LISTS _defines)
+        if(_define MATCHES "^#define ([A-Z0-9_]*_DYNAMIC[A-Z0-9_]*) \"([^\"]*)\"$")
+            set(_dyn_name "${CMAKE_MATCH_1}")
+            set(_dyn_lib  "${CMAKE_MATCH_2}")
+            if(NOT _dyn_lib MATCHES "^lib[^/]+\\.so\\.[0-9]+(\\.[0-9]+)*$")
+                list(APPEND _missing
+                    "    ${_dyn_name} is \"${_dyn_lib}\", not a versioned soname (lib....so.N)")
+            endif()
+        endif()
+    endforeach()
+
+    if(_missing)
+        list(JOIN _missing "\n" _missing)
+        message(FATAL_ERROR
+            "SDL2 configured without what the sysroot build requires:\n"
+            "${_missing}\n"
+            "  SDL2 treats a missing development file as a warning and goes on, "
+            "so this is the only place it is caught. Look above for SDL2's own "
+            "\"Unable to find ...\" warnings, and check the sysroot "
+            "'${WREEL_SYSROOT}' has the headers, .pc files and .so symlinks.\n"
+            "${WREEL_SYSROOT_HELP}")
+    endif()
+    message(STATUS "SDL2 backends: KMSDRM, EGL/GLES2, Wayland, ALSA, PulseAudio, "
+                   "udev, evdev, all dlopen()ed")
+endfunction()
 
 # ---------------------------------------------------------------------------
 # SDL2
@@ -316,11 +485,48 @@ else()
         set(SDL_OPENGLES OFF CACHE BOOL "" FORCE)
     endif()
 
+    if(WREEL_SDL2_DLOPEN_BACKENDS)
+        _wreel_check_pkg_config_confined()
+
+        # Every backend on, and every one dlopen()ed so that none becomes a
+        # NEEDED entry: the binary loads on a firmware with any subset of them.
+        # EGL and GLES are not options of their own; SDL_OPENGLES above asks for
+        # them and the generated config is checked for the result.
+        foreach(_backend KMSDRM WAYLAND ALSA PULSEAUDIO)
+            set(SDL_${_backend}        ON CACHE BOOL "" FORCE)
+            set(SDL_${_backend}_SHARED ON CACHE BOOL "" FORCE)
+        endforeach()
+        # udev has no _SHARED switch in SDL 2.32: it is always dlopen()ed.
+        set(SDL_LIBUDEV ON CACHE BOOL "" FORCE)
+
+        # Desktop GL needs GL/gl.h and a GLX or Mesa stack, which the sysroot
+        # does not carry and a Mali does not run.
+        set(SDL_OPENGL OFF CACHE BOOL "" FORCE)
+
+        # Off so that nothing is detected by accident: each of these would be
+        # picked up from the sysroot if its .pc file ever turned up there, and
+        # the feature set would change with the sysroot's contents. X11 is the
+        # one named in the decision; libdecor is Wayland window decoration a
+        # fullscreen handheld never draws.
+        foreach(_backend X11 JACK SNDIO PIPEWIRE ESD ARTS NAS DBUS IBUS
+                         WAYLAND_LIBDECOR LIBSAMPLERATE)
+            set(SDL_${_backend} OFF CACHE BOOL "" FORCE)
+        endforeach()
+
+        # SDL_RPATH puts the build tree into the shared library's pkg-config
+        # flags and switches CMake to install-time RPATHs; neither is wanted.
+        set(SDL_RPATH OFF CACHE BOOL "" FORCE)
+    endif()
+
     FetchContent_Declare(SDL2
         GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
         GIT_TAG        ${WREEL_PIN_SDL2}
         GIT_SHALLOW    TRUE)
     FetchContent_MakeAvailable(SDL2)
+
+    if(WREEL_SDL2_DLOPEN_BACKENDS)
+        _wreel_check_sdl2_backends("${sdl2_BINARY_DIR}")
+    endif()
 
     set(WREEL_SDL2_TARGET ${_wreel_sdl_target})
 endif()

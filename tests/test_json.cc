@@ -11,6 +11,22 @@
 
 #include <string>
 
+namespace
+{
+
+// nlohmann::json::parse is declared warn_unused_result, and the doctest
+// assertion macros evaluate their expression as a discarded statement. Whether
+// GCC flags that depends on where it attributes the diagnostic: GCC 10 reports
+// it in the test file, GCC 12 in doctest's (system) header, where it is
+// suppressed. Routing the assertions through an ordinary function makes the
+// result of the call consumed on every compiler.
+nlohmann::json parse_text(const char* const text)
+{
+    return nlohmann::json::parse(text);
+}
+
+} // namespace
+
 TEST_CASE("data/test.json parses and has the expected shape")
 {
     const std::string text = util::read_file("data/test.json");
@@ -31,8 +47,7 @@ TEST_CASE("data/test.json parses and has the expected shape")
 
 TEST_CASE("malformed JSON throws rather than returning a null document")
 {
-    CHECK_THROWS_AS(nlohmann::json::parse("{ not json"),
-                    nlohmann::json::parse_error);
+    CHECK_THROWS_AS(parse_text("{ not json"), nlohmann::json::parse_error);
 }
 
 // This is the property that let us drop TOML: config files can carry comments.
@@ -51,9 +66,8 @@ TEST_CASE("comments are accepted when ignore_comments is set")
         "fps": 60
     })";
 
-    CHECK_NOTHROW(nlohmann::json::parse(commented));
-    CHECK_THROWS_AS(nlohmann::json::parse(with_comments),
-                    nlohmann::json::parse_error);
+    CHECK_NOTHROW(parse_text(commented));
+    CHECK_THROWS_AS(parse_text(with_comments), nlohmann::json::parse_error);
 
     const nlohmann::json doc = nlohmann::json::parse(
         with_comments, nullptr, true, /*ignore_comments=*/true);

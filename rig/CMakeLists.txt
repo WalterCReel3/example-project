@@ -24,9 +24,21 @@
 #
 # Dependencies run one way, as everywhere else: rig -> util -> posix.
 
+# The controller mappings that ship with a target live in mappings/<target id>.cc.
+# A target with no file of its own gets mappings/none.cc, whose table is empty.
+# Chosen here rather than by #ifdef so that the table a build carries is
+# visible in its source list, and so a target that gains one adds a file.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/mappings/${WREEL_TARGET_ID}.cc")
+    set(WREEL_RIG_MAPPINGS "mappings/${WREEL_TARGET_ID}.cc")
+else()
+    set(WREEL_RIG_MAPPINGS "mappings/none.cc")
+endif()
+
 add_library(wreel_rig STATIC
     assets.cc
     input.cc
+    mappings.cc
+    ${WREEL_RIG_MAPPINGS}
     timing.cc)
 add_library(wreel::rig ALIAS wreel_rig)
 

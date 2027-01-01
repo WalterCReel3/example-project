@@ -58,6 +58,14 @@ const std::string& asset_root();
 // report, and the caller can say what it was looking for.
 std::string asset_path(const std::string& name);
 
+// asset_path() for a file that may legitimately not be there, such as the
+// optional gamecontrollerdb.txt. Resolves the same way and returns the same
+// path; the only difference is that falling through to rule 3 is not warned
+// about here, because for a file nobody has to supply a bundle without a data/
+// directory is not laid out wrong. A required asset's asset_path() afterwards
+// still warns, once.
+std::string optional_asset_path(const std::string& name);
+
 // Forces re-resolution on the next call. Exists for tests, which exercise the
 // resolution order without spawning a process per case; nothing on a shipped
 // path should call it.

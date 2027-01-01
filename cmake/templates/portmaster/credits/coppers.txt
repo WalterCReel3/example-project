@@ -1,0 +1,39 @@
+CREDITS — Coppers
+=====================================================================
+
+This file lists where each data file in data/ came from and what is known
+about its licence, as recorded in the project's data/PROVENANCE.md. Libraries
+compiled into the program are in licenses/ (start at licenses/NOTICES.txt).
+
+The program's own source code: the repository it was built from carries no
+LICENSE file, so no licence for it is stated in this bundle. That is an open
+item, recorded rather than decided.
+
+DATA FILES IN data/
+-------------------
+
+glyphs-16x16.png
+    Pixel font sheet, from the ianhan/BitmapFonts collection
+    (https://github.com/ianhan/BitmapFonts, fonts/font-pack/
+    5611500775_36717acd08_o.png). LICENCE UNKNOWN. That collection has no
+    LICENSE file; its README says: "No metadata and I do not claim rights to
+    any of these works, I just thought after finding a few of these sites had
+    died that I should make it available." and "I don't remember where much of
+    this collection came from." The project's own record says it is NOT
+    shippable as it stands: fine for development and measurement on your own
+    device, not for redistribution.
+
+Speedy.fon
+    Windows 3.x font resource, inherited from the project's 2016 tree.
+    LICENCE UNKNOWN. Used for the on-screen display.
+
+complications.mod
+complications ii.mod
+her bloody weekend.mod
+    Tracker modules inherited from the project's 2016 tree. LICENCE AND
+    AUTHORSHIP UNKNOWN. The project's own record notes that tracker authors
+    are normally named and retain their rights, so these are an unresolved
+    attribution question. If you know who wrote them, please tell the project
+    so they can be credited.
+
+Until these are resolved this bundle is for personal use on your own device.

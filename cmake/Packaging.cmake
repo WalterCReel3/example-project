@@ -5,11 +5,17 @@
 # hard-coded CMAKE_INSTALL_PREFIX override is gone, since it made installing
 # anywhere else impossible.
 #
-# One firmware is defined here — OnionOS, because that is the device in hand.
-# The other three (muOS, ArkOS, ROCKNIX) are still NOT defined, for the reason
-# this file has always given: confirming a layout needs a real SD card rather
-# than documentation, and writing a plausible-looking launcher is inventing a
-# decision instead of making one.
+# Two layouts are defined here. OnionOS, because that is the device in hand, and
+# `portmaster`, the folder-plus-launch-script convention that muOS, Knulli,
+# ROCKNIX and the stock-mod firmwares all read ports from, used for the Anbernic
+# H700 handhelds. The portmaster layout was written from documentation and from
+# the research recorded in planning/2026-12-29-h700-handheld/ and has not been
+# put on a card: it is the less verified of the two, and says so in the README
+# it generates.
+#
+# muOS, ArkOS and ROCKNIX have no layouts of their own for the reason this file
+# has always given: confirming a layout needs a real SD card rather than
+# documentation. `portmaster` reaches them only through PortMaster's convention.
 #
 # The Onion layout here was taken from real packages in OnionUI/Onion and
 # OnionUI/Ports-Collection, not from a guide. Reasoning, and what remains
@@ -41,8 +47,8 @@ install(DIRECTORY "${CMAKE_SOURCE_DIR}/data/"
 # Mini runs stock or OnionOS, and the Mini Flip may well run something else again
 # on the same SSD202D. `none` produces the plain prefix tree and nothing else.
 set(WREEL_TARGET_FIRMWARE "" CACHE STRING
-    "Handheld bundle layout: onion, or none")
-set_property(CACHE WREEL_TARGET_FIRMWARE PROPERTY STRINGS none onion)
+    "Handheld bundle layout: onion, portmaster, or none")
+set_property(CACHE WREEL_TARGET_FIRMWARE PROPERTY STRINGS none onion portmaster)
 
 # Which assets a bundle carries is a property of the program, not of packaging:
 # coppers opens five files out of the twenty in data/. Shipping the rest would
@@ -387,6 +393,377 @@ function(_wreel_add_onion_bundle target)
     endif()
 endfunction()
 
+# ---------------------------------------------------------------------------
+# PortMaster layout — ports/<Name>.sh + ports/<name>/, for the aarch64 handhelds
+# ---------------------------------------------------------------------------
+#
+# What muOS (through PortMaster), Knulli, ROCKNIX and the stock-mod firmwares
+# have in common is the PortMaster port: a launch script at the root of the
+# ports folder and a self-contained directory beside it. That is a better target
+# than any one firmware's native app format, and it is what keeps the build
+# firmware-neutral (planning/2026-12-29-h700-handheld/, decisions 1 and 2).
+#
+#   ports/
+#     Coppers.sh              launcher, one per program
+#     0-WREEL-Survey.sh       the survey: runs the programs, writes wreel-survey/
+#     coppers/
+#       coppers.aarch64       stripped binary
+#       libs.aarch64/         libSDL2-2.0.so.0, only when SDL2 is built shared
+#       data/                 this program's WREEL_BUNDLE_ASSETS
+#       licenses/             licence texts, README.txt, CREDITS.txt
+#
+# Unlike the Onion bundle each launcher chooses between the firmware's SDL2 and
+# the bundled one at run time, so the same files serve firmwares that differ in
+# which SDL2 can reach the panel. The launcher is cmake/templates/portmaster/
+# launch.sh.in.
+#
+# The zip is named for what it is: a bundle built without a device sysroot links
+# glibc 2.36 and will not load on firmware with an older glibc, so
+# `-compile-check` is in its name unless WREEL_BUILD_IS_SHIPPABLE is ON. It is
+# useful for checking the layout and for running under qemu, not as the bundle
+# to ship.
+
+include("${CMAKE_CURRENT_LIST_DIR}/PortMasterLicenses.cmake")
+
+# The suffix every staged binary carries, as PortMaster ports name theirs.
+set(_WREEL_PM_ARCH "aarch64")
+
+# Stages one program and returns the commands that populate it. Everything it
+# generates is written under ${WREEL_PM_GEN_ROOT} at configure time and copied at
+# build time, because the staging tree is emptied on every build.
+function(_wreel_portmaster_app out_commands)
+    cmake_parse_arguments(APP "" "DIR;SCRIPT;TARGET;LABEL;DESCRIPTION;ARGS;ARGS_HELP;ENVNAME;LOGS;EXTRA" "" ${ARGN})
+
+    set(app_dir "${WREEL_PM_ROOT}/ports/${APP_DIR}")
+    set(gen_dir "${WREEL_PM_GEN_ROOT}/${APP_DIR}")
+
+    # Consumed by the three templates through configure_file below.
+    set(WREEL_BUNDLE_FOLDER      "${APP_DIR}")
+    set(WREEL_BUNDLE_SCRIPT      "${APP_SCRIPT}")
+    set(WREEL_BUNDLE_BINARY      "${APP_DIR}.${_WREEL_PM_ARCH}")
+    set(WREEL_BUNDLE_LABEL       "${APP_LABEL}")
+    set(WREEL_BUNDLE_DESCRIPTION "${APP_DESCRIPTION}")
+    set(WREEL_BUNDLE_ARGS        "${APP_ARGS}")
+    set(WREEL_BUNDLE_ARGS_HELP   "${APP_ARGS_HELP}")
+    set(WREEL_BUNDLE_ENVNAME     "${APP_ENVNAME}")
+    set(WREEL_BUNDLE_LOGS        "${APP_LOGS}")
+    set(WREEL_BUNDLE_EXTRA       "${APP_EXTRA}")
+    set(WREEL_BUNDLE_STATUS      "${WREEL_PM_STATUS}")
+
+    configure_file("${CMAKE_SOURCE_DIR}/cmake/templates/portmaster/launch.sh.in"
+                   "${gen_dir}/${APP_SCRIPT}" @ONLY)
+    file(CHMOD "${gen_dir}/${APP_SCRIPT}"
+         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
+                     GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+    configure_file("${CMAKE_SOURCE_DIR}/cmake/templates/portmaster/README.txt.in"
+                   "${gen_dir}/README.txt" @ONLY)
+
+    # The credits are written by hand, per program, and checked against the
+    # program's asset list: a file added to WREEL_BUNDLE_ASSETS without a credit
+    # stops the configure instead of shipping uncredited.
+    set(credits "${CMAKE_SOURCE_DIR}/cmake/templates/portmaster/credits/${APP_TARGET}.txt")
+    if(NOT EXISTS "${credits}")
+        message(FATAL_ERROR "No credits file for '${APP_TARGET}': ${credits}")
+    endif()
+    file(READ "${credits}" credits_text)
+    get_target_property(assets ${APP_TARGET} WREEL_BUNDLE_ASSETS)
+    if(NOT assets)
+        set(assets)
+    endif()
+    foreach(asset IN LISTS assets)
+        string(FIND "${credits_text}" "${asset}" at)
+        if(at EQUAL -1)
+            message(FATAL_ERROR
+                "data/${asset} is bundled with '${APP_TARGET}' but "
+                "${credits} does not name it. Add its origin and licence from "
+                "data/PROVENANCE.md.")
+        endif()
+    endforeach()
+    configure_file("${credits}" "${gen_dir}/CREDITS.txt" COPYONLY)
+
+    set(commands
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${app_dir}"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "${gen_dir}/${APP_SCRIPT}" "${WREEL_PM_ROOT}/ports/${APP_SCRIPT}"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "${gen_dir}/README.txt" "${app_dir}/README.txt"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "${gen_dir}/CREDITS.txt" "${app_dir}/CREDITS.txt"
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory
+                "${WREEL_PM_LICENSES}" "${app_dir}/licenses"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "$<TARGET_FILE:${APP_TARGET}>" "${app_dir}/${WREEL_BUNDLE_BINARY}")
+
+    # A binary linked against a shared SDL2 carries the build tree's lib/ as its
+    # RUNPATH. That path does not exist on a device, so it is harmless to the
+    # loader, but it is a build-machine path inside a shipped file, and a library
+    # of the same name that happened to sit there would be found ahead of the
+    # firmware's. patchelf is optional, as it is for the Onion bundle: without
+    # it the bundle is larger by nothing and the path stays.
+    if(WREEL_PM_SDL2_SHARED AND WREEL_PM_PATCHELF)
+        list(APPEND commands
+            COMMAND "${WREEL_PM_PATCHELF}" --remove-rpath
+                    "${app_dir}/${WREEL_BUNDLE_BINARY}")
+    endif()
+
+    # The staged copy is stripped, never the one in the build tree; see the
+    # Onion function above for the size reasoning.
+    if(CMAKE_STRIP)
+        list(APPEND commands
+            COMMAND "${CMAKE_STRIP}" "${app_dir}/${WREEL_BUNDLE_BINARY}")
+    else()
+        message(WARNING
+            "No CMAKE_STRIP for this toolchain, so ${APP_TARGET} ships with its "
+            "debug sections. Harmless, but several times larger than it needs "
+            "to be on the card.")
+    endif()
+
+    # Assets, from the property the target carries. data/ is created whether or
+    # not there are any: rig::asset_path() logs a warning when no data/ sits
+    # beside the executable, and wreel-probe, which has no assets, still reads
+    # an optional data/gamecontrollerdb.txt (--input) that the operator puts there.
+    list(APPEND commands
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${app_dir}/data")
+    if(assets)
+        foreach(asset IN LISTS assets)
+            if(NOT EXISTS "${CMAKE_SOURCE_DIR}/data/${asset}")
+                message(FATAL_ERROR
+                    "Target '${APP_TARGET}' lists bundle asset 'data/${asset}', "
+                    "which does not exist.")
+            endif()
+            get_filename_component(asset_subdir "${asset}" DIRECTORY)
+            list(APPEND commands
+                COMMAND "${CMAKE_COMMAND}" -E make_directory
+                        "${app_dir}/data/${asset_subdir}"
+                COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                        "${CMAKE_SOURCE_DIR}/data/${asset}"
+                        "${app_dir}/data/${asset}")
+        endforeach()
+    endif()
+
+    # SDL2, when it is a shared library: the loader asks for libSDL2-2.0.so.0, so
+    # that is the file's name, and it is a copy rather than a symlink because the
+    # SD card is FAT32 or exFAT. When SDL2 is linked statically — which every
+    # compile-check build is — the program has no such dependency and there is
+    # nothing to ship; the launcher notices and says so.
+    if(WREEL_PM_SDL2_SHARED)
+        list(APPEND commands
+            COMMAND "${CMAKE_COMMAND}" -E make_directory
+                    "${app_dir}/libs.${_WREEL_PM_ARCH}"
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                    "$<TARGET_SONAME_FILE:${WREEL_SDL2_TARGET}>"
+                    "${app_dir}/libs.${_WREEL_PM_ARCH}/libSDL2-2.0.so.0")
+        if(CMAKE_STRIP)
+            list(APPEND commands
+                COMMAND "${CMAKE_STRIP}" --strip-unneeded
+                        "${app_dir}/libs.${_WREEL_PM_ARCH}/libSDL2-2.0.so.0")
+        endif()
+    endif()
+
+    set(${out_commands} "${commands}" PARENT_SCOPE)
+    message(STATUS "  ports/${APP_SCRIPT}  -> ${APP_LABEL}")
+endfunction()
+
+function(_wreel_add_portmaster_bundle)
+    if(NOT TARGET coppers)
+        message(FATAL_ERROR
+            "WREEL_TARGET_FIRMWARE=portmaster needs the coppers target, which "
+            "is not being built. Check WREEL_BUILD_DEMOS.")
+    endif()
+
+    set(WREEL_PM_ROOT     "${CMAKE_BINARY_DIR}/bundle/portmaster")
+    set(WREEL_PM_GEN_ROOT "${CMAKE_BINARY_DIR}/portmaster-gen")
+    set(WREEL_PM_LICENSES "${CMAKE_BINARY_DIR}/portmaster-licenses")
+
+    # Whether this configuration produces a libSDL2 to ship. The target is
+    # resolved to the real one first: add_dependencies does not take an alias.
+    set(WREEL_PM_SDL2_SHARED OFF)
+    set(sdl_dependency)
+    if(WREEL_SDL2_TARGET AND TARGET ${WREEL_SDL2_TARGET})
+        get_target_property(sdl_type ${WREEL_SDL2_TARGET} TYPE)
+        if(sdl_type STREQUAL "SHARED_LIBRARY")
+            set(WREEL_PM_SDL2_SHARED ON)
+            get_target_property(sdl_real ${WREEL_SDL2_TARGET} ALIASED_TARGET)
+            if(sdl_real)
+                set(sdl_dependency ${sdl_real})
+            else()
+                set(sdl_dependency ${WREEL_SDL2_TARGET})
+            endif()
+        endif()
+    endif()
+
+    find_program(WREEL_PM_PATCHELF NAMES patchelf)
+    if(WREEL_PM_SDL2_SHARED AND NOT WREEL_PM_PATCHELF)
+        message(STATUS
+            "  patchelf not found: staged binaries keep the build tree's RUNPATH")
+    endif()
+
+    if(WREEL_BUILD_IS_SHIPPABLE)
+        set(name_suffix "")
+        if(WREEL_TARGET_ID STREQUAL "h700")
+            # The image sets WREEL_H700_IMAGE (docker/h700.Dockerfile), and its
+            # sysroot is the one its last step checks; any other sysroot is the
+            # caller's, and nothing here knows its glibc.
+            if(DEFINED ENV{WREEL_H700_IMAGE})
+                set(_wreel_pm_built "Built with GCC ${CMAKE_CXX_COMPILER_VERSION} against a Debian 11 sysroot (glibc 2.31; scripts/h700-docker.sh).")
+            else()
+                set(_wreel_pm_built "Built with GCC ${CMAKE_CXX_COMPILER_VERSION} against a sysroot outside scripts/h700-docker.sh (its glibc is that sysroot's).")
+            endif()
+        else()
+            set(_wreel_pm_built "Cross-compiled against a sysroot.")
+        endif()
+        set(WREEL_PM_STATUS
+            "${_wreel_pm_built} Nothing in this bundle has been run on\nreal hardware.")
+    else()
+        set(name_suffix "-compile-check")
+        set(WREEL_PM_STATUS
+            "COMPILE-CHECK BUILD. Built with the host's cross compiler and no device\nsysroot, so it needs glibc 2.36: it will not load on firmware with an older\nglibc, and it is a compile-check build, not the shippable one. It exists to\ncheck the layout and to run under qemu. Rebuild with the h700-sysroot preset\n(GCC 10 against a bullseye sysroot; scripts/h700-docker.sh, docs/H700.md) for\na bundle meant for a device. Nothing in this bundle has been run on real hardware.")
+    endif()
+
+    wreel_stage_portmaster_licenses("${WREEL_PM_LICENSES}")
+    message(STATUS "PortMaster bundle: `cmake --build . --target bundle-portmaster`")
+
+    set(commands)
+    set(bundle_depends)
+    # One line per program for the survey launcher: folder|launcher|env name|
+    # kind|program log|arguments. `probe` runs bare, `demo` takes --screenshot and
+    # --seconds. The program log is the file the launcher folds into log.txt (the
+    # same path as LOGS below), relative to the program's folder, and empty for a
+    # program with none; the survey copies it after each run.
+    set(survey_lines)
+
+    _wreel_portmaster_app(app_commands
+        DIR         "coppers"
+        SCRIPT      "Coppers.sh"
+        TARGET      "coppers"
+        LABEL       "Coppers"
+        DESCRIPTION "Copper bars, and a fill-rate measurement"
+        ARGS        "\${COPPERS_ARGS-}"
+        ARGS_HELP   "--cpu-scroller --no-hud"
+        ENVNAME     "COPPERS"
+        LOGS        "\".local/share/wreel/coppers/coppers.log\""
+        EXTRA       "")
+    list(APPEND commands ${app_commands})
+    list(APPEND bundle_depends coppers)
+    list(APPEND survey_lines "coppers|Coppers.sh|COPPERS|demo|.local/share/wreel/coppers/coppers.log|")
+
+    if(TARGET orchard)
+        # --software is NOT a default here, unlike the Onion bundle. It was put
+        # there for the Miyoo Mini's render driver, which ignores SDL_RenderClear;
+        # on the H700's Mali the accelerated renderer is the point of the
+        # hardware. If the picture is wrong, ORCHARD_ARGS="--software --verbose"
+        # is the first thing to try, and the README says so.
+        _wreel_portmaster_app(app_commands
+            DIR         "orchard"
+            SCRIPT      "Orchard.sh"
+            TARGET      "orchard"
+            LABEL       "Orchard"
+            DESCRIPTION "The game layer: a level, a player, rules and cues"
+            ARGS        "\${ORCHARD_ARGS---verbose}"
+            ARGS_HELP   "--software --verbose"
+            ENVNAME     "ORCHARD"
+            LOGS        "\".local/share/wreel/orchard/orchard.log\""
+            EXTRA       "The default is --verbose (it logs each key as it arrives, which is what\nconfirms the button mapping). --software forces SDL's software renderer and is\nleft off, because on this GPU the accelerated renderer is the point. If the\npicture is wrong, set ORCHARD_ARGS=\"--software --verbose\" in local.env and\ncompare.\n")
+        list(APPEND commands ${app_commands})
+        list(APPEND bundle_depends orchard)
+        # --verbose is the launcher's own default, which a set ORCHARD_ARGS
+        # replaces, so the survey passes it on.
+        list(APPEND survey_lines "orchard|Orchard.sh|ORCHARD|demo|.local/share/wreel/orchard/orchard.log|--verbose")
+    endif()
+
+    if(TARGET sprites)
+        _wreel_portmaster_app(app_commands
+            DIR         "sprites"
+            SCRIPT      "Sprites.sh"
+            TARGET      "sprites"
+            LABEL       "Sprites"
+            DESCRIPTION "Atlas, animation and tilemap, with a fill-rate report"
+            ARGS        "\${SPRITES_ARGS-}"
+            ARGS_HELP   "--tilemap"
+            ENVNAME     "SPRITES"
+            LOGS        "\".local/share/wreel/sprites/sprites.log\""
+            EXTRA       "")
+        list(APPEND commands ${app_commands})
+        list(APPEND bundle_depends sprites)
+        list(APPEND survey_lines "sprites|Sprites.sh|SPRITES|demo|.local/share/wreel/sprites/sprites.log|")
+    endif()
+
+    if(TARGET wreel-probe)
+        _wreel_portmaster_app(app_commands
+            DIR         "wreel-probe"
+            SCRIPT      "Wreel-Probe.sh"
+            TARGET      "wreel-probe"
+            LABEL       "Wreel Probe"
+            DESCRIPTION "What this device's SDL2 and display actually offer"
+            ARGS        "\${PROBE_ARGS-}"
+            ARGS_HELP   ""
+            ENVNAME     "PROBE"
+            LOGS        "\"\""
+            EXTRA       "wreel-probe prints the SDL2 version it compiled against and the one that\nloaded, the video drivers and displays, GL/GLES capabilities, audio devices\nand joysticks with their GUIDs. Its whole output is log.txt. Run it first on a\nnew device.\n\nPROBE_ARGS=\"--input 30\" in local.env makes it also wait 30 seconds for\nbutton presses and report what SDL makes of the device. It then reads\ndata/gamecontrollerdb.txt, if you have put one there, as the programs do.\nWith no PROBE_ARGS it opens no files of its own.\n")
+        list(APPEND commands ${app_commands})
+        list(APPEND bundle_depends wreel-probe)
+        list(APPEND survey_lines "wreel-probe|Wreel-Probe.sh|PROBE|probe||")
+    endif()
+
+    # The survey launcher: first in a menu that sorts by name, and without spaces
+    # in it because nothing known says how a firmware menu quotes a path.
+    set(survey_script "0-WREEL-Survey.sh")
+    set(WREEL_SURVEY_FOLDER "wreel-survey")
+    string(JOIN "\n" WREEL_SURVEY_TABLE ${survey_lines})
+    if(WREEL_BUILD_IS_SHIPPABLE)
+        if(WREEL_TARGET_ID STREQUAL "h700")
+            if(DEFINED ENV{WREEL_H700_IMAGE})
+                set(WREEL_SURVEY_BUILD "built with GCC ${CMAKE_CXX_COMPILER_VERSION} against a Debian 11 sysroot (glibc 2.31)")
+            else()
+                set(WREEL_SURVEY_BUILD "built with GCC ${CMAKE_CXX_COMPILER_VERSION} against a sysroot outside scripts/h700-docker.sh")
+            endif()
+        else()
+            set(WREEL_SURVEY_BUILD "cross-compiled against a sysroot")
+        endif()
+    else()
+        set(WREEL_SURVEY_BUILD "COMPILE-CHECK build, which needs glibc 2.36 and is not the shippable one")
+    endif()
+    configure_file("${CMAKE_SOURCE_DIR}/cmake/templates/portmaster/survey.sh.in"
+                   "${WREEL_PM_GEN_ROOT}/survey/${survey_script}" @ONLY)
+    file(CHMOD "${WREEL_PM_GEN_ROOT}/survey/${survey_script}"
+         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
+                     GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+    list(APPEND commands
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${WREEL_PM_ROOT}/ports"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "${WREEL_PM_GEN_ROOT}/survey/${survey_script}"
+                "${WREEL_PM_ROOT}/ports/${survey_script}")
+    message(STATUS "  ports/${survey_script}  -> WREEL Survey")
+
+    if(sdl_dependency)
+        list(APPEND bundle_depends ${sdl_dependency})
+    endif()
+
+    set(archive "${CMAKE_SOURCE_DIR}/pkg/wreel-${PROJECT_VERSION}-${WREEL_TARGET_ID}-portmaster${name_suffix}.zip")
+
+    # The archive is built from the parent of ports/ so it unpacks straight over
+    # the root of the ports folder's parent, and carries every program staged
+    # above. Emptied first, so a program or file that has gone from the build
+    # does not linger in the next bundle. The archive is replaced rather than
+    # updated, for the same reason.
+    add_custom_target(bundle-portmaster
+        COMMAND "${CMAKE_COMMAND}" -E remove_directory "${WREEL_PM_ROOT}"
+        ${commands}
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_SOURCE_DIR}/pkg"
+        COMMAND "${CMAKE_COMMAND}" -E remove -f "${archive}"
+        COMMAND "${CMAKE_COMMAND}" -E chdir "${WREEL_PM_ROOT}"
+                "${CMAKE_COMMAND}" -E tar cf "${archive}" --format=zip ports
+        DEPENDS ${bundle_depends}
+        COMMENT "Staging ${WREEL_PM_ROOT}/ports and writing ${archive}"
+        VERBATIM)
+
+    if(NOT WREEL_PM_SDL2_SHARED)
+        message(STATUS
+            "  SDL2 is linked statically: no libs.aarch64/. The shippable "
+            "build builds it shared (task h700-shippable-cmake).")
+    endif()
+endfunction()
+
 function(wreel_add_handheld_bundle)
     if(NOT WREEL_TARGET_IS_HANDHELD)
         return()
@@ -402,12 +779,23 @@ function(wreel_add_handheld_bundle)
         return()
     endif()
 
+    if(WREEL_TARGET_FIRMWARE STREQUAL "portmaster")
+        if(WREEL_TARGET_ID STREQUAL "miyoomini")
+            message(FATAL_ERROR
+                "WREEL_TARGET_FIRMWARE=portmaster is for the aarch64 handhelds. "
+                "The Miyoo Mini is armv7: use onion.")
+        endif()
+        _wreel_add_portmaster_bundle()
+        return()
+    endif()
+
     if(NOT WREEL_TARGET_FIRMWARE STREQUAL "" AND
        NOT WREEL_TARGET_FIRMWARE STREQUAL "none")
         message(FATAL_ERROR
             "Unknown WREEL_TARGET_FIRMWARE '${WREEL_TARGET_FIRMWARE}'. "
-            "Implemented: onion. muOS, ArkOS and ROCKNIX layouts are "
-            "unconfirmed — see planning/2026-07-25-packaging-distribution/.")
+            "Implemented: onion, portmaster. Native muOS, ArkOS and ROCKNIX "
+            "layouts are unconfirmed — see "
+            "planning/2026-07-25-packaging-distribution/.")
     endif()
 
     # Reported rather than silently skipped, so it is obvious that `install`
@@ -424,7 +812,8 @@ function(wreel_add_handheld_bundle)
             "OnionOS layout.")
     else()
         message(STATUS
-            "  No firmware bundle — muOS, ArkOS and ROCKNIX layouts are "
+            "  No firmware bundle — pass -DWREEL_TARGET_FIRMWARE=portmaster for "
+            "the PortMaster layout. Native muOS, ArkOS and ROCKNIX layouts are "
             "unconfirmed. See planning/2026-07-25-packaging-distribution/")
     endif()
 endfunction()

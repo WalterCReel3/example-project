@@ -305,7 +305,7 @@ cmake --preset desktop-debug
 ./build/desktop-debug/bin/skratch --screenshot /tmp/frame.bmp   # without taking
                                                                 # over the display
 
-cmake --list-presets        # all seven
+cmake --list-presets        # all eight
 ```
 
 First configure of any preset fetches and builds eight pinned dependencies —

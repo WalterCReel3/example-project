@@ -13,7 +13,13 @@ while replacing the logger. D3's resolution changed at the same time. D6 carried
 factual error and **D4 turned out not to be a defect at all** — both corrected in
 place. Everything else is as originally written, apart from the fixes recorded in
 the entries themselves: D5, D6, D11, D13, D26, D29 and D34 on 2026-11-25, and D19
-on 2026-11-30.
+on 2026-11-30. D36 to D46 were added 2026-12-30 by the h700 work: D36 is open;
+D37 and D38 to D45 were found in new code before it first ran or shipped
+(D38 to D42 by the branch's review and D43 to D45 by its second review, which
+read and ran nothing, each then confirmed by the builder who fixed it) and are
+fixed. D46 was found by the operator's second Docker run (GCC 10.2.1). D47 was added
+2027-01-01, from a reviewer's reading confirmed by running CMake, and is open; the
+same day's `miyoomini` run under qemu through `ctest` is recorded in D33 and D35.
 
 ---
 
@@ -2078,12 +2084,33 @@ then falls through to the next one (`SDL_render.c`, the loop over
 A guard in `Mini_QueueCopy` instead is not enough, for the `GFX_Flip` reason
 above. The grafted sources are the project's own and unchanged since 2026-08-09.
 
-**Status: cause pinned by reading a core; remedy recorded and not run under
-`qemu-arm`.** The setup was written 2026-11-30 for D35 and has been run on no
-`miyoomini` build. Whether `test_entities` passes under qemu with it set by
-`ctest` rather than by hand is not known; the 10/10 above was the case run
-directly with the variable exported. That needs one more container run of
-`ctest`.
+**Run through `ctest`, 2027-01-01.** The operator's final-gate command
+(`cmd-20270101T150443Z-98fd45d521aa`, on `2c15cf2`, relayed from the task and
+read against its log, `.cache/lead-notes/miyoomini-gate-log.txt`) built the
+`miyoomini` preset under GCC 8.3.0 in the `wreel-miyoomini` image, with the
+host's static `qemu-arm-static` mounted at `/usr/bin`. The configure printed
+`Tests will run under emulator: /usr/bin/qemu-arm-static;-L;/opt/miyoomini-toolchain/usr/arm-linux-gnueabihf/sysroot`,
+and `ctest` reported **100% tests passed, 0 tests failed out of 28**, with
+`Test #27: test_entities ... Passed 0.23 sec` among them. The generated
+`CTestTestfile.cmake` (`.cache/miyoomini-gate/tests/`, read) has all 28
+`add_test` lines running `/usr/bin/qemu-arm-static -L <sysroot> <binary>`, each
+with `SDL_RENDER_DRIVER=software` in its environment, so the remedy above was
+what `ctest` applied and not a variable exported by hand.
+
+What the log does not show: `ctest` ran without `-V`, so there are no case or
+assertion counts, and nothing in it is a run of `test_entities` without the
+variable on this build. That the pass is *because of* `software` rests on the
+2026-11-30 run, which passed the case with it and crashed without it. The tree
+under test is `2c15cf2`, not the 2026-10-16 one.
+
+Earlier container runs of this suite (per the task's brief, relayed) used
+`binfmt_misc` with `QEMU_LD_PREFIX` and no `CMAKE_CROSSCOMPILING_EMULATOR`,
+which is why the remedy never applied to them (see D35 and D47).
+
+**Status: cause pinned by reading a core; remedy run under `qemu-arm` through
+`ctest` on 2027-01-01, passing.** Open only in the sense D35 and D47 name: the
+remedy exists only where `CMAKE_CROSSCOMPILING_EMULATOR` is set, and the guard
+in the grafted driver remains the operator's call, unmade.
 
 ---
 
@@ -2221,12 +2248,481 @@ were run by building `test_audio` and `test_playlist` with
 which is the condition the `miyoomini` build is in: 4 + 3 cases ran, 6 + 4
 skipped, all green. That header edit was reverted.
 
-**Not run:** anything on the `miyoomini` build. No GCC 8.3 build, no `qemu-arm`,
-and so none of the following has been seen: that the Mini driver is listed under
-that name by the real SDL2 (read from `SDL_render_mini.c`, `.name = "Miyoo
-Mini"`, and from the 2026-10-16 failure messages), that `Accelerated` creates
-it under the dummy video driver, that `SDL_RENDER_DRIVER=software` leaves
-`test_atlas`, `test_animation` and `test_tmx` green under qemu (they passed
-without it), and that the extra skipped cases are the only difference from the
-2026-10-16 counts. Those need the `wreel-miyoomini` container, so the setup is
-**unrun on the target** until someone runs `ctest` there.
+**Not run, as of 2026-11-30:** anything on the `miyoomini` build. No GCC 8.3
+build, no `qemu-arm`, and so none of the following had been seen: that the Mini
+driver is listed under that name by the real SDL2 (read from
+`SDL_render_mini.c`, `.name = "Miyoo Mini"`, and from the 2026-10-16 failure
+messages), that `Accelerated` creates it under the dummy video driver, that
+`SDL_RENDER_DRIVER=software` leaves `test_atlas`, `test_animation` and
+`test_tmx` green under qemu (they passed without it), and that the extra skipped
+cases are the only difference from the 2026-10-16 counts. **2027-01-01 answered
+part of that; see the next section.**
+
+**Run under qemu through `ctest`, 2027-01-01.** The same operator command as in
+D33 (`cmd-20270101T150443Z-98fd45d521aa`, `2c15cf2`, GCC 8.3.0, the
+`wreel-miyoomini` image; relayed from the task, read against its log): the
+configure set the emulator, and **28 of 28 passed**. Among them, `test_audio`
+(#12), `test_playlist` (#22) and `test_renderer` (#23) passed, the three this
+entry is about, and so did `test_atlas` (#24), `test_animation` (#25) and
+`test_tmx` (#26), the suites the list above worried `software` might break. The
+`CTestTestfile.cmake` carries `SDL_RENDER_DRIVER=software` on all 28 tests. The
+log's configure also shows `SDL_DUMMYAUDIO (Wanted: OFF): OFF`, the premise of
+the audio half.
+
+*What this supports, and what it does not:*
+
+- **The emulator setup applied, and it is the only reason it did.**
+  `cmake/Testing.cmake` sets `SDL_RENDER_DRIVER=software` only when
+  `CMAKE_CROSSCOMPILING_EMULATOR` is set. Earlier container runs used `binfmt_misc`
+  with `QEMU_LD_PREFIX` and no emulator (per the brief, relayed), so the remedy
+  never applied to them, and a build configured without an emulator does not get
+  it; see D47 for a way that happens on a host that does have qemu.
+- **`test_audio` and `test_playlist` passed; which of their branches ran is not
+  in the log.** The cases needing an open device skip where no `dummy` driver is
+  compiled in, and `ctest` without `-V` prints neither skips nor counts. The
+  `SDL_DUMMYAUDIO OFF` line is why the skip-and-assert-silence branch is the
+  expected one.
+- **`test_renderer` passed, and the log does not say whether its `Miyoo Mini`
+  branches ran.** `VideoFixture` calls `unsetenv("SDL_RENDER_DRIVER")` before
+  building `gfx::System` (`tests/test_renderer.cc`), so the `software` value
+  `ctest` set in its environment is cleared for this suite, and which branch
+  runs is decided by `mini_render_driver_listed()` on the real SDL2 at run time.
+  The log holds neither that answer nor a `-V` trace of it. The configure does
+  say SDL2 was built "with the Miyoo Mini drivers", so the listed branch is the
+  likely one, but that is inferred. The claim "the `Miyoo Mini` branches in
+  `test_renderer` have never run anywhere" is therefore not overturned, and not
+  confirmed either: a pass is what either branch gives. Showing it needs one run
+  of `bin/test_renderer -s` (or `ctest -V`) on the `miyoomini` build.
+- **Still not run:** anything on the device, and the counts against 2026-10-16's
+  (skipped cases by suite).
+
+---
+
+## D36 — the compile-check configure lets the host's `pkg-config` into SDL2's aarch64 build, so its feature set is not the shippable one
+
+**WRONG — open, and confined to compile-check mode.** `cmake/toolchains/aarch64-handheld.cmake`
+(the branch with no `WREEL_SYSROOT`), reaching SDL2's configure through
+`cmake/Dependencies.cmake`. No shipped binary is affected, because a compile-check
+binary is not shipped (it needs `GLIBC_2.36`).
+
+With no sysroot the toolchain sets neither `PKG_CONFIG_LIBDIR` nor
+`PKG_CONFIG_SYSROOT_DIR`, and the `find_*` modes are `BOTH`. SDL2 is built
+in-tree by `add_subdirectory`, so its configure runs the **host's x86**
+`pkg-config`, which prints `-isystem /usr/include` and
+`-isystem /usr/include/libdrm`. What came out in the `h700` configure at
+`69cc1a6` (the survey task, run):
+
+- **KMSDRM ON**, from the host's headers rather than any arm64 ones;
+- **ALSA OFF**: `Could NOT find ALSA (missing: ALSA_LIBRARY)`, because the header
+  is found under the host's `/usr/include` and the arm64 library is not there.
+  `wreel-probe`'s `Drivers compiled in` for audio then lists pulseaudio, sndio,
+  jack, dsp, disk and dummy, with no `alsa`;
+- **libudev OFF** (the string is only a `dlopen` name) and PipeWire OFF.
+
+So the compile-check SDL2 is not representative of a shippable build in either
+direction, and "it built" says nothing about which backends a device would get.
+Possibly the same class, **not established**: on the `miyoomini` Debian armhf
+fallback, `src/core/linux/SDL_ibus.c` fails with `unknown type name
+DBusConnection` because ibus is found through the host's `pkg-config` while
+`SDL_DBUS` is off. That fallback also fails on `mi_sys.h`, which is the expected
+result without the device SDK.
+
+**Confirmed**, by the survey task and then by the shippable-CMake task (both
+run): with `PKG_CONFIG_LIBDIR` and `PKG_CONFIG_SYSROOT_DIR` pointed into a
+sysroot, every `-isystem` of SDL's configure is under it and no host
+`/usr/include` appears; and the compile-check SDL configure summary is
+**byte-identical** before and after that change (137 lines, path-normalised), so
+the leak is still there.
+
+**Not fixed, deliberately.** The shippable-CMake task was told that the
+compile-check configurations for `rk3326` and `h700` must behave exactly as before,
+and the fix would change which backends the compile-check SDL has. The sysroot
+branch of the same toolchain file is the model for it
+(`PKG_CONFIG_LIBDIR`, `PKG_CONFIG_SYSROOT_DIR`, `ONLY` find modes), and its guard,
+`_wreel_check_pkg_config_confined`, shows how to test it. What the fix should
+point `PKG_CONFIG_LIBDIR` at in compile-check mode, where there is no arm64
+`-dev` package set on the host, is the open part.
+
+---
+
+## D37 — the sysroot fetch script would have stopped after the index on `Architecture: all` packages, and its fixture could not show it
+
+**WRONG — in new code, found before its first run, fixed.** `scripts/h700-sysroot-fetch.sh`,
+`scripts/test-h700-sysroot.sh`, `scripts/h700-sysroot.packages`
+
+**Retired 2026-12-30:** these files were removed when the shippable h700 route
+moved to a Docker container (`docker/h700.Dockerfile`; see
+[the h700 snapshot](../2026-12-29-h700-handheld/README.md), decision 1). The entry
+stays as the record of the finding, and of how a fixture written to the author's
+expectation cannot find a flaw in it.
+
+Debian lists an `Architecture: all` package in **both** `binary-<arch>/Packages`
+and `binary-all/Packages`. The first version read `Packages.arm64` and
+`Packages.all` and flagged any wanted package seen twice (`DUPLICATE`, `exit 3`).
+`wayland-protocols` is wanted and is `Architecture: all`, so the first real run
+would have verified the `InRelease`, downloaded and cached both indexes
+(7,954,860 and 3,872,364 bytes, by the pinned `Release`) and then died before a
+single `.deb`, with "could not resolve the package list". The pinned `Release`
+at `20240915T000000Z` carries `No-Support-for-Architecture-all: Packages`, and
+also lists `main/binary-all/Packages.xz`.
+
+**Why 54 checks passed anyway:** the fixture's `index_repo()` split the
+`arch: all` packages out of its arm64 index, so it never had the shape the real
+archive has. A fixture written to the author's expectation cannot find a flaw in
+the expectation.
+
+**Found** by the reviewer, by reading the script against the pinned `Release`
+(fetched with WebFetch) and the host's apt lists; **confirmed and fixed** by the
+fetch-fixes builder, who re-fetched the same `Release`. When `Release` carries
+the field, only `binary-arm64` is fetched and read, as apt does; otherwise both
+are read and a package in both is accepted only if the stanza is identical, and a
+conflicting copy still fails. The fixture now lists `arch: all` in its arm64
+index and has `both` and `conflict` modes; a mutation check confirmed the new
+tests fail against the old strict check. 78 checks pass, `shellcheck` is clean.
+**Still unverified:** that bullseye's `binary-arm64/Packages` really contains the
+`arch: all` stanzas (inferred from the `Release` field). If it does not, the
+fetch fails loudly with `MISSING` after caching the arm64 index, and
+`h700-sysroot.sh resolve` then runs offline.
+
+The same pass found that `scripts/h700-sysroot.packages` had been written
+without sight of bullseye's index and would have failed `assemble`: runtime
+packages marked absent while a listed `-dev` package symlinks into them
+(`libdrm_amdgpu`, `libdrm_nouveau`, `libdrm_radeon`, `libpulse-mainloop-glib`;
+the first three and the last confirmed with `dpkg -L` on the host's bookworm
+packages, the etnaviv, freedreno and tegra libraries from bullseye's package
+pages), and `libffi-dev` missing for `libwayland-dev`
+(`wayland-client.pc` has `Requires.private: libffi` on bookworm, and
+`pkg-config` fails the whole lookup without `libffi.pc`: seen against a stand-in;
+bullseye's `.pc` was not read). The list was corrected. The package facts came
+from `packages.debian.org` through WebFetch summaries, so they are read and not
+run, and `assemble`'s refusal of a dangling link is the true test.
+
+---
+
+## D38 — the PortMaster launcher passed the program no controller mapping, and logged that it had
+
+**WRONG — in new code, found by review before the bundle first ran, fixed.**
+`cmake/templates/portmaster/launch.sh.in`
+
+The launcher sourced PortMaster's `control.txt` in a `bash` child, ran
+`get_controls`, and wrote `$SDL_GAMECONTROLLERCONFIG` back. Upstream's
+`control.txt` never sets that variable: it exports
+`SDL_GAMECONTROLLERCONFIG_FILE` and fills `sdl_controllerconfig`. The child's
+`printf "%s\n"` wrote at least one byte whatever the value, so the parent
+exported an empty variable and logged "set by get_controls (1 bytes)", and the
+`else` branch could never run. On any firmware with upstream PortMaster the
+built-in pad's mapping never reached the program and the log said it had. The
+bundle's test stub set `SDL_GAMECONTROLLERCONFIG`, which the real file does not,
+so the test could not show it; 17 checks of the corrected test fail against the
+old launcher.
+
+Fixed by passing back the `SDL_GAMECONTROLLERCONFIG_FILE` path (not the text: an
+environment string over 128 KiB makes `execve` fail), writing only a non-empty
+value, and a truthful log line for every outcome. The same pass added a log for
+failures before `log.txt` exists, CRLF tolerance for `local.env`, and a trace
+that runs with `LD_BIND_NOW=1 LD_WARN=1` so a firmware SDL2 missing a symbol is
+named. **Unverified:** against any real PortMaster; upstream's `control.txt` was
+read through WebFetch summaries, and the muOS and Knulli forks were not read.
+
+---
+
+## D39 — the PortMaster bundle omitted SDL's `yuv2rgb` BSD-3-Clause notice
+
+**WRONG — in new code, found by review before any bundle was shared, fixed.**
+`cmake/PortMasterLicenses.cmake`
+
+SDL compiles `src/video/yuv2rgb` (Adrien Descamps, BSD-3-Clause, which asks for
+the notice in binary redistributions) whenever it is not built `SDL_LEAN_AND_MEAN`,
+and nothing sets that. The licence staging listed the other embedded SDL notices
+and not this one, so every h700 bundle redistributed it without its notice. Fixed
+by staging it and adding a configure-time sweep that fails on any `LICENSE*`,
+`LICENCE*` or `COPYING*` file in a compiled source tree that is neither staged nor
+exempted with a reason; the sweep found one more miss at once, libxmp's prowizard
+MIT notice (staged, although SDL_mixer builds libxmp without prowizard). The 16
+`<copyright>` blocks of SDL's `wayland-protocols/*.xml` are also carried now.
+**Not decided:** whether the generated Wayland tables need them, which is a legal
+call for the operator.
+
+---
+
+## D40 — `rig`'s mapping match was not SDL's, so a line could be offered wrongly or not at all
+
+**WRONG — in new code, found by review before it ran on a pad, fixed.**
+`rig/mappings.cc`
+
+`same_device` cleared the CRC bytes of both GUIDs and compared the rest, version
+included, and the comment said SDL does the same. SDL stores a mapping whose GUID
+carries a name CRC with the CRC cleared and a `crc:` field, matches it only to a
+device whose name has that CRC, and ignores the version when the device has a
+vendor and a product. So `rig` was looser on the CRC and stricter on the
+version, and it stopped at the first string SDL accepted, which SDL does for a
+string stored for another device or one whose `hint:` is false. Two lines for one
+vendor and product under different firmware names left the second device raw
+(the first line was accepted, bound to another name's CRC, and ended the search);
+a version change made a line never offered. The probe's stub carries the CRC, so
+people's lines do too. Also corrected: the platform field was ignored, the route
+label was wrong for SDL's built-in database, a BOM or indentation silently
+dropped a line, and the mappings were applied once per process although SDL frees
+them when the joystick subsystem quits. Fixed to match SDL's own rules, keep
+offering until `SDL_IsGameController`, and apply on every `Pad`; `test_rig_mappings`
+mutation-checks the CRC, version, keep-offering, platform and BOM behaviours. A
+line with no `platform:` is still offered, deliberately, although SDL's own file
+loader would drop it. Against SDL's virtual joystick only.
+
+---
+
+## D41 — `check-glibc-floor.sh` could report `ok` for a binary it never read
+
+**WRONG — in new code, found by review before it gated anything, fixed.**
+`scripts/check-glibc-floor.sh`
+
+It parsed `readelf -V` for its English headings, and readelf's text is
+translatable. Under a translated locale with binutils' catalog installed, no
+version needs were found and every file printed "GLIBC none ... ok", including one
+that needs `GLIBC_2.36`: the gate that exists to stop that would have passed it.
+Fixed with `LC_ALL=C`, and by failing closed: a binary that needs `libc.so.6` but
+yields no `GLIBC_` version exits 2, and a failing `readelf` exits 2 naming the
+file. `scripts/test-check-glibc-floor.sh` (10 cases, with a stand-in `readelf`
+that prints translated text unless `LC_ALL=C`) fails 8 of 10 against the previous
+script. No real translated catalog was available to try.
+
+---
+
+## D42 — the sysroot toolchain file was re-read by every `try_compile` without the sysroot or the compiler prefix
+
+**WRONG — latent, in new code, found by review, fixed.**
+`cmake/toolchains/aarch64-handheld.cmake`
+
+CMake re-reads a toolchain file for each `try_compile`, without the cache.
+`WREEL_SYSROOT` and `WREEL_TOOLCHAIN_PREFIX` are cache variables, so the re-read
+saw both empty and took the compile-check branch: with a canary, about 230
+re-reads all saw empty values. CMake itself carries `CMAKE_SYSROOT` and the first
+compiler, which is why the stand-in builds worked. On a host without Debian's
+`crossbuild-essential-arm64`, which is exactly where bullseye's GCC 10 is meant to
+be used, every `try_compile` would have raised the "cross compiler not found"
+`FATAL_ERROR`, every SDL feature check would have come out false, and the
+backend check would have blamed the sysroot. Fixed by appending both variables to
+`CMAKE_TRY_COMPILE_PLATFORM_VARIABLES` in the sysroot branch: 236 re-reads then saw both and
+every `try_compile` used the prefixed compiler with `--sysroot`. Compile-check
+mode is unchanged, and an explicit `WREEL_TOOLCHAIN_PREFIX` there still does not
+reach `try_compile`. Shown against a stand-in toolchain only.
+
+---
+
+## D43 — the PortMaster bundle shipped compiled-in notices it did not carry, and the sweep that was meant to prevent that could not see them
+
+**WRONG — in new code, found by the second review before any bundle was shared,
+fixed.** `cmake/PortMasterLicenses.cmake`
+
+Three licences that sit inside compiled source files were staged nowhere and
+named in no index: SDL's `src/events/imKStoUCS.c` (MIT/X11; compiled with the
+Wayland driver, which is on in both h700 modes), libxmp's `src/miniz_tinfl.c`
+(MIT; in libxmp's base source list and called by its MUSE loader) and SDL2_image's
+`src/IMG_gif.c` (XPaint, HPND-style; `SDL2IMAGE_GIF` defaults on). A shippable zip
+would have redistributed them without their notices. D39's sweep missed them
+because it looked only at files *named* `LICENSE*`, `LICENCE*` or `COPYING*`, and
+its comment ("anything licence-shaped in a source tree that is not above is an
+error") claimed more. It could also pass having checked nothing: its exclusion
+regex ran on absolute paths, so a checkout or build directory under a parent
+named `test` or `tests` filtered every file away. A fourth finding of the same
+review: the `hidapi` exemption's reason ("SDL2-LICENSE.txt states the choice") was
+false, since SDL's file does not mention hidapi and hidapi's lists three licences
+without choosing.
+
+Fixed by staging the three (excerpts for `imKStoUCS.c` and `IMG_gif.c`, libxmp's
+`docs/CREDITS` whole), adding `_wreel_notice_sweep`, which reads the sources for
+notice phrases, and filtering both sweeps on paths relative to the root with a
+failure when nothing was examined. The new sweep found **four more** compiled
+notices at once, now staged: FreeType's `fthash.c`, libxmp's `lzw.c` and
+`xmf_load.c` (excerpts), and libxmp's `vorbis.c` and `mkstemp.c` (covered by
+`docs/CREDITS`). hidapi is taken under its BSD-style licence and `NOTICES.txt`
+says so. Confirmed by the fixer in the survey's source trees; un-staging each new
+text was shown to fail the configure, and a tree under a `/tests/` path was
+shown to be checked. The same pass added the launcher's removal of a stale error
+note, BOM stripping of `local.env` and the corrected override-priority wording
+(see D44). **Not decided:** GIF stays on (the lead's choice; nothing in `data/` is
+a GIF). **Not claimed:** the new sweep is a heuristic. "Compiled" is judged by
+hand-written exempt regexes with reasons, so a pin bump that moves a file is
+caught only outside them, and libxmp's and pugixml's files pass on the holder
+strings "Claudio Matsuoka" and "Arseny Kapoulkine". Whether `--gc-sections` keeps
+the `imKStoUCS` and `tinfl` objects was not checked (`nm`, after the
+operator's run of `scripts/h700-docker.sh`).
+
+---
+
+## D44 — `rig` called an SDL 2.26 function, chose among duplicate lines differently from SDL, and named the wrong route; the override claim was false
+
+**WRONG — in new code, found by the second review before it ran on a pad,
+fixed.** `rig/mappings.cc`, `include/rig/mappings.hpp`,
+`cmake/templates/portmaster/launch.sh.in`
+
+The fix for D40 made `crc_of` and `uses_version` call `SDL_GetJoystickGUIDInfo`,
+which exists only since SDL 2.26.0, in a library every demo on every target
+links. On the `miyoomini` escape hatch (`WREEL_USE_SYSTEM_SDL2` against a device
+SDL recorded as 2.0.20) the file would not compile under `-Werror` (read from
+the headers, not built); on an h700
+firmware whose SDL is older than 2.26 (stock is reported to ship 2.0.12) the
+symbol would not resolve, and with lazy binding the program would die at the
+first `rig::Pad` that had a candidate line. Alongside it: when two lines matched
+one pad `rig` offered them in file order, where SDL prefers a CRC-matching
+mapping whatever the order and keeps the later of two with the same GUID and CRC,
+so the log named one line and SDL applied another; the route label re-derived
+the winner from the hint and could name `SDL_GAMECONTROLLERCONFIG` while SDL used
+a CRC-bearing database line; and the header and the launcher's log line said the
+override "takes priority over any file", which is false for a CRC-less line
+against a CRC-bearing one (`SDL_PrivateMatchControllerMappingForGUID` returns a
+CRC match at once; `SDL_PrivateAddMappingForGUID` does not let a CRC-less line
+replace a CRC-bearing one).
+
+Fixed, and confirmed by the fixer against SDL 2.32.10: the GUID is decoded locally
+(`rig::decode_guid`), every SDL symbol `librig.a` references is now documented as
+available since SDL 2.0.10 or earlier; duplicate lines are reduced and ordered as
+SDL does (including its own quirk when a CRC-less line comes first) and the log
+says when one replaces or shadows another; the route comes from
+`SDL_GameControllerMappingForDeviceIndex`; the claims in the header, the launcher
+and the docs now say an override must carry the GUID as `wreel-probe` prints it,
+CRC included. `test_rig_mappings`: 27 cases, 2744 assertions; the local decode is
+compared with `SDL_GetJoystickGUIDInfo`, a differential test over 8 orderings of
+duplicate lines compares rig with real SDL, and five mutations are caught.
+**Not shown:** the SDL 2.0.x floor was checked by `\since` tags, not by compiling
+against 2.0.x headers (none are in the tree), `miyoomini` has still not built it
+(and `test_rig_mappings` has used `SDL_JoystickAttachVirtualEx`, SDL 2.24, since
+the first round), and whether PortMaster's own lines carry CRCs, which decides
+how often a CRC-less override loses, is a device question.
+
+---
+
+## D45 — a shippable h700 build could silently use Debian's GCC 12
+
+**WRONG — in new code, found by the second review before any shippable build
+ran, fixed.** `cmake/toolchains/h700.cmake`, `cmake/ProjectOptions.cmake`,
+`CMakePresets.json`
+
+The decision that shippable means bullseye's GCC 10 (GCC 12's static `libstdc++`
+and `libgcc_eh` reference `GLIBC_2.32`, `2.35` and `2.36`) was carried only by
+the `h700-sysroot` preset: the default prefix and the existence check applied only
+under `WREEL_SYSROOT_REQUIRED`. Three live texts told people to pass
+`-DWREEL_SYSROOT=...` to the plain `h700` preset for a shippable build; that
+found Debian's GCC 12 on `PATH`, came out `WREEL_BUILD_IS_SHIPPABLE`, and
+produced a zip without the `-compile-check` suffix that will not load on glibc
+2.31. A relative prefix (`aarch64-linux-gnu-`) skipped the absolute-path check
+and did the same. Only the `glibc_floor` ctest caught it, and `bundle-portmaster`
+does not depend on ctest.
+
+Fixed, and confirmed by the fixer: on h700 the default prefix and the existence
+check apply whenever `WREEL_SYSROOT` is set; a relative prefix is a configure
+error; a shippable h700 configure stops after `project()` if the C or C++
+compiler is version 11 or higher; the preset description and the compile-check
+warning, and the bundle README's status text, point at the `h700-sysroot` preset.
+`rk3326` is not affected. Shown with stand-ins: the default prefix picked, a
+relative prefix refused, the guard firing on real GCC 12, and compile-check h700,
+`rk3326`, `desktop-software` and `desktop-debug` unchanged with zero warnings.
+**Not shown:** the guard's positive path was seen only with a wrapper that makes
+GCC 12 report 10.2.0; bullseye's real GCC 10 has never been seen by it. A
+behaviour change to know about: `cmake --preset h700 -DWREEL_SYSROOT=...` without
+an absolute `-DWREEL_TOOLCHAIN_PREFIX=` now fails at configure.
+
+**Amended 2026-12-30, with the Docker route:** the default prefix described above
+(the fetched toolchain's) went with the downloader. There is no default now: an
+empty prefix is a configure error that names `scripts/h700-docker.sh`, and the
+image sets `WREEL_H700_TOOLCHAIN`. The existence check, the absolute-path rule and
+the post-`project()` guard are unchanged.
+
+---
+
+## D46 — `test_json` discarded `nlohmann::json::parse`'s `warn_unused_result` value, which GCC 10 reports and GCC 12 does not
+
+**HYGIENE — in a test, found by the h700 Docker build's GCC 10.2.1, fixed.**
+`tests/test_json.cc`
+
+`CHECK_THROWS_AS(nlohmann::json::parse("{ not json"), ...)`, `CHECK_NOTHROW(...)`
+and a second `CHECK_THROWS_AS(...)` called `parse` for its side effect. nlohmann/json
+3.12 declares it `__attribute__((__warn_unused_result__))` (Hedley's
+`JSON_HEDLEY_WARN_UNUSED_RESULT`), and doctest expands the expression to a bare
+discarded statement (`DOCTEST_CAST_TO_VOID(expr)` is `expr;` unless
+`DOCTEST_CONFIG_VOID_CAST_EXPRESSIONS` is set). `-Wunused-result` is on by
+default, and under `-Werror` the h700 container's `aarch64-linux-gnu-g++` 10.2.1
+stopped at three `-Werror=unused-result` errors in this one object, the only
+failing step of 675 ninja build steps.
+
+The desktop and compile-check presets (GCC 12) did not warn on the same lines, and
+that is a location effect, not a version difference in the attribute. doctest is an
+`-isystem` include. GCC 12 attributes the diagnostic to the macro's own `;` in
+`doctest.h` (line 2933), a system header, and suppresses it; with doctest as a plain
+`-I` the same GCC 12 reports all three. GCC 10 attributes it to the closing
+parenthesis of the call in the test file, which is not suppressed. So the build was
+only as clean as the compiler's choice of location; the code did ignore the result.
+
+Fixed by routing the three assertions through a file-local `parse_text()` that
+returns the `nlohmann::json` by value; the function carries no attribute, so
+discarding its result is not flagged, and what each assertion checks is unchanged.
+No `#pragma GCC diagnostic` and no `-Wno-`. Shown (run, 2026-12-30): the old file
+gives 3 errors under `g++-12` with doctest as `-I` and under `clang++-14
+-Wunused-result`, and the new file gives none under either, nor under the
+`-isystem` configuration the presets use. **Then shown by the operator's third Docker
+run** (`cmd-20261230T215317Z-a581cb18fc00`, exit 0, 2026-12-30, relayed and read
+against its log): bullseye's GCC 10.2.1 compiled and linked the fixed
+`test_json` (its two build steps) with 0 warnings, and `test_json` is among the 33
+tests that passed under qemu. GCC 10 is not installed on this host. No other
+`nodiscard` or `warn_unused_result` declaration exists in the repository, and the
+`-k 0` run reported no other failing object.
+
+---
+
+## D47 — `find_program(<var> qemu-arm-static qemu-arm)` reads its second name as a search path, so a host with only the unsuffixed qemu gets no emulator
+
+**WRONG — open, recorded 2027-01-01 and not fixed here.** Found by a reviewer
+reading the toolchain files; confirmed by reading CMake's documentation and by
+running CMake. `cmake/toolchains/miyoomini.cmake` (`find_program(_wreel_qemu_arm
+qemu-arm-static qemu-arm)`, in *Running cross-built tests*) and
+`cmake/toolchains/aarch64-handheld.cmake` (`find_program(_wreel_qemu_aarch64
+qemu-aarch64-static qemu-aarch64)`, the same block). `rk3326` and `h700` reach the
+second through that file; `miyoomini` the first.
+
+**Cause.** `find_program`'s short form is `find_program(<VAR> <name>
+[<path>...])`: one name, then search paths (CMake's `find_program` page, read
+2027-01-01; the page's search order lists "the paths specified by the PATHS
+option or in the short-hand version of the command"). Naming several programs
+takes the `NAMES` keyword. So the second argument, `qemu-arm` or `qemu-aarch64`,
+was never a fallback name: it is a directory to search, relative, and nothing is
+there.
+
+**Consequence.** Only the `-static` name is ever looked for. A host with
+only the unsuffixed `qemu-arm` (or `qemu-aarch64`) on `PATH` finds nothing, so `_wreel_qemu_arm` is unset,
+`WREEL_TEST_EMULATOR` is never set, and `cmake/Testing.cmake` leaves
+`CMAKE_CROSSCOMPILING_EMULATOR` unset. Then `ctest` runs the cross-built binary
+directly and depends on `binfmt_misc` with no `-L`, which the toolchain files say
+fails where the target's loader is not at its native path (`Could not open
+'/lib/ld-linux-aarch64.so.1'`). It also drops the D35 setup: without an emulator
+`SDL_RENDER_DRIVER=software` is not set, which is the condition D33's
+`test_entities` crash needs on the `miyoomini` build. Nothing is reported about
+it; the configure just omits the `Tests will run under emulator:` line.
+
+**Shown (run, 2027-01-01, CMake 3.25.1, `cmake -P` with `PATH` reduced to a
+directory holding only executable stand-ins named `qemu-arm` and
+`qemu-aarch64`):**
+
+| Call | Result |
+|---|---|
+| `find_program(V qemu-arm-static qemu-arm)` | `V-NOTFOUND` |
+| `find_program(V NAMES qemu-arm-static qemu-arm)` | the stand-in |
+| `find_program(V qemu-aarch64-static qemu-aarch64)` | `V-NOTFOUND` |
+| `find_program(V NAMES qemu-aarch64-static qemu-aarch64)` | the stand-in |
+
+**Not shown:** a full configure of either toolchain on such a host, and what
+`ctest` then does there. **Not affected on this host, and in the 2027-01-01
+`miyoomini` run:** both have the `-static` binaries, which the first name finds
+(the configure printed `Tests will run under emulator:
+/usr/bin/qemu-arm-static;...`), so the defect has not cost a run here.
+
+**Fix, for a follow-up:** the `NAMES` form in both files, keeping the
+static-first order:
+
+```cmake
+find_program(_wreel_qemu_arm NAMES qemu-arm-static qemu-arm)
+find_program(_wreel_qemu_aarch64 NAMES qemu-aarch64-static qemu-aarch64)
+```
+
+One thing to decide there: whether a non-static `qemu-arm` is a good enough
+emulator for `-L <sysroot>` runs. It reads the same options, and its shared
+libraries come from the host. The guess that it is has not been run.

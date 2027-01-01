@@ -1,7 +1,9 @@
 # Packaging and distribution
 
 **Status:** `in-progress` — the Onion layout landed 2026-07-27 and shipped to a
-device 2026-08-01; the remaining three firmwares and the Steam depot are open
+device 2026-08-01; a PortMaster-layout bundle for the H700 was written 2026-12-30 (not yet merged) and
+has run only under qemu; the native muOS, ArkOS and ROCKNIX layouts and the Steam
+depot are open
 **Written:** 2026-07-25
 **Unblocked:** 2026-07-27 — see below. `coppers` gave the handheld targets
 something worth putting on an SD card, and the bundle and the validation run are
@@ -99,6 +101,8 @@ Each of these needs confirming against a real SD card, not documentation.
 | **muOS** | H700 Anbernics | `mnt/mmc/MUOS/application/<Name>/` |
 | **ArkOS** | RK3326 | `roms/ports/<name>/` plus a `.sh` in `ports/` |
 | **ROCKNIX** / Batocera | both | `/userdata/roms/ports/` |
+
+**2026-12-30:** the PortMaster folder-plus-launcher convention, which muOS (through PortMaster), Knulli, ROCKNIX and the stock-mod firmwares are reported to read, is implemented as `WREEL_TARGET_FIRMWARE=portmaster` rather than a native layout per firmware, for the H700 (coppers, orchard, sprites, wreel-probe). The paths above are still unconfirmed against a card, and the bundle has been **built and launched under qemu in compile-check mode only**: no shippable (glibc 2.31) zip exists until the sysroot build has run, and no firmware has read one. What to copy where and what to send back is [docs/H700.md](../../docs/H700.md); the design and its licence items are [h700-handheld/packaging.md](../2026-12-29-h700-handheld/packaging.md). The coppers and orchard bundles carry assets of unknown licence and a credit whose sufficiency is undecided, so they are personal-use until the operator decides.
 
 Common requirements across all of them:
 
