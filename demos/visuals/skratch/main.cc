@@ -49,8 +49,6 @@ int main(int argc, char** argv)
         }
     }
 
-    // Before SDL_Init: SDL_GetPrefPath does not need the video subsystem, and a
-    // failure during construction should already be logged somewhere.
     const app::LogSession log(program);
 
     if (!log.path().empty()) {

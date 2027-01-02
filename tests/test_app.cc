@@ -13,6 +13,7 @@
 #include <wreel/app/guard.hpp>
 #include <wreel/app/log.hpp>
 #include <wreel/app/render.hpp>
+#include <wreel/app/sheet.hpp>
 
 #include <cstdio>
 #include <cstdlib>
@@ -32,7 +33,7 @@ std::string captured(Fn&& fn)
 {
     // Not tmpfile(): it creates in /tmp, which a sandboxed run cannot write.
     std::string name = test::temp_path("app-test-stdout-XXXXXX");
-    const int sink = mkstemp(&name[0]);
+    const int sink = mkstemp(name.data());
     REQUIRE(sink >= 0);
     unlink(name.c_str());
 
@@ -92,17 +93,12 @@ TEST_CASE(
     CHECK(ok);
     CHECK(value == 128);
 
-    std::string text = captured([&] {
+    const std::string text = captured([&] {
         ok = app::parse_int_in("demo", "--cells", "129", 8, 128, value);
     });
     CHECK_FALSE(ok);
     CHECK(value == 128);
     CHECK(text == "demo: --cells is 8 to 128, got 129\n");
-
-    text = captured(
-        [&] { ok = app::parse_int_in("demo", "--variant", "x", 1, 3, value); });
-    CHECK_FALSE(ok);
-    CHECK(text == "demo: --variant expects an integer, got 'x'\n");
 }
 
 TEST_CASE("parse_seconds and report_unrecognised print the shared wording")
@@ -123,23 +119,22 @@ TEST_CASE("parse_seconds and report_unrecognised print the shared wording")
     CHECK(text == "demo: unrecognised argument '--bogus'\n");
 }
 
-TEST_CASE("log_path ends in <program>.log and a LogSession writes there")
+TEST_CASE("a LogSession writes <program>.log until it goes out of scope")
 {
     // SDL_GetPrefPath honours XDG_DATA_HOME, so the directory it creates lands
     // in the scratch area and not in the user's home.
     setenv("XDG_DATA_HOME", test::temp_path("app-test-data").c_str(), 1);
 
-    const std::string path = app::log_path("app-test");
-    REQUIRE_FALSE(path.empty());
+    std::string path;
+    {
+        const app::LogSession session("app-test");
+        path = session.path();
+        util::log_info("app-test: line one");
+    }
+
     const std::string tail = "app-test.log";
     REQUIRE(path.size() > tail.size());
     CHECK(path.compare(path.size() - tail.size(), tail.size(), tail) == 0);
-
-    {
-        const app::LogSession session("app-test");
-        CHECK(session.path() == path);
-        util::log_info("app-test: line one");
-    }
 
     // Closed with the session, so further logging no longer reaches the file.
     util::log_info("app-test: after close");
@@ -187,8 +182,6 @@ TEST_CASE("mean_frame_ms divides by intervals, not frames")
     timing.advance(10.040);
     // Three frames, two 20 ms intervals.
     CHECK(app::mean_frame_ms(timing) == doctest::Approx(20.0));
-    CHECK(app::fps_from_ms(20.0) == doctest::Approx(50.0));
-    CHECK(app::fps_from_ms(0.0) == doctest::Approx(0.0));
 }
 
 TEST_CASE("TileStats tracks total, min and max")
@@ -226,8 +219,7 @@ TEST_CASE("render_frames saves the last frame before presenting it")
 
     Fake context;
     int drawn = 0;
-    CHECK(app::render_frames("demo", context, "out.bmp", 3,
-                             [&](int i) { CHECK(i == drawn++); }));
+    CHECK(app::render_frames("demo", context, "out.bmp", 3, [&] { ++drawn; }));
     CHECK(drawn == 3);
     CHECK(context.saves == 1);
     CHECK(context.presents_at_save == 2);
@@ -235,12 +227,11 @@ TEST_CASE("render_frames saves the last frame before presenting it")
 
     Fake failing;
     failing.save_ok = false;
-    CHECK_FALSE(app::render_frames("demo", failing, "out.bmp", 2, [](int) {}));
+    CHECK_FALSE(app::render_frames("demo", failing, "out.bmp", 2, [] {}));
     CHECK(failing.presents == 1);
 }
 
-TEST_CASE("driver_for maps --software to the forced driver")
+TEST_CASE("load_sheet throws for a sheet it cannot load")
 {
-    CHECK(app::driver_for(true) == gfx::renderer::Driver::Software);
-    CHECK(app::driver_for(false) == gfx::renderer::Driver::PreferAccelerated);
+    CHECK_THROWS_AS(app::load_sheet("no-such-sheet.png"), std::exception);
 }

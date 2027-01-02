@@ -19,7 +19,7 @@ struct Options {
 
 // What a demo says about itself: its name and its table of shader variants.
 struct Variants {
-    const char* program;
+    const char* program_name;
     int count;
     const char* (*name)(int variant);
     const std::string& (*vertex_source)();

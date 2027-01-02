@@ -20,6 +20,8 @@ read and ran nothing, each then confirmed by the builder who fixed it) and are
 fixed. D46 was found by the operator's second Docker run (GCC 10.2.1). D47 was added
 2027-01-01, from a reviewer's reading confirmed by running CMake, and is open; the
 same day's `miyoomini` run under qemu through `ctest` is recorded in D33 and D35.
+D48 was added 2027-01-02, from a reviewer's reading of the shader demos' shared
+base class, and is fixed.
 
 ---
 
@@ -2726,3 +2728,33 @@ find_program(_wreel_qemu_aarch64 NAMES qemu-aarch64-static qemu-aarch64)
 One thing to decide there: whether a non-static `qemu-arm` is a good enough
 emulator for `-L <sysroot>` runs. It reads the same options, and its shared
 libraries come from the host. The guess that it is has not been run.
+
+---
+
+## D48 — the GLES2 shader demos destroyed `gfx::System` before their `rig::Pad`
+
+**UB (on a target with a pad attached) — read, not run; fixed.**
+`demos/visuals/metaballs/main.cc`, `demos/visuals/marchingcubes/main.cc`, and
+now `engine/app/gles2/include/wreel/app/gles2/shader_demo.hpp`
+
+Both demos declared `rig::Pad _pad` before `gfx::System _system`, so the pad was
+constructed before `SDL_Init` and destroyed after `SDL_Quit`. `~Pad` calls
+`SDL_GameControllerClose` or `SDL_JoystickClose` and then `SDL_QuitSubSystem`,
+and `~System` ends in `IMG_Quit`, `TTF_Quit` and `SDL_Quit`. With a pad attached
+(the built-in pads on `h700` and `rk3326`) teardown therefore closed a controller
+that `SDL_Quit` had already freed: a use-after-free read inside SDL. With no pad
+`_controller` and `_joystick` are null and the destructor only quits a
+subsystem, which is why a desktop run never showed it. The comment beside the
+member said the opposite of what the order did.
+
+It is pre-existing: it was in both demos at the base, and the restructure moved
+it into `ShaderDemoBase` unchanged until this fix. `sprites`, `orchard` and
+`coppers` declare `_system` first and were not affected; `skratch`'s
+`InputManager` opens a joystick and never closes it, so it has no destructor
+to run late.
+
+**Fix.** `_system` is declared before `_pad`, so the pad is destroyed first. The
+visible change is that the pad's log lines follow the `gfx system initialised`
+line instead of preceding it. Not run with a pad attached: no desktop run here
+has one, so the fix is confirmed by the destruction order and not by an observed
+crash before and after.

@@ -6,23 +6,11 @@
 namespace app::gles2
 {
 
-namespace
-{
-
-const IntOption* find_extra(std::initializer_list<IntOption> extra,
-                            const std::string& arg)
-{
-    return std::find_if(extra.begin(), extra.end(),
-                        [&](const IntOption& o) { return arg == o.name; });
-}
-
-} // namespace
-
 std::optional<int> parse_options(const Variants& variants, void (*usage)(),
                                  int argc, char** argv, Options& options,
                                  std::initializer_list<IntOption> extra)
 {
-    const char* const program = variants.program;
+    const char* const program = variants.program_name;
 
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
@@ -52,7 +40,9 @@ std::optional<int> parse_options(const Variants& variants, void (*usage)(),
         } else if (arg == "--help" || arg == "-h") {
             usage();
             return 0;
-        } else if (const auto found = find_extra(extra, arg);
+        } else if (const auto found = std::find_if(
+                       extra.begin(), extra.end(),
+                       [&](const IntOption& o) { return arg == o.name; });
                    found != extra.end() && has_value) {
             if (!parse_int_in(program, found->name, argv[++i], found->lo,
                               found->hi, *found->value)) {

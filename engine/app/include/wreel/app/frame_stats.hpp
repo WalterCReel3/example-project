@@ -1,7 +1,5 @@
 #pragma once
 
-#include <cstdint>
-
 #include <wreel/rig/timing.hpp>
 
 namespace app
@@ -17,10 +15,6 @@ namespace app
 // wrong over a short one. fps() is no substitute: it is an exponential moving
 // average, which describes the last handful of frames and not the run.
 double mean_frame_ms(const rig::FrameTiming& timing);
-double mean_frame_ms(const rig::FrameClock& clock);
-
-// Frames per second for a mean frame time in milliseconds; 0 for a mean of 0.
-double fps_from_ms(double ms);
 
 // "<program>: <n> frames, <x> fps mean, <y> fps recent", at info level.
 void log_frame_summary(const char* program, const rig::FrameClock& clock);
@@ -37,11 +31,8 @@ struct TileStats {
     void add(int drawn);
 };
 
-// What a tilemap cost, derived from TileStats and the seconds spent inside
-// TileMap::draw(). Measure that interval with the queue flushed either side, so
-// it holds the drawing and not the queueing, and divide *its* time by the
-// tiles: the frame's own time includes the clear, the sprites and the HUD,
-// which are none of the fill rate.
+// What a tilemap cost, from TileStats and the seconds spent inside
+// TileMap::draw().
 struct TilemapCost {
     double per_frame = 0.0;  // tiles drawn per frame
     double frame_ms = 0.0;   // mean_frame_ms()
@@ -50,15 +41,12 @@ struct TilemapCost {
     double us_per_tile = 0.0;
 };
 
-// Needs clock.frames() > 0.
-TilemapCost tilemap_cost(const TileStats& tiles, double tilemap_seconds,
-                         const rig::FrameClock& clock);
-
-// "<program>: tilemap <n> layers, ..." at info level. Whatever a demo appends
-// to its own stdout line stays in the demo; this is the log line the two
-// fill-rate demos share.
-void log_tilemap_summary(const char* program, const TilemapCost& cost,
-                         const TileStats& tiles, int layers, int view_width,
-                         int view_height);
+// Logs "<program>: tilemap <n> layers, ..." at info level and returns its
+// figures, for whatever the demo appends to its own line. Needs
+// clock.frames() > 0.
+TilemapCost log_tilemap_summary(const char* program, const TileStats& tiles,
+                                double tilemap_seconds,
+                                const rig::FrameClock& clock, int layers,
+                                int view_width, int view_height);
 
 } // namespace app

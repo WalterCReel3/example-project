@@ -6,8 +6,8 @@
 #include <wreel/app/events.hpp>
 #include <wreel/app/frame_stats.hpp>
 #include <wreel/app/render.hpp>
+#include <wreel/app/sheet.hpp>
 #include <wreel/loaders/animations.hpp>
-#include <wreel/loaders/image.hpp>
 #include <wreel/loaders/sparrow.hpp>
 #include <wreel/loaders/tmx.hpp>
 #include <wreel/rig/assets.hpp>
@@ -84,42 +84,13 @@ void centre_box_on_sprite(game::Entity& actor)
     }
 }
 
-// Uploads a sheet named by a document, resolving it beside the other assets
-// rather than relative to the document — the flat data/ layout makes those the
-// same place, and rig::asset_path is what survives a launcher changing
-// directory.
-typedef std::unique_ptr<SDL_Surface, void (*)(SDL_Surface*)> Sheet;
-
-Sheet load_sheet(const std::string& image_path)
-{
-    Sheet image(loaders::load_image(rig::asset_path(image_path)),
-                SDL_FreeSurface);
-
-    if (!image) {
-        throw std::runtime_error(
-            util::format("could not load sheet %s", image_path.c_str()));
-    }
-
-    return image;
-}
-
-gfx::renderer::Texture upload_sheet(gfx::renderer::Context& context,
-                                    const std::string& image_path)
-{
-    // Freed however the upload goes, including by a throw out of it: Texture
-    // uploads the pixels and does not adopt the surface.
-    const Sheet image = load_sheet(image_path);
-
-    return gfx::renderer::Texture(context, image.get());
-}
-
 // A sheet whose sprites turn round, uploaded both ways round: Atlas keeps a
 // reversed copy only when it is built from the surface. The tileset goes
-// through upload_sheet() instead, because nothing mirrors a tile.
+// through app::upload_sheet() instead, because nothing mirrors a tile.
 gfx::Atlas mirrorable_atlas(gfx::renderer::Context& context,
                             const loaders::SparrowAtlas& parsed)
 {
-    const Sheet image = load_sheet(parsed.image_path);
+    const app::Sheet image = app::load_sheet(parsed.image_path);
 
     return gfx::Atlas(context, image.get(), parsed.frames);
 }
@@ -211,7 +182,7 @@ void Demo::load_level()
                                  map.height, map.tile_width, map.tile_height,
                                  "orchard.tmx"));
 
-    gfx::TileSet tiles(upload_sheet(_context, map.tileset.image),
+    gfx::TileSet tiles(app::upload_sheet(_context, map.tileset.image),
                        map.tileset.tile_width, map.tileset.tile_height,
                        map.tileset.columns, map.tileset.tile_count,
                        map.tileset.margin, map.tileset.spacing);
@@ -895,10 +866,6 @@ void Demo::run()
 
     report_run();
 
-    // clock.fps() is an exponential moving average weighted 0.05 on the newest
-    // frame, so it describes the last handful of frames and not the run. The
-    // mean below is what a fill-rate figure has to be divided by, and the two
-    // differ by more than the effects this instrument is used to measure.
     app::log_frame_summary("orchard", clock);
 
     if (clock.frames() > 0) {
@@ -907,10 +874,9 @@ void Demo::run()
         // and a HUD string that is rasterised and uploaded every frame — which
         // is most of this demo's frame and none of its fill rate.
         const app::TilemapCost cost =
-            app::tilemap_cost(_tiles, _tilemap_seconds, clock);
-        app::log_tilemap_summary("orchard", cost, _tiles,
-                                 static_cast<int>(_map->layers().size()),
-                                 _context.width(), _context.height());
+            app::log_tilemap_summary("orchard", _tiles, _tilemap_seconds, clock,
+                                     static_cast<int>(_map->layers().size()),
+                                     _context.width(), _context.height());
 
         const double per_frame_ms =
             1000.0 / static_cast<double>(clock.frames());
@@ -953,7 +919,7 @@ bool Demo::render_to_file(const std::string& path, int frames)
     // long enough --frames walks into the level rather than photographing the
     // spawn.
     const bool written =
-        app::render_frames("orchard", _context, path, frames, [this](int) {
+        app::render_frames("orchard", _context, path, frames, [this] {
             step(scripted_intent(), 1.0 / 60.0);
             draw();
         });

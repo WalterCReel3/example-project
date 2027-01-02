@@ -29,7 +29,6 @@ target_link_libraries(orchard PRIVATE
     wreel::app
     wreel::game
     wreel::loaders
-    wreel::loaders_image
     wreel::gfx
     wreel::rig
     wreel::audio

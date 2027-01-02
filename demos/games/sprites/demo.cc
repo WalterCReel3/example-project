@@ -5,17 +5,14 @@
 #include <wreel/app/events.hpp>
 #include <wreel/app/frame_stats.hpp>
 #include <wreel/app/render.hpp>
+#include <wreel/app/sheet.hpp>
 #include <wreel/loaders/animations.hpp>
-#include <wreel/loaders/image.hpp>
 #include <wreel/loaders/sparrow.hpp>
 #include <wreel/loaders/tmx.hpp>
 #include <wreel/rig/assets.hpp>
-#include <wreel/util/format.hpp>
 #include <wreel/util/logging.hpp>
 
 #include <cstdio>
-#include <memory>
-#include <stdexcept>
 #include <utility>
 
 namespace sprites
@@ -25,26 +22,6 @@ namespace
 {
 
 const gfx::renderer::Color background = {40, 48, 72, 255};
-
-// Uploads a sheet named by a Sparrow document, resolving it beside the other
-// assets rather than relative to the document — the flat data/ layout makes
-// those the same place, and rig::asset_path is what survives a launcher
-// changing directory.
-gfx::renderer::Texture upload_sheet(gfx::renderer::Context& context,
-                                    const std::string& image_path)
-{
-    // Freed however the upload goes, including by the throw below: Texture
-    // uploads the pixels and does not adopt the surface.
-    const std::unique_ptr<SDL_Surface, void (*)(SDL_Surface*)> image(
-        loaders::load_image(rig::asset_path(image_path)), SDL_FreeSurface);
-
-    if (!image) {
-        throw std::runtime_error(
-            util::format("could not load sheet %s", image_path.c_str()));
-    }
-
-    return gfx::renderer::Texture(context, image.get());
-}
 
 } // namespace
 
@@ -77,7 +54,7 @@ void Demo::load_tilemap()
     const loaders::TmxMap map =
         loaders::load_tmx(rig::asset_path("sunnyland.tmx"));
 
-    gfx::TileSet tiles(upload_sheet(_context, map.tileset.image),
+    gfx::TileSet tiles(app::upload_sheet(_context, map.tileset.image),
                        map.tileset.tile_width, map.tileset.tile_height,
                        map.tileset.columns, map.tileset.tile_count,
                        map.tileset.margin, map.tileset.spacing);
@@ -104,8 +81,8 @@ void Demo::load()
     const loaders::SparrowAtlas parsed =
         loaders::load_sparrow(rig::asset_path("foxy.xml"));
 
-    _atlas =
-        gfx::Atlas(upload_sheet(_context, parsed.image_path), parsed.frames);
+    _atlas = gfx::Atlas(app::upload_sheet(_context, parsed.image_path),
+                        parsed.frames);
 
     if (!_atlas.contains_frames()) {
         // Not fatal: it still draws, just wrongly. Saying so is the difference
@@ -273,10 +250,9 @@ void Demo::run()
 
     if (_map && clock.frames() > 0) {
         const app::TilemapCost cost =
-            app::tilemap_cost(_tiles, _tilemap_seconds, clock);
-        app::log_tilemap_summary("sprites", cost, _tiles,
-                                 static_cast<int>(_map->layers().size()),
-                                 _context.width(), _context.height());
+            app::log_tilemap_summary("sprites", _tiles, _tilemap_seconds, clock,
+                                     static_cast<int>(_map->layers().size()),
+                                     _context.width(), _context.height());
         // Appended, not woven in, so the four figures results.md reads stay in
         // their columns. A tile count only means something against the target
         // it was drawn into, which is what `view` records.
@@ -294,7 +270,7 @@ bool Demo::render_to_file(const std::string& path, int frames)
     // A fixed delta rather than a real clock: a screenshot taken over SSH
     // should show the same frame every time, and a wall clock would make it
     // depend on how loaded the machine was.
-    return app::render_frames("sprites", _context, path, frames, [this](int) {
+    return app::render_frames("sprites", _context, path, frames, [this] {
         step(1.0 / 60.0);
         draw();
     });

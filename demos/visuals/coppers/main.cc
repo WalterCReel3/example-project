@@ -92,8 +92,6 @@ int main(int argc, char** argv)
         options.fullscreen = false;
     }
 
-    // Before SDL_Init: pref_path needs no video subsystem, and a failure during
-    // construction should already have somewhere to be logged.
     const app::LogSession log(program);
 
     return app::run_guarded(program, [&] {

@@ -2,13 +2,10 @@
 // on the CPU every frame by marching cubes, with a tracker module playing.
 //
 // mc.cc turns the balls into triangles, shaders.cc colours them, and this file
-// is the window, the camera, the music and the command line. The triangles go
-// to the GPU through gfx::gles2::TriangleStream: GLES 2 has no geometry or
-// compute stage to generate them there.
-//
-// Fullscreen is the default, as for the other demos: taking over the display is
-// the presentation. --windowed is the dev-box mode, and a --screenshot run is
-// always windowed so it does not take over a display someone is using.
+// is the camera, the mesh upload and the usage text; the window, the music and
+// the command line are app::gles2::ShaderDemo's. The triangles go to the GPU
+// through gfx::gles2::TriangleStream: GLES 2 has no geometry or compute stage
+// to generate them there.
 
 #include <wreel/app/gles2/shader_demo.hpp>
 #include <wreel/app/guard.hpp>
@@ -188,8 +185,6 @@ int main(int argc, char** argv)
         return *status;
     }
 
-    // Before SDL_Init: pref_path needs no video subsystem, and a failure during
-    // construction should already have somewhere to be logged.
     const app::LogSession log(program_name);
     return app::run_guarded(program_name, [&] {
         Demo demo(options);

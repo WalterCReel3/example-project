@@ -8,9 +8,7 @@ namespace app
 {
 
 // The top of every demo frame: starts the Pad's frame, then feeds it every
-// pending SDL event. on_event sees each event after the Pad has, for the keys a
-// demo reads directly (metaballs' 1-8, say); quit and button state are read off
-// the Pad afterwards.
+// pending SDL event. on_event sees each one after the Pad has.
 template<class OnEvent>
 void pump_events(rig::Pad& pad, OnEvent&& on_event)
 {

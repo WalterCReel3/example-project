@@ -1,12 +1,5 @@
-# libapp_gles2 — the scaffolding the GLES2 shader demos share.
-#
-# metaballs and marchingcubes are one program twice: the same window, shader
-# table, label text, tracker module and command line around a different frame.
-# ShaderDemo<> owns all of that and leaves the frame to the demo.
-#
-# Split from libapp because it needs wreel::audio and gfx::gles2, which the
-# 2D harness never links. Only configured when WREEL_ENABLE_GLES2 is on (see
-# engine/app/CMakeLists.txt), so a renderer-only target never compiles it.
+# libapp_gles2 — what the GLES2 shader demos share. Split from libapp because it
+# needs wreel::audio and gfx::gles2; only configured under WREEL_ENABLE_GLES2.
 
 add_library(wreel_app_gles2 STATIC
     options.cc

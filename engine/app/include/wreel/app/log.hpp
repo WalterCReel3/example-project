@@ -7,13 +7,9 @@
 namespace app
 {
 
-// Where a program's log goes: "<pref path>/<program>.log" under
-// rig::pref_path(program), or an empty string if there is no writable
-// directory — in which case logging stays on stderr rather than failing.
-std::string log_path(const std::string& program);
-
-// Opens the log file and sets the level for as long as it lives, and closes the
-// file when it goes out of scope. Construct it after the command line is
+// Opens "<pref path>/<program>.log" under rig::pref_path(program) and sets the
+// level, and closes the file when it goes out of scope. Logging stays on stderr
+// if there is no writable directory. Construct it after the command line is
 // parsed and before anything that might throw, so a failure during setup is
 // already logged somewhere, and declare it before run_guarded() so the file
 // outlives the catch. Needs no video subsystem.
@@ -27,11 +23,11 @@ public:
     LogSession(const LogSession&) = delete;
     LogSession& operator=(const LogSession&) = delete;
 
-    // Empty when logging stayed on stderr.
-    const std::string& path() const { return path_; }
+    // The log file's path; empty when there was no directory to put it in.
+    const std::string& path() const { return _path; }
 
 private:
-    std::string path_;
+    std::string _path;
 };
 
 } // namespace app

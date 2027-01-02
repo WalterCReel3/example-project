@@ -13,7 +13,9 @@ namespace app::gles2
 namespace
 {
 
-// The module's credit, shown on screen, in the window title and in the log.
+// The module's licence is copyleft with artist attribution required
+// (data/PROVENANCE.md), so the credit is shown for as long as it plays: on
+// screen, in the window title and once in the log.
 const char* const music_file = "emerald-droplets.xm";
 const char* const music_credit =
     "music: emerald droplets by malmen (copyleft, attribution required)";
@@ -36,9 +38,10 @@ ShaderDemoBase::ShaderDemoBase(const Variants& variants, const Options& options)
     , _options(options)
     , _variant(options.variant)
     , _clock(options.target_fps)
-    , _context(variants.program, 1280, 720,
+    , _context(variants.program_name, 1280, 720,
                options.fullscreen && options.screenshot.empty())
     , _sprites(_context.width(), _context.height())
+    , _font(nullptr, TTF_CloseFont)
 {
     for (int i = 0; i < _variants.count; ++i) {
         _programs.emplace_back(_variants.name(i), _variants.vertex_source(),
@@ -50,16 +53,9 @@ ShaderDemoBase::ShaderDemoBase(const Variants& variants, const Options& options)
     set_title();
 }
 
-ShaderDemoBase::~ShaderDemoBase()
-{
-    if (_font) {
-        TTF_CloseFont(_font);
-    }
-}
-
 void ShaderDemoBase::log_started(const std::string& detail) const
 {
-    util::log_info("%s: %s / %s%s, input %s", _variants.program,
+    util::log_info("%s: %s / %s%s, input %s", _variants.program_name,
                    _context.version().c_str(), _context.renderer_name().c_str(),
                    detail.c_str(), _pad.description().c_str());
 }
@@ -82,13 +78,10 @@ bool ShaderDemoBase::begin_frame()
         }
     });
 
-    if (_pad.quit_requested() || _pad.pressed(rig::Button::Start)) {
-        return false;
-    }
     if (_pad.pressed(rig::Button::A)) {
         select((_variant + 1) % _variants.count);
     }
-    return true;
+    return !_pad.quit_requested() && !_pad.pressed(rig::Button::Start);
 }
 
 bool ShaderDemoBase::finished() const
@@ -113,7 +106,7 @@ void ShaderDemoBase::select(int variant)
         return;
     }
     _variant = variant;
-    util::log_info("%s: shader %d, %s", _variants.program, _variant + 1,
+    util::log_info("%s: shader %d, %s", _variants.program_name, _variant + 1,
                    _variants.name(_variant));
     set_title();
 }
@@ -121,7 +114,7 @@ void ShaderDemoBase::select(int variant)
 void ShaderDemoBase::set_title()
 {
     std::string title =
-        std::string(_variants.program) + ": " + _variants.name(_variant);
+        std::string(_variants.program_name) + ": " + _variants.name(_variant);
     if (_music) {
         title += std::string(" | ") + music_credit;
     }
@@ -131,11 +124,12 @@ void ShaderDemoBase::set_title()
 void ShaderDemoBase::load_labels()
 {
     const std::string font_path = rig::asset_path("Speedy.fon");
-    _font = TTF_OpenFontIndex(font_path.c_str(), 10, 0);
+    _font.reset(TTF_OpenFontIndex(font_path.c_str(), 10, 0));
     if (!_font) {
         // The credit is still in the window title and the log.
         util::log_warning("%s: no on-screen text: could not load %s: %s",
-                          _variants.program, font_path.c_str(), TTF_GetError());
+                          _variants.program_name, font_path.c_str(),
+                          TTF_GetError());
         return;
     }
 
@@ -149,10 +143,10 @@ std::unique_ptr<gfx::gles2::Texture>
 ShaderDemoBase::render_text(const char* text) const
 {
     const SDL_Color white = {255, 255, 255, 255};
-    SDL_Surface* surface = TTF_RenderUTF8_Blended(_font, text, white);
+    SDL_Surface* surface = TTF_RenderUTF8_Blended(_font.get(), text, white);
     if (!surface) {
-        util::log_warning("%s: could not render '%s': %s", _variants.program,
-                          text, TTF_GetError());
+        util::log_warning("%s: could not render '%s': %s",
+                          _variants.program_name, text, TTF_GetError());
         return nullptr;
     }
     try {
@@ -169,14 +163,14 @@ void ShaderDemoBase::start_music()
 {
     if (_options.mute) {
         util::log_info("%s: muted, so no audio device is opened",
-                       _variants.program);
+                       _variants.program_name);
         return;
     }
 
     _device = std::make_unique<audio::Device>();
     if (!_device->available()) {
         util::log_warning("%s: no audio device, running in silence",
-                          _variants.program);
+                          _variants.program_name);
         return;
     }
 
@@ -185,9 +179,9 @@ void ShaderDemoBase::start_music()
             rig::asset_path(std::string(music_file)));
         audio::Music::set_volume(music_volume);
         _music->play();
-        util::log_info("%s: %s", _variants.program, music_credit);
+        util::log_info("%s: %s", _variants.program_name, music_credit);
     } catch (const std::exception& e) {
-        util::log_warning("%s: no music: %s", _variants.program, e.what());
+        util::log_warning("%s: no music: %s", _variants.program_name, e.what());
     }
 }
 

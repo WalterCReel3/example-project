@@ -24,36 +24,18 @@ namespace app::gles2
 // compiled program per variant, the variant label and music credit on screen,
 // the module, the pulse that follows it, and the event and frame loop.
 // ShaderDemo<Derived> supplies the loop and calls back into the demo:
-//
-//     class Demo : public app::gles2::ShaderDemo<Demo>
-//     {
-//     public:
-//         explicit Demo(const app::gles2::Options& options)
-//             : ShaderDemo(variants, options)
-//         {
-//             // create this demo's GL objects, then
-//             log_started();
-//         }
-//         void draw_frame(); // required; ends with draw_text()
-//         void finish();     // optional; once, just before the run ends
-//     };
-//
-// The module's licence is copyleft with artist attribution required
-// (data/PROVENANCE.md), so the credit is shown for as long as it plays: on
-// screen, in the window title and once in the log. A screenshot run is always
-// windowed so it does not take over a display someone is using.
+// Derived::draw_frame() is required and ends with draw_text();
+// Derived::finish() is optional and runs once, just before the run ends. A
+// demo's own GL objects are created in its constructor, which ends with
+// log_started().
 class ShaderDemoBase
 {
-public:
-    ShaderDemoBase(const ShaderDemoBase&) = delete;
-    ShaderDemoBase& operator=(const ShaderDemoBase&) = delete;
-
 protected:
     // Opens the window, builds one program per variant up front (so a shader
     // that does not compile fails at launch rather than the first time its key
-    // is pressed), loads the labels and starts the music.
+    // is pressed), loads the labels and starts the music. A screenshot run is
+    // always windowed so it does not take over a display someone is using.
     ShaderDemoBase(const Variants& variants, const Options& options);
-    ~ShaderDemoBase();
 
     // Logs the GL version and renderer and the input description, with
     // `detail` (for instance ", 32^3 grid") after the renderer. The last line
@@ -92,18 +74,18 @@ private:
     Options _options;
     int _variant;
     rig::FrameClock _clock;
-    bool _exit = false;
-    rig::Pad _pad;
 
-    // First, so it is destroyed last: SDL_Quit must not run before the window,
-    // the GL objects or the font are gone.
+    // Before everything that holds an SDL resource, so it is destroyed after
+    // them: SDL_Quit must not run before the pad, the window, the GL objects or
+    // the font are gone.
     gfx::System _system;
+    rig::Pad _pad;
 
     // The context outlives every GL object below it, and the derived demo's.
     gfx::gles2::Context _context;
     gfx::gles2::SpriteRenderer _sprites;
     std::vector<gfx::gles2::Program> _programs;
-    TTF_Font* _font = nullptr;
+    std::unique_ptr<TTF_Font, void (*)(TTF_Font*)> _font;
     std::vector<std::unique_ptr<gfx::gles2::Texture>> _labels;
     std::unique_ptr<gfx::gles2::Texture> _credit;
 

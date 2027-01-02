@@ -2,12 +2,8 @@
 // with a tracker module playing.
 //
 // Everything on screen is one quad and one program; the shaders are in
-// shaders.cc. This file is the window, the ball paths, the music and the
-// command line.
-//
-// Fullscreen is the default, as for the other demos: taking over the display is
-// the presentation. --windowed is the dev-box mode, and a --screenshot run is
-// always windowed so it does not take over a display someone is using.
+// shaders.cc. This file is the ball paths, the quad and the usage text; the
+// window, the music and the command line are app::gles2::ShaderDemo's.
 
 #include <wreel/app/gles2/shader_demo.hpp>
 #include <wreel/app/guard.hpp>
@@ -136,8 +132,6 @@ int main(int argc, char** argv)
         return *status;
     }
 
-    // Before SDL_Init: pref_path needs no video subsystem, and a failure during
-    // construction should already have somewhere to be logged.
     const app::LogSession log(program_name);
     return app::run_guarded(program_name, [&] {
         Demo demo(options);

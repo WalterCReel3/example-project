@@ -1,25 +1,8 @@
 #pragma once
 
-//============================================================================
-//
-// Command-line values
-//
-// The option loop itself stays in each demo: which options exist is per-demo.
-// What repeats is turning the text after an option into a number and saying so
-// when it is not one. Each function here prints to stdout as
-// "<program>: <message>", leaves `out` untouched on failure, and returns false;
-// the caller exits 2, which is the convention for every demo.
-//
-//     } else if (arg == "--fps" && i + 1 < argc) {
-//         if (!app::parse_int("coppers", "--fps", argv[++i], options.fps)) {
-//             return 2;
-//         }
-//
-// Reporting the offending argument rather than taking a default is the point:
-// a mistyped --fps that quietly became 0 looks like the option having no
-// effect.
-//
-//============================================================================
+// Command-line values. Which options exist is per-demo; these turn the text
+// after one into a number. Each prints "<program>: <message>" to stdout, leaves
+// `out` untouched on failure and returns false; the caller exits 2.
 namespace app
 {
 
