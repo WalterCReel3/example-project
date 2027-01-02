@@ -1,4 +1,4 @@
-#include <wreel/audio/music.hpp>
+#include <agnus/audio/music.hpp>
 
 #include <SDL_mixer.h>
 
@@ -6,8 +6,8 @@
 #include <stdexcept>
 #include <string>
 
-#include <wreel/audio/device.hpp>
-#include <wreel/util/logging.hpp>
+#include <agnus/audio/device.hpp>
+#include <agnus/util/logging.hpp>
 
 namespace audio
 {
@@ -29,7 +29,7 @@ std::string codec_hint()
     for (const std::string& codec : compiled_codecs()) {
         hint += " " + codec;
     }
-    hint += "; see WREEL_AUDIO_CODECS)";
+    hint += "; see AGNUS_AUDIO_CODECS)";
     return hint;
 }
 

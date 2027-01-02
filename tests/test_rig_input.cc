@@ -17,7 +17,7 @@
 
 #include <SDL.h>
 
-#include <wreel/rig/input.hpp>
+#include <agnus/rig/input.hpp>
 
 namespace
 {

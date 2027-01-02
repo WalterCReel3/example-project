@@ -1,7 +1,7 @@
-#include <wreel/app/events.hpp>
-#include <wreel/app/gles2/shader_demo.hpp>
-#include <wreel/rig/assets.hpp>
-#include <wreel/util/logging.hpp>
+#include <agnus/app/events.hpp>
+#include <agnus/app/gles2/shader_demo.hpp>
+#include <agnus/rig/assets.hpp>
+#include <agnus/util/logging.hpp>
 
 #include <algorithm>
 #include <cmath>

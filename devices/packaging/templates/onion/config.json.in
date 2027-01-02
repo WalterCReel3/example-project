@@ -1,6 +1,6 @@
 {
-	"label":	"@WREEL_BUNDLE_LABEL@",
-	"icon":	"@WREEL_BUNDLE_ICON@",
+	"label":	"@AGNUS_BUNDLE_LABEL@",
+	"icon":	"@AGNUS_BUNDLE_ICON@",
 	"launch":	"launch.sh",
-	"description":	"@WREEL_BUNDLE_DESCRIPTION@"
+	"description":	"@AGNUS_BUNDLE_DESCRIPTION@"
 }

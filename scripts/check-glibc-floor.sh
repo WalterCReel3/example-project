@@ -55,7 +55,7 @@ done
 [[ $max =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] ||
     { echo "error: --max wants a version like 2.31, not '$max'" >&2; exit 2; }
 
-readelf=${WREEL_TOOLCHAIN_PREFIX:-aarch64-linux-gnu-}readelf
+readelf=${AGNUS_TOOLCHAIN_PREFIX:-aarch64-linux-gnu-}readelf
 command -v "$readelf" >/dev/null 2>&1 || readelf=readelf
 command -v "$readelf" >/dev/null 2>&1 ||
     { echo "error: no readelf on PATH (apt install binutils-aarch64-linux-gnu)" >&2; exit 2; }

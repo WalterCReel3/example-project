@@ -20,7 +20,7 @@
 #include <cstring>
 #include <string>
 
-#include <wreel/util/format.hpp>
+#include <agnus/util/format.hpp>
 
 #if defined(__linux__)
 #include <fcntl.h>

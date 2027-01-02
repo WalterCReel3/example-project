@@ -19,28 +19,28 @@ add_executable(orchard
     rules.cc
     verbs.cc)
 
-wreel_set_target_defaults(orchard)
+agnus_set_target_defaults(orchard)
 
-# wreel::audio arrives with cues.cc and with nothing else. Decision 17 keeps the
-# cue table here rather than in wreel::game precisely so that this line is the
+# agnus::audio arrives with cues.cc and with nothing else. Decision 17 keeps the
+# cue table here rather than in agnus::game precisely so that this line is the
 # demo's and not the shared layer's: `game/`'s charter excludes anything that
 # makes sound, and its dependency line reads `game -> gfx -> util -> posix`.
 target_link_libraries(orchard PRIVATE
-    wreel::app
-    wreel::game
-    wreel::loaders
-    wreel::gfx
-    wreel::rig
-    wreel::audio
-    wreel::util
-    wreel::posix)
+    agnus::app
+    agnus::game
+    agnus::loaders
+    agnus::gfx
+    agnus::rig
+    agnus::audio
+    agnus::util
+    agnus::posix)
 
 target_compile_definitions(orchard PRIVATE
-    WREEL_TARGET_ID="${WREEL_TARGET_ID}"
-    WREEL_VERSION="${PROJECT_VERSION}")
+    AGNUS_TARGET_ID="${AGNUS_TARGET_ID}"
+    AGNUS_VERSION="${PROJECT_VERSION}")
 
 set_target_properties(orchard PROPERTIES
-    RUNTIME_OUTPUT_DIRECTORY "${WREEL_RUNTIME_OUTPUT_DIRECTORY}")
+    RUNTIME_OUTPUT_DIRECTORY "${AGNUS_RUNTIME_OUTPUT_DIRECTORY}")
 
 # Everything under data/ this demo opens, and nothing else, so a firmware bundle
 # carries these rather than all of data/. Has to change whenever the code opens
@@ -62,7 +62,7 @@ set_target_properties(orchard PROPERTIES
 # tileset.png is named although no line of code spells it: orchard.tmx
 # references sunnyland.tsx, which names the image, and a bundle without it draws
 # nothing.
-set_property(TARGET orchard PROPERTY WREEL_BUNDLE_ASSETS
+set_property(TARGET orchard PROPERTY AGNUS_BUNDLE_ASSETS
     "orchard.tmx"
     "sunnyland.tsx"
     "tileset.png"
@@ -84,6 +84,6 @@ install(TARGETS orchard
         RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
         COMPONENT runtime)
 
-if(WREEL_BUILD_TESTS)
+if(AGNUS_BUILD_TESTS)
     add_subdirectory(tests)
 endif()

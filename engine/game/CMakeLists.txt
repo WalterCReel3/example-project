@@ -1,4 +1,4 @@
-# wreel::game — the rules layer that sits between the engine modules and a demo.
+# agnus::game — the rules layer that sits between the engine modules and a demo.
 #
 # gfx draws, rig tells a program about its surroundings, loaders parse. None of
 # them know what a level is, what is solid, or what the camera should be looking
@@ -11,10 +11,10 @@
 #   Belongs here    the entity store, collision against a map and against other
 #                   entities, camera framing, level spawn tables — simulation
 #                   state and the rules over it.
-#   Does NOT        anything that draws (wreel::gfx), anything that makes sound
-#                   (wreel::audio), anything that parses an asset format
-#                   (wreel::loaders), anything that ASKS THE ENVIRONMENT what is
-#                   attached or what the user is pressing (wreel::rig), and the
+#   Does NOT        anything that draws (agnus::gfx), anything that makes sound
+#                   (agnus::audio), anything that parses an asset format
+#                   (agnus::loaders), anything that ASKS THE ENVIRONMENT what is
+#                   attached or what the user is pressing (agnus::rig), and the
 #                   rules of any ONE game, which live in that game's executable
 #                   directory.
 #
@@ -25,28 +25,28 @@
 # Dependencies run one way, as everywhere else:
 # game -> gfx -> util -> posix.
 
-add_library(wreel_game STATIC
+add_library(agnus_game STATIC
     camera.cc
     collide.cc
     entities.cc
     level.cc)
-add_library(wreel::game ALIAS wreel_game)
+add_library(agnus::game ALIAS agnus_game)
 
-wreel_set_target_defaults(wreel_game)
+agnus_set_target_defaults(agnus_game)
 
-target_include_directories(wreel_game PUBLIC
+target_include_directories(agnus_game PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 
 # gfx is PUBLIC because it is in this module's interface, not merely its
 # implementation: Entity holds a gfx::AnimatedSprite by value and draw() takes a
 # gfx::renderer::Context&, so every consumer compiles those headers anyway.
-target_link_libraries(wreel_game
-    PUBLIC  wreel::gfx
-            wreel::util)
+target_link_libraries(agnus_game
+    PUBLIC  agnus::gfx
+            agnus::util)
 
-set_target_properties(wreel_game PROPERTIES
-    OUTPUT_NAME wreel_game
+set_target_properties(agnus_game PROPERTIES
+    OUTPUT_NAME agnus_game
     EXPORT_NAME game)
 
-wreel_install_library(wreel_game)
+agnus_install_library(agnus_game)

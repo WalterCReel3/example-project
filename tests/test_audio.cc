@@ -16,9 +16,9 @@
 
 #include "audio_driver.hpp"
 
-#include <wreel/audio/device.hpp>
-#include <wreel/audio/music.hpp>
-#include <wreel/audio/sound.hpp>
+#include <agnus/audio/device.hpp>
+#include <agnus/audio/music.hpp>
+#include <agnus/audio/sound.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -178,7 +178,7 @@ TEST_CASE("loading missing music throws with a codec hint" * needs_dummy_audio)
         // The message should name what this build can decode, so an
         // unsupported-format failure is actionable rather than opaque.
         const std::string what = e.what();
-        CHECK(what.find("WREEL_AUDIO_CODECS") != std::string::npos);
+        CHECK(what.find("AGNUS_AUDIO_CODECS") != std::string::npos);
     }
     CHECK(threw);
 }

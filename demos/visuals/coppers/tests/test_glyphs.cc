@@ -13,7 +13,7 @@
 
 #include <string>
 
-#include <wreel/rig/assets.hpp>
+#include <agnus/rig/assets.hpp>
 
 #include "../glyphs.hpp"
 
@@ -169,7 +169,7 @@ TEST_CASE("to_sheet_text upper-cases and blanks what cannot be drawn")
 {
     const coppers::GlyphSheet sheet = load();
 
-    CHECK(coppers::to_sheet_text("wreel", sheet) == "WREEL");
+    CHECK(coppers::to_sheet_text("agnus", sheet) == "AGNUS");
     CHECK(coppers::to_sheet_text("Copper Bars 1", sheet) == "COPPER BARS 1");
 
     // Lowercase is handled by upper-casing; anything still outside the range

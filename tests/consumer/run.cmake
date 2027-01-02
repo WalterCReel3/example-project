@@ -5,7 +5,7 @@
 #         -DGENERATOR=<gen> -DBUILD_TYPE=<type> -DCXX_COMPILER=<c++>
 #         -DCOMPONENTS=<a;b;...> -P run.cmake
 #
-# COMPONENTS is WREEL_PACKAGE_COMPONENTS (cmake/Package.cmake): `development` and
+# COMPONENTS is AGNUS_PACKAGE_COMPONENTS (cmake/Package.cmake): `development` and
 # the components the pinned dependencies' install rules use. The `runtime`
 # component, which is the executables and data/, is not installed, so the test
 # needs the libraries built and nothing else.

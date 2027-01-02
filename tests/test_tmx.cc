@@ -16,7 +16,7 @@
 // exercised on a file — test_level builds its layers in-test, deliberately, so
 // that the level rules stay runnable under qemu without a fixture — and until
 // this ran, nothing in the tree proved a .tmx could produce a Level at all.
-// This is why test_tmx links wreel::game.
+// This is why test_tmx links agnus::game.
 //
 // Contexts here ask for Driver::Software explicitly. These cases are about
 // atlas, animation and tilemap logic, not about driver selection — that is
@@ -29,13 +29,13 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <wreel/game/collide.hpp>
-#include <wreel/game/level.hpp>
-#include <wreel/gfx/system.hpp>
-#include <wreel/gfx/tilemap.hpp>
-#include <wreel/loaders/image.hpp>
-#include <wreel/loaders/tmx.hpp>
-#include <wreel/posix/errors.hpp>
+#include <agnus/game/collide.hpp>
+#include <agnus/game/level.hpp>
+#include <agnus/gfx/system.hpp>
+#include <agnus/gfx/tilemap.hpp>
+#include <agnus/loaders/image.hpp>
+#include <agnus/loaders/tmx.hpp>
+#include <agnus/posix/errors.hpp>
 
 #include <SDL.h>
 

@@ -1,9 +1,9 @@
-@WREEL_BUNDLE_LABEL@ — @WREEL_BUNDLE_DESCRIPTION@
+@AGNUS_BUNDLE_LABEL@ — @AGNUS_BUNDLE_DESCRIPTION@
 =====================================================================
 
-wreel @PROJECT_VERSION@, built for @WREEL_TARGET_ID@ (aarch64).
+agnus @PROJECT_VERSION@, built for @AGNUS_TARGET_ID@ (aarch64).
 
-@WREEL_BUNDLE_STATUS@
+@AGNUS_BUNDLE_STATUS@
 
 Install
 -------
@@ -12,10 +12,10 @@ Copy both of these, side by side, into your firmware's PortMaster ports folder
 (usually /roms/ports, /userdata/roms/ports, /storage/roms/ports or Roms/PORTS on
 the SD card; it is the folder that holds PortMaster's own ports):
 
-    @WREEL_BUNDLE_SCRIPT@   - the launcher, which shows up in the Ports menu
-    @WREEL_BUNDLE_FOLDER@/  - the program and everything it needs
+    @AGNUS_BUNDLE_SCRIPT@   - the launcher, which shows up in the Ports menu
+    @AGNUS_BUNDLE_FOLDER@/  - the program and everything it needs
 
-Then refresh the game list and start "@WREEL_BUNDLE_LABEL@" from Ports.
+Then refresh the game list and start "@AGNUS_BUNDLE_LABEL@" from Ports.
 
 Everything is in the folder: nothing is installed elsewhere (apart from the
 launcher-error note described under "If it does not start", written only when a
@@ -27,15 +27,15 @@ NOT tried on a device)
 
 Copy the contents of ports/ (every script and every folder, not the ports
 folder itself) into Roms/APPS/ on the TF1 card's FAT partition, so that
-Roms/APPS/0-WREEL-Survey.sh and Roms/APPS/@WREEL_BUNDLE_SCRIPT@ sit beside
-Roms/APPS/@WREEL_BUNDLE_FOLDER@/. They are listed under App Center > APPS (older
+Roms/APPS/0-AGNUS-Survey.sh and Roms/APPS/@AGNUS_BUNDLE_SCRIPT@ sit beside
+Roms/APPS/@AGNUS_BUNDLE_FOLDER@/. They are listed under App Center > APPS (older
 builds: RA Games > Apps), scripts only; the folders are not shown. Start
-"0-WREEL-Survey" first: it runs every program under both SDL2 choices and
-writes everything it finds to Roms/APPS/wreel-survey/ (survey.txt first),
+"0-AGNUS-Survey" first: it runs every program under both SDL2 choices and
+writes everything it finds to Roms/APPS/agnus-survey/ (survey.txt first),
 which is what to send back. It takes a few minutes and the screen will show
 each demo for a few seconds.
 
-What the survey writes: Roms/APPS/wreel-survey/ (survey.txt, and the one before
+What the survey writes: Roms/APPS/agnus-survey/ (survey.txt, and the one before
 it as survey.prev.txt if you run it again, screenshots, copies of each run's
 log.txt and of the program's own log) and, inside each program's own folder, the
 log.txt and .local/ its launcher writes on any launch. A second run deletes the
@@ -43,28 +43,28 @@ first run's screenshots and log copies as it goes (only survey.prev.txt is
 kept), so copy the folder off first if you want both. If you have put anything
 in a program's local.env, move it aside before running the survey again: it wins
 over the survey's own settings, and what it holds (SDL_VIDEODRIVER,
-SDL_RENDER_DRIVER, SDL_AUDIODRIVER, LD_BIND_NOW, WREEL_SDL, its _ARGS) changes
-what a row measures. The survey's table flags only WREEL_SDL and the _ARGS, the
+SDL_RENDER_DRIVER, SDL_AUDIODRIVER, LD_BIND_NOW, AGNUS_SDL, its _ARGS) changes
+what a row measures. The survey's table flags only AGNUS_SDL and the _ARGS, the
 two it sets itself; it says nothing of the rest. Nothing else: it runs as root,
 but it only reads the firmware's files and settings, and uses no /tmp. (Read
 from the scripts; two exceptions are not expected on stock and are listed at the
 top of survey.txt.)
 
-If the survey is listed but Roms/APPS/wreel-survey/ never appears, it may have
+If the survey is listed but Roms/APPS/agnus-survey/ never appears, it may have
 refused: when no launcher from this bundle sits beside the folder the menu says
 the script is in, it writes nothing and says so only on stderr, which stock
 discards. A read-only card, or a script whose folder cannot be found, are two
 more silent causes; on a re-run an old survey.txt survives them, so tell the
-runs apart by the date line in it. Start Wreel-Probe from the same menu and look
-for wreel-probe-launcher-error.txt in /tmp, or in the folder the menu said the
+runs apart by the date line in it. Start Agnus-Probe from the same menu and look
+for agnus-probe-launcher-error.txt in /tmp, or in the folder the menu said the
 script is in, which can be outside Roms/APPS (with a shell, find / -name
-'*-launcher-error.txt' 2>/dev/null), or at the script= line of wreel-probe/log.txt.
+'*-launcher-error.txt' 2>/dev/null), or at the script= line of agnus-probe/log.txt.
 
 Getting back to the menu: every program run has a hard time limit, 30 seconds,
 after which it is stopped, so the survey always ends and returns to App Center
 (READ from the sources; not tried on a device). Most runs end sooner: a
 screenshot run stops after 30 frames, a live run asks the program to stop after
-6 seconds, and wreel-probe prints its report and exits. Press no buttons during
+6 seconds, and agnus-probe prints its report and exits. Press no buttons during
 a screenshot run: coppers still reads input every frame in one, so A, B, X and Y
 change the picture it saves, and Start or Escape does not end it (the 30 frames
 or the time limit do). While a live run of coppers, orchard or sprites is on
@@ -89,9 +89,9 @@ says so in log.txt.
 To force the bundled copy, create local.env beside the program (this folder)
 with one line:
 
-    WREEL_SDL=bundled
+    AGNUS_SDL=bundled
 
-and remove the line, or write WREEL_SDL=firmware, to go back. local.env is
+and remove the line, or write AGNUS_SDL=firmware, to go back. local.env is
 never overwritten when the bundle is reinstalled. Which one works is
 firmware-dependent and has not been confirmed on a device.
 
@@ -100,7 +100,7 @@ Arguments
 
 local.env can also set the program's arguments:
 
-    @WREEL_BUNDLE_ENVNAME@_ARGS="@WREEL_BUNDLE_ARGS_HELP@"
+    @AGNUS_BUNDLE_ENVNAME@_ARGS="@AGNUS_BUNDLE_ARGS_HELP@"
 
 Arguments the frontend passes to the launcher itself (a ROM path, say) are not
 handed on to the program; log.txt lists what was received. local.env may have
@@ -113,12 +113,12 @@ Controllers
 If PortMaster is installed its controller database is used. To override it for
 your device, put SDL_GAMECONTROLLERCONFIG="<mapping line>" in local.env. The
 line replaces PortMaster's only if it starts with the GUID exactly as
-wreel-probe prints it, CRC bytes included: SDL prefers a mapping whose CRC
+agnus-probe prints it, CRC bytes included: SDL prefers a mapping whose CRC
 matches the pad over one without, whatever the order, so a line with those
 bytes zeroed is ignored while PortMaster's covers the pad. log.txt says whether
 SDL_GAMECONTROLLERCONFIG was set.
 
-@WREEL_BUNDLE_EXTRA@
+@AGNUS_BUNDLE_EXTRA@
 If it does not start
 --------------------
 
@@ -128,7 +128,7 @@ and its exit status. Send it back with the name and version of your firmware.
 
 If the launcher cannot even start (the folder is missing or misnamed, or
 log.txt cannot be written) there is no log.txt. It then writes
-@WREEL_BUNDLE_FOLDER@-launcher-error.txt beside @WREEL_BUNDLE_SCRIPT@, or in
+@AGNUS_BUNDLE_FOLDER@-launcher-error.txt beside @AGNUS_BUNDLE_SCRIPT@, or in
 /tmp if that place cannot be written, and prints the reason. Send that file
 instead. The next launch that does get as far as log.txt removes the one beside
 the script; the /tmp one is gone after a reboot.

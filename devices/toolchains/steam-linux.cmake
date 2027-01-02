@@ -11,9 +11,9 @@
 #
 # See docs/DEVELOPMENT.md § "Steam on Linux".
 
-set(WREEL_TARGET_ID          "steam-linux")
-set(WREEL_TARGET_IS_HANDHELD OFF)
-set(WREEL_TARGET_HAS_GPU     ON)
+set(AGNUS_TARGET_ID          "steam-linux")
+set(AGNUS_TARGET_IS_HANDHELD OFF)
+set(AGNUS_TARGET_HAS_GPU     ON)
 
 # Baseline ISA. Steam's hardware survey floor is well above SSE2, but targeting
 # generic x86-64 costs nothing here and avoids excluding older machines; the
@@ -26,13 +26,13 @@ set(CMAKE_CXX_FLAGS_RELEASE_INIT "-O2 -DNDEBUG")
 
 # Carry our own C++ runtime so the binary does not depend on the user's
 # libstdc++ being at least as new as the build container's.
-set(WREEL_STATIC_CXX ON CACHE BOOL "" FORCE)
+set(AGNUS_STATIC_CXX ON CACHE BOOL "" FORCE)
 
 # Warn loudly if this is being used outside the runtime container. The sniper
 # images identify themselves in /etc/os-release.
 if(EXISTS "/etc/os-release")
-    file(READ "/etc/os-release" _wreel_os_release)
-    if(NOT _wreel_os_release MATCHES "steamrt|sniper")
+    file(READ "/etc/os-release" _agnus_os_release)
+    if(NOT _agnus_os_release MATCHES "steamrt|sniper")
         message(WARNING
             "steam-linux.cmake is being used outside a Steam Runtime container.\n"
             "  The resulting binary will carry this host's glibc requirements and\n"

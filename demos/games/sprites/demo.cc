@@ -2,15 +2,15 @@
 
 #include <SDL.h>
 
-#include <wreel/app/events.hpp>
-#include <wreel/app/frame_stats.hpp>
-#include <wreel/app/render.hpp>
-#include <wreel/app/sheet.hpp>
-#include <wreel/loaders/animations.hpp>
-#include <wreel/loaders/sparrow.hpp>
-#include <wreel/loaders/tmx.hpp>
-#include <wreel/rig/assets.hpp>
-#include <wreel/util/logging.hpp>
+#include <agnus/app/events.hpp>
+#include <agnus/app/frame_stats.hpp>
+#include <agnus/app/render.hpp>
+#include <agnus/app/sheet.hpp>
+#include <agnus/loaders/animations.hpp>
+#include <agnus/loaders/sparrow.hpp>
+#include <agnus/loaders/tmx.hpp>
+#include <agnus/rig/assets.hpp>
+#include <agnus/util/logging.hpp>
 
 #include <cstdio>
 #include <utility>

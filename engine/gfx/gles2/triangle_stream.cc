@@ -1,7 +1,7 @@
-#include <wreel/gfx/gles2/triangle_stream.hpp>
+#include <agnus/gfx/gles2/triangle_stream.hpp>
 
-#include <wreel/gfx/gles2/api.hpp>
-#include <wreel/gfx/gles2/program.hpp>
+#include <agnus/gfx/gles2/api.hpp>
+#include <agnus/gfx/gles2/program.hpp>
 
 #include <stdexcept>
 

@@ -1,8 +1,8 @@
 #pragma once
 
-// wreel-diag — what the SDL2 on this device actually DOES.
+// agnus-diag — what the SDL2 on this device actually DOES.
 //
-// wreel-probe reports what SDL *claims*: driver names, advertised flags,
+// agnus-probe reports what SDL *claims*: driver names, advertised flags,
 // max texture size. That is the right tool for bring-up and the wrong one for
 // this question, because the Miyoo Mini's render backend advertises
 // capabilities it does not implement and returns success from calls that do

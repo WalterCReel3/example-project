@@ -1,4 +1,4 @@
-// wreel-probe — report what this device's SDL2 stack actually offers.
+// agnus-probe — report what this device's SDL2 stack actually offers.
 //
 // Bringing up five device classes (Miyoo Mini, RK3326, H700, desktop, Steam)
 // otherwise means guessing at capabilities. Run this on the device and let the
@@ -18,11 +18,11 @@
 #include <string>
 #include <vector>
 
-#include <wreel/audio/device.hpp>
+#include <agnus/audio/device.hpp>
 
 #include "input.hpp"
 
-#if defined(WREEL_PROBE_GL)
+#if defined(AGNUS_PROBE_GL)
 // SDL's bundled Khronos headers, for the types and enums only. No GL library is
 // linked: the two entry points this needs are resolved with
 // SDL_GL_GetProcAddress, which is what lets the GL section be compiled on the
@@ -205,7 +205,7 @@ void report_audio()
         codecs += codec;
     }
     field("codecs compiled", codecs);
-    field("codec tier", WREEL_AUDIO_CODEC_TIER);
+    field("codec tier", AGNUS_AUDIO_CODEC_TIER);
 
     const audio::Spec requested;
     field("requested", std::to_string(requested.frequency) + " Hz, " +
@@ -233,7 +233,7 @@ void report_audio()
     }
 }
 
-#if defined(WREEL_PROBE_GL)
+#if defined(AGNUS_PROBE_GL)
 
 // Reports one context configuration: what was asked for, what arrived, and the
 // strings only the driver can answer for. `profile` is an
@@ -254,7 +254,7 @@ void report_one_context(const char* label, int profile, int major, int minor)
     }
 
     SDL_Window* window = SDL_CreateWindow(
-        "wreel-probe", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 64, 64,
+        "agnus-probe", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 64, 64,
         SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
     if (!window) {
         field(label, std::string("window failed: ") + SDL_GetError());
@@ -326,7 +326,7 @@ void report_one_context(const char* label, int profile, int major, int minor)
     SDL_DestroyWindow(window);
 }
 
-#endif // WREEL_PROBE_GL
+#endif // AGNUS_PROBE_GL
 
 // Attempted wherever SDL was built with GL support, which now includes the
 // cross presets — nothing is linked, so there is no library to be missing.
@@ -334,7 +334,7 @@ void report_gl()
 {
     heading("OpenGL / GLES");
 
-#if defined(WREEL_PROBE_GL)
+#if defined(AGNUS_PROBE_GL)
     // ES first, and reported separately from the default: this is the question
     // that decides whether gfx::gles2 can run on a given firmware, and a device
     // that offers a desktop context but no ES profile would otherwise look
@@ -351,9 +351,9 @@ constexpr int default_input_seconds = 20;
 void usage(std::FILE* out)
 {
     std::fprintf(out,
-                 "usage: wreel-probe              report what this device "
+                 "usage: agnus-probe              report what this device "
                  "offers\n"
-                 "       wreel-probe --input [seconds]\n"
+                 "       agnus-probe --input [seconds]\n"
                  "                               log every joystick event for "
                  "that long (default %d),\n"
                  "                               to write a controller "
@@ -397,9 +397,9 @@ int main(int argc, char** argv)
 
     // Renderers are additive now, so this lists what is compiled in rather than
     // naming the one selected backend.
-    std::printf("wreel-probe %s  [target: %s, renderers: renderer%s]\n",
-                WREEL_VERSION, WREEL_TARGET_ID,
-#if defined(WREEL_GFX_GLES2)
+    std::printf("agnus-probe %s  [target: %s, renderers: renderer%s]\n",
+                AGNUS_VERSION, AGNUS_TARGET_ID,
+#if defined(AGNUS_GFX_GLES2)
                 " gles2"
 #else
                 ""

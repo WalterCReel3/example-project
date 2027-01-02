@@ -16,7 +16,7 @@
 
 #include <sys/utsname.h>
 
-#include <wreel/util/format.hpp>
+#include <agnus/util/format.hpp>
 
 namespace diag
 {

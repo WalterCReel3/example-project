@@ -1,11 +1,11 @@
-#include <wreel/rig/input.hpp>
+#include <agnus/rig/input.hpp>
 
 #include <SDL.h>
 
 #include <cstring>
 
-#include <wreel/rig/mappings.hpp>
-#include <wreel/util/logging.hpp>
+#include <agnus/rig/mappings.hpp>
+#include <agnus/util/logging.hpp>
 
 namespace rig
 {

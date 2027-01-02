@@ -27,20 +27,20 @@
 include_guard(GLOBAL)
 
 # Copies one file whole. `dest` is a name inside the licences directory.
-function(_wreel_licence_file out_dir dest src)
+function(_agnus_licence_file out_dir dest src)
     if(NOT EXISTS "${src}")
         message(FATAL_ERROR
             "Licence file '${src}' (for licenses/${dest}) does not exist. A "
             "dependency pin changed shape; update devices/packaging/PortMasterLicenses.cmake.")
     endif()
     file(COPY_FILE "${src}" "${out_dir}/${dest}")
-    set_property(GLOBAL APPEND PROPERTY WREEL_PM_STAGED_LICENCE_SOURCES "${src}")
+    set_property(GLOBAL APPEND PROPERTY AGNUS_PM_STAGED_LICENCE_SOURCES "${src}")
 endfunction()
 
 # Copies the text from the first `begin` through the first `end` after it, or
 # through the last `end` in the file when LAST is given (the licence at the foot
 # of a header that repeats a marker inside it).
-function(_wreel_licence_excerpt out_dir dest src label begin end)
+function(_agnus_licence_excerpt out_dir dest src label begin end)
     cmake_parse_arguments(X "LAST" "" "" ${ARGN})
     if(NOT EXISTS "${src}")
         message(FATAL_ERROR
@@ -75,7 +75,7 @@ function(_wreel_licence_excerpt out_dir dest src label begin end)
     string(LENGTH "${end}" end_length)
     math(EXPR length "${last} + ${end_length}")
     string(SUBSTRING "${tail}" 0 ${length} block)
-    set_property(GLOBAL APPEND PROPERTY WREEL_PM_STAGED_LICENCE_SOURCES "${src}")
+    set_property(GLOBAL APPEND PROPERTY AGNUS_PM_STAGED_LICENCE_SOURCES "${src}")
     file(WRITE "${out_dir}/${dest}"
          "${label}\n"
          "Copied verbatim from the licence notice in the source file named above.\n"
@@ -84,13 +84,13 @@ function(_wreel_licence_excerpt out_dir dest src label begin end)
 endfunction()
 
 # Records that a source file's notice is carried by a licence text staged
-# some other way, so _wreel_notice_sweep does not report it.
-function(_wreel_licence_covers)
+# some other way, so _agnus_notice_sweep does not report it.
+function(_agnus_licence_covers)
     foreach(src IN LISTS ARGN)
         if(NOT EXISTS "${src}")
             message(FATAL_ERROR "Source file '${src}' does not exist.")
         endif()
-        set_property(GLOBAL APPEND PROPERTY WREEL_PM_STAGED_LICENCE_SOURCES
+        set_property(GLOBAL APPEND PROPERTY AGNUS_PM_STAGED_LICENCE_SOURCES
                      "${src}")
     endforeach()
 endfunction()
@@ -99,14 +99,14 @@ endfunction()
 # (Visual C++, Xcode, Android), build scripts, test trees and version control.
 # The regex is applied to the path relative to the root, so a directory named
 # test or tests above the root cannot filter the whole tree away.
-function(_wreel_sweep_skipped out)
+function(_agnus_sweep_skipped out)
     set(${out}
         "(^|/)(\\.git|\\.github|VisualC|Xcode|Xcode-iOS|android-project|android-project-ant|build-scripts|test|tests|visualtest)/"
         PARENT_SCOPE)
 endfunction()
 
 # Fails the configure if a licence-like file (LICENSE*, LICENCE*, COPYING*, any
-# case) under `root` was neither staged by _wreel_licence_file nor named in the
+# case) under `root` was neither staged by _agnus_licence_file nor named in the
 # exempt list. Staging by hand is how SDL's yuv2rgb BSD notice was missed; this
 # turns the next one into an error at the pin bump that introduces it.
 #
@@ -115,11 +115,11 @@ endfunction()
 # nobody looked in. A sweep that finds no licence file at all has looked at
 # nothing, and fails.
 #
-#   _wreel_licence_sweep(<name> <root> [EXEMPT <absolute path>...])
-function(_wreel_licence_sweep name root)
+#   _agnus_licence_sweep(<name> <root> [EXEMPT <absolute path>...])
+function(_agnus_licence_sweep name root)
     cmake_parse_arguments(X "" "" "EXEMPT" ${ARGN})
     file(GLOB_RECURSE found RELATIVE "${root}" "${root}/*")
-    _wreel_sweep_skipped(skipped)
+    _agnus_sweep_skipped(skipped)
     list(FILTER found EXCLUDE REGEX "${skipped}")
     list(FILTER found INCLUDE REGEX
          "(^|/)([Ll][Ii][Cc][Ee][Nn][SsCc][Ee]|[Cc][Oo][Pp][Yy][Ii][Nn][Gg])[^/]*$")
@@ -128,7 +128,7 @@ function(_wreel_licence_sweep name root)
             "${name}: the licence sweep of ${root} found no licence file at "
             "all, so it checked nothing. Is the source tree there?")
     endif()
-    get_property(staged GLOBAL PROPERTY WREEL_PM_STAGED_LICENCE_SOURCES)
+    get_property(staged GLOBAL PROPERTY AGNUS_PM_STAGED_LICENCE_SOURCES)
     set(missing)
     foreach(rel IN LISTS found)
         set(file "${root}/${rel}")
@@ -142,7 +142,7 @@ function(_wreel_licence_sweep name root)
         message(FATAL_ERROR
             "${name}: licence files found in the source tree that no bundle "
             "carries:\n  ${listing}\n"
-            "Stage each with _wreel_licence_file in devices/packaging/PortMasterLicenses.cmake "
+            "Stage each with _agnus_licence_file in devices/packaging/PortMasterLicenses.cmake "
             "and name it in devices/packaging/templates/portmaster/NOTICES.txt, or, if the "
             "code it covers is not compiled for a handheld, add it to this "
             "sweep's EXEMPT list with the reason.")
@@ -153,8 +153,8 @@ endfunction()
 # file named LICENSE. Fails the configure if a source file under `root` carries
 # one of the notice phrases below and is none of:
 #
-#   * staged: its text was copied by _wreel_licence_file or
-#     _wreel_licence_excerpt, or named by _wreel_licence_covers;
+#   * staged: its text was copied by _agnus_licence_file or
+#     _agnus_licence_excerpt, or named by _agnus_licence_covers;
 #   * HOLDER: it contains one of the given strings, which names the project's
 #     own copyright holder, whose licence file is staged (every libxmp source
 #     file repeats libxmp's own notice, and the one that differs is found
@@ -167,11 +167,11 @@ endfunction()
 # C, C++, assembler and XML sources are read. A sweep that read no file has
 # checked nothing, and fails.
 #
-#   _wreel_notice_sweep(<name> <root> [HOLDER <string>...] [EXEMPT <regex>...])
-function(_wreel_notice_sweep name root)
+#   _agnus_notice_sweep(<name> <root> [HOLDER <string>...] [EXEMPT <regex>...])
+function(_agnus_notice_sweep name root)
     cmake_parse_arguments(X "" "" "HOLDER;EXEMPT" ${ARGN})
     file(GLOB_RECURSE found RELATIVE "${root}" "${root}/*")
-    _wreel_sweep_skipped(skipped)
+    _agnus_sweep_skipped(skipped)
     list(FILTER found EXCLUDE REGEX "${skipped}")
     list(FILTER found INCLUDE REGEX "\\.([ch]|cc|cpp|hpp|hh|inl|[sS]|xml)$")
     set(phrases
@@ -182,7 +182,7 @@ function(_wreel_notice_sweep name root)
         "free and unencumbered software"
         "hereby granted"
         "hereby placed in the public domain")
-    get_property(staged GLOBAL PROPERTY WREEL_PM_STAGED_LICENCE_SOURCES)
+    get_property(staged GLOBAL PROPERTY AGNUS_PM_STAGED_LICENCE_SOURCES)
     set(checked 0)
     set(missing)
     foreach(rel IN LISTS found)
@@ -234,7 +234,7 @@ function(_wreel_notice_sweep name root)
         message(FATAL_ERROR
             "${name}: source files carry a licence notice that no bundle "
             "carries:\n  ${listing}\n"
-            "Copy each notice with _wreel_licence_excerpt (or stage the file "
+            "Copy each notice with _agnus_licence_excerpt (or stage the file "
             "that holds it) in devices/packaging/PortMasterLicenses.cmake and name it in "
             "devices/packaging/templates/portmaster/NOTICES.txt, or, if the file is not "
             "compiled for a handheld, add its path to this sweep's EXEMPT list "
@@ -247,7 +247,7 @@ endfunction()
 # whose notices ask to be kept in all copies or substantial portions. Whether
 # generated tables are that is a question for the operator; carrying the notices
 # costs a few kilobytes. One file, each protocol's own <copyright> block.
-function(_wreel_wayland_notices out_dir dest sdl)
+function(_agnus_wayland_notices out_dir dest sdl)
     file(GLOB protocols "${sdl}/wayland-protocols/*.xml")
     list(SORT protocols)
     if(NOT protocols)
@@ -267,18 +267,18 @@ function(_wreel_wayland_notices out_dir dest sdl)
             message(FATAL_ERROR "${dest}: no <copyright> block in ${xml}.")
         endif()
         file(APPEND "${out_dir}/${dest}" "\n${xml_name}\n${block}\n")
-        _wreel_licence_covers("${xml}")
+        _agnus_licence_covers("${xml}")
     endforeach()
 endfunction()
 
-function(wreel_stage_portmaster_licenses out_dir)
+function(agnus_stage_portmaster_licenses out_dir)
     foreach(var sdl2 sdl2_image sdl2_ttf sdl2_mixer nlohmann_json pugixml glm)
         if(NOT IS_DIRECTORY "${${var}_SOURCE_DIR}")
             message(FATAL_ERROR
                 "No source tree for '${var}' (${var}_SOURCE_DIR is unset), so "
                 "its licence text cannot be staged. A PortMaster bundle needs "
                 "every dependency fetched by FetchContent; it cannot be built "
-                "with WREEL_USE_SYSTEM_SDL2.")
+                "with AGNUS_USE_SYSTEM_SDL2.")
         endif()
     endforeach()
 
@@ -291,156 +291,156 @@ function(wreel_stage_portmaster_licenses out_dir)
 
     file(REMOVE_RECURSE "${out_dir}")
     file(MAKE_DIRECTORY "${out_dir}")
-    set_property(GLOBAL PROPERTY WREEL_PM_STAGED_LICENCE_SOURCES "")
+    set_property(GLOBAL PROPERTY AGNUS_PM_STAGED_LICENCE_SOURCES "")
 
     # --- SDL2 (zlib) -------------------------------------------------------
-    _wreel_licence_file("${out_dir}" SDL2-LICENSE.txt "${sdl}/LICENSE.txt")
-    _wreel_licence_file("${out_dir}" SDL2-CREDITS.txt "${sdl}/CREDITS.txt")
+    _agnus_licence_file("${out_dir}" SDL2-LICENSE.txt "${sdl}/LICENSE.txt")
+    _agnus_licence_file("${out_dir}" SDL2-CREDITS.txt "${sdl}/CREDITS.txt")
     # HIDAPI: SDL ships it under a choice of three (LICENSE.txt lists them; no
     # file says which is taken). The BSD one is what applies to a build that is
     # not itself GPLv3, and licenses/NOTICES.txt says that is the one taken.
-    _wreel_licence_file("${out_dir}" SDL2-hidapi-LICENSE.txt
+    _agnus_licence_file("${out_dir}" SDL2-hidapi-LICENSE.txt
                         "${sdl}/src/hidapi/LICENSE.txt")
-    _wreel_licence_file("${out_dir}" SDL2-hidapi-LICENSE-bsd.txt
+    _agnus_licence_file("${out_dir}" SDL2-hidapi-LICENSE-bsd.txt
                         "${sdl}/src/hidapi/LICENSE-bsd.txt")
     # yuv2rgb: compiled whenever SDL_LEAN_AND_MEAN is not set, which is always
     # here. BSD-3-Clause, and clause 2 asks for the notice in binary form.
-    _wreel_licence_file("${out_dir}" SDL2-yuv2rgb-LICENSE.txt
+    _agnus_licence_file("${out_dir}" SDL2-yuv2rgb-LICENSE.txt
                         "${sdl}/src/video/yuv2rgb/LICENSE")
-    _wreel_wayland_notices("${out_dir}" SDL2-wayland-protocols-notices.txt
+    _agnus_wayland_notices("${out_dir}" SDL2-wayland-protocols-notices.txt
                            "${sdl}")
     # The X11 keysym table, compiled with the Wayland driver (SDL_waylandevents.c
     # calls SDL_KeySymToUcs4). The header repeats the same notice.
-    _wreel_licence_excerpt("${out_dir}" SDL2-imKStoUCS-notice.txt
+    _agnus_licence_excerpt("${out_dir}" SDL2-imKStoUCS-notice.txt
         "${sdl}/src/events/imKStoUCS.c"
         "SDL2 src/events/imKStoUCS.c (Jamey Sharp, Josh Triplett, Red Hat, Oracle)"
         "Copyright (C) 2003-2006,2008 Jamey Sharp" "DEALINGS IN THE SOFTWARE.")
-    _wreel_licence_covers("${sdl}/src/events/imKStoUCS.h")
-    _wreel_licence_excerpt("${out_dir}" SDL2-libm-notice.txt
+    _agnus_licence_covers("${sdl}/src/events/imKStoUCS.h")
+    _agnus_licence_excerpt("${out_dir}" SDL2-libm-notice.txt
         "${sdl}/src/libm/e_atan2.c"
         "SDL2 src/libm/*.c (Sun Microsystems; every file there carries this notice)"
         "Copyright (C) 1993 by Sun Microsystems" "is preserved.")
-    _wreel_licence_excerpt("${out_dir}" SDL2-malloc-notice.txt
+    _agnus_licence_excerpt("${out_dir}" SDL2-malloc-notice.txt
         "${sdl}/src/stdlib/SDL_malloc.c"
         "SDL2 src/stdlib/SDL_malloc.c (dlmalloc)"
         "This is a version (aka dlmalloc)" "dl@cs.oswego.edu")
-    _wreel_licence_excerpt("${out_dir}" SDL2-qsort-notice.txt
+    _agnus_licence_excerpt("${out_dir}" SDL2-qsort-notice.txt
         "${sdl}/src/stdlib/SDL_qsort.c"
         "SDL2 src/stdlib/SDL_qsort.c (PDCLib)"
         "SDL's replacement:  Taken from the Public Domain C Library"
         "redistribute at will.")
 
     # --- SDL2_image (zlib) and the single-header libraries it compiles in --
-    _wreel_licence_file("${out_dir}" SDL2_image-LICENSE.txt
+    _agnus_licence_file("${out_dir}" SDL2_image-LICENSE.txt
                         "${img}/LICENSE.txt")
-    _wreel_licence_excerpt("${out_dir}" stb_image-LICENSE.txt
+    _agnus_licence_excerpt("${out_dir}" stb_image-LICENSE.txt
         "${img}/src/stb_image.h" "stb_image (SDL2_image src/stb_image.h)"
         "This software is available under 2 licenses" "*/" LAST)
     # GIF loading is compiled (SDL2IMAGE_GIF defaults on, and no demo needs it
     # off); IMG_gif.c is adapted from XPaint, whose notice must appear in all
     # copies and in supporting documentation.
-    _wreel_licence_excerpt("${out_dir}" XPaint-gif-notice.txt
+    _agnus_licence_excerpt("${out_dir}" XPaint-gif-notice.txt
         "${img}/src/IMG_gif.c" "XPaint GIF loader (SDL2_image src/IMG_gif.c)"
         "Code from here to end of file has been adapted from XPaint"
         "implied warranty.           | */")
-    _wreel_licence_excerpt("${out_dir}" miniz-LICENSE.txt
+    _agnus_licence_excerpt("${out_dir}" miniz-LICENSE.txt
         "${img}/src/miniz.h" "miniz (SDL2_image src/miniz.h)"
         "This is free and unencumbered software" "<http://unlicense.org/>")
-    _wreel_licence_excerpt("${out_dir}" nanosvg-LICENSE.txt
+    _agnus_licence_excerpt("${out_dir}" nanosvg-LICENSE.txt
         "${img}/src/nanosvg.h" "nanosvg (SDL2_image src/nanosvg.h)"
         "Copyright (c) 2013-14 Mikko Mononen"
         "how-to-calculate-bezier-curves-bounding.html")
-    _wreel_licence_excerpt("${out_dir}" nanosvgrast-LICENSE.txt
+    _agnus_licence_excerpt("${out_dir}" nanosvgrast-LICENSE.txt
         "${img}/src/nanosvgrast.h" "nanosvg rasteriser (SDL2_image src/nanosvgrast.h)"
         "Copyright (c) 2013-14 Mikko Mononen"
         "This notice may not be removed or altered from any source distribution.")
-    _wreel_licence_excerpt("${out_dir}" qoi-LICENSE.txt
+    _agnus_licence_excerpt("${out_dir}" qoi-LICENSE.txt
         "${img}/src/qoi.h" "QOI (SDL2_image src/qoi.h)"
         "-- LICENSE: The MIT License" "SOFTWARE.")
-    _wreel_licence_excerpt("${out_dir}" tiny_jpeg-LICENSE.txt
+    _agnus_licence_excerpt("${out_dir}" tiny_jpeg-LICENSE.txt
         "${img}/src/tiny_jpeg.h" "Tiny JPEG (SDL2_image src/tiny_jpeg.h)"
         "==== License ====" "modify this file as you see fit.")
 
     # --- SDL2_ttf (zlib) and FreeType --------------------------------------
     # FreeType is dual-licensed (FTL or GPLv2) and this project takes it under
     # the FTL. The FTL's advertising clause is acted on in NOTICES.txt.
-    _wreel_licence_file("${out_dir}" SDL2_ttf-LICENSE.txt "${ttf}/LICENSE.txt")
-    _wreel_licence_file("${out_dir}" FreeType-LICENSE.txt "${ft}/LICENSE.TXT")
-    _wreel_licence_file("${out_dir}" FreeType-FTL.txt "${ft}/docs/FTL.TXT")
-    _wreel_licence_file("${out_dir}" FreeType-GPLv2.txt "${ft}/docs/GPLv2.TXT")
+    _agnus_licence_file("${out_dir}" SDL2_ttf-LICENSE.txt "${ttf}/LICENSE.txt")
+    _agnus_licence_file("${out_dir}" FreeType-LICENSE.txt "${ft}/LICENSE.TXT")
+    _agnus_licence_file("${out_dir}" FreeType-FTL.txt "${ft}/docs/FTL.TXT")
+    _agnus_licence_file("${out_dir}" FreeType-GPLv2.txt "${ft}/docs/GPLv2.TXT")
     # fthash.c is compiled into ftbase.c (the hash table the BDF and PCF drivers
     # and the base module use) under its own MIT notice.
-    _wreel_licence_excerpt("${out_dir}" FreeType-fthash-notice.txt
+    _agnus_licence_excerpt("${out_dir}" FreeType-fthash-notice.txt
         "${ft}/src/base/fthash.c" "FreeType src/base/fthash.c (hash table)"
         "Copyright 2000 Computing Research Labs"
         "THE USE OR OTHER DEALINGS IN THE SOFTWARE.")
-    _wreel_licence_file("${out_dir}" FreeType-bdf-README.txt "${ft}/src/bdf/README")
-    _wreel_licence_file("${out_dir}" FreeType-pcf-README.txt "${ft}/src/pcf/README")
-    _wreel_licence_excerpt("${out_dir}" FreeType-zlib-notice.txt
+    _agnus_licence_file("${out_dir}" FreeType-bdf-README.txt "${ft}/src/bdf/README")
+    _agnus_licence_file("${out_dir}" FreeType-pcf-README.txt "${ft}/src/pcf/README")
+    _agnus_licence_excerpt("${out_dir}" FreeType-zlib-notice.txt
         "${ft}/src/gzip/zlib.h" "zlib as carried by FreeType (src/gzip/zlib.h)"
         "Copyright (C) 1995-" "madler@alumni.caltech.edu")
 
     # --- SDL2_mixer (zlib) and its codecs ----------------------------------
-    _wreel_licence_file("${out_dir}" SDL2_mixer-LICENSE.txt "${mix}/LICENSE.txt")
-    _wreel_licence_file("${out_dir}" libxmp-COPYING.txt "${xmp}/docs/COPYING")
+    _agnus_licence_file("${out_dir}" SDL2_mixer-LICENSE.txt "${mix}/LICENSE.txt")
+    _agnus_licence_file("${out_dir}" libxmp-COPYING.txt "${xmp}/docs/COPYING")
     # libxmp's index of the licences of code it embeds. It carries the text of
     # src/miniz_tinfl.c (RAD Game Tools, Valve, Rich Geldreich, Tenacious
     # Software), which is in libxmp's base source list and called by the MUSE
     # loader, so it is linked wherever XM/MOD music is.
-    _wreel_licence_file("${out_dir}" libxmp-CREDITS.txt "${xmp}/docs/CREDITS")
+    _agnus_licence_file("${out_dir}" libxmp-CREDITS.txt "${xmp}/docs/CREDITS")
     # Also in the index, and compiled from libxmp's base source list: its copy of
     # stb_vorbis (public domain) and the BSD-3 mkstemp.
-    _wreel_licence_covers("${xmp}/src/miniz_tinfl.c" "${xmp}/src/loaders/vorbis.c"
+    _agnus_licence_covers("${xmp}/src/miniz_tinfl.c" "${xmp}/src/loaders/vorbis.c"
                           "${xmp}/src/mkstemp.c")
     # Two loaders by a contributor named in the index, each under libxmp's MIT
     # text with its own copyright line.
-    _wreel_licence_excerpt("${out_dir}" libxmp-lzw-notice.txt
+    _agnus_licence_excerpt("${out_dir}" libxmp-lzw-notice.txt
         "${xmp}/src/loaders/lzw.c" "libxmp src/loaders/lzw.c (Alice Rowan)"
         "Copyright (C) 2021-2023 Alice Rowan" "THE SOFTWARE.")
-    _wreel_licence_excerpt("${out_dir}" libxmp-xmf-notice.txt
+    _agnus_licence_excerpt("${out_dir}" libxmp-xmf-notice.txt
         "${xmp}/src/loaders/xmf_load.c" "libxmp src/loaders/xmf_load.c (Alice Rowan)"
         "Copyright (C) 2023-2025 Alice Rowan" "THE SOFTWARE.")
     # ProWizard loaders: SDL_mixer builds libxmp without them, but the notice is
     # a kilobyte and the superset rule above applies.
-    _wreel_licence_file("${out_dir}" libxmp-prowizard-LICENSE.txt
+    _agnus_licence_file("${out_dir}" libxmp-prowizard-LICENSE.txt
                         "${xmp}/src/loaders/prowizard/LICENSE.txt")
-    _wreel_licence_file("${out_dir}" minimp3-LICENSE.txt
+    _agnus_licence_file("${out_dir}" minimp3-LICENSE.txt
                         "${mix}/src/codecs/minimp3/LICENSE")
-    _wreel_licence_file("${out_dir}" dr_libs-LICENSE.txt
+    _agnus_licence_file("${out_dir}" dr_libs-LICENSE.txt
                         "${mix}/src/codecs/dr_libs/LICENSE")
-    _wreel_licence_covers("${mix}/src/codecs/dr_libs/dr_flac.h")
-    _wreel_licence_excerpt("${out_dir}" stb_vorbis-LICENSE.txt
+    _agnus_licence_covers("${mix}/src/codecs/dr_libs/dr_flac.h")
+    _agnus_licence_excerpt("${out_dir}" stb_vorbis-LICENSE.txt
         "${mix}/src/codecs/stb_vorbis/stb_vorbis.h"
         "stb_vorbis (SDL2_mixer src/codecs/stb_vorbis/stb_vorbis.h)"
         "This software is available under 2 licenses" "*/" LAST)
 
     # --- Header-only libraries the programs include ------------------------
-    _wreel_licence_file("${out_dir}" nlohmann_json-LICENSE.txt
+    _agnus_licence_file("${out_dir}" nlohmann_json-LICENSE.txt
                         "${nlohmann_json_SOURCE_DIR}/LICENSE.MIT")
-    _wreel_licence_excerpt("${out_dir}" nlohmann_json-hoehrmann-notice.txt
+    _agnus_licence_excerpt("${out_dir}" nlohmann_json-hoehrmann-notice.txt
         "${nlohmann_json_SOURCE_DIR}/single_include/nlohmann/json.hpp"
         "nlohmann/json embedded notice: UTF-8 decoder"
         "SPDX-FileCopyrightText: 2008 - 2009" "SPDX-License-Identifier: MIT")
-    _wreel_licence_excerpt("${out_dir}" nlohmann_json-loitsch-notice.txt
+    _agnus_licence_excerpt("${out_dir}" nlohmann_json-loitsch-notice.txt
         "${nlohmann_json_SOURCE_DIR}/single_include/nlohmann/json.hpp"
         "nlohmann/json embedded notice: Grisu2 implementation"
         "The code is distributed under the MIT license" "Florian Loitsch.")
-    _wreel_licence_file("${out_dir}" pugixml-LICENSE.txt
+    _agnus_licence_file("${out_dir}" pugixml-LICENSE.txt
                         "${pugixml_SOURCE_DIR}/LICENSE.md")
-    _wreel_licence_file("${out_dir}" glm-copying.txt
+    _agnus_licence_file("${out_dir}" glm-copying.txt
                         "${glm_SOURCE_DIR}/copying.txt")
 
     # Anything licence-shaped in a source tree that is not above is an error:
     # first files named LICENSE/COPYING, then notices inside source files.
-    _wreel_licence_sweep(SDL2 "${sdl}"
+    _agnus_licence_sweep(SDL2 "${sdl}"
         EXEMPT
             # HIDAPI is offered under three licences and the BSD one is taken
             # (licenses/NOTICES.txt says so). The other two texts are not the
             # licence this bundle is distributed under.
             "${sdl}/src/hidapi/LICENSE-gpl3.txt"
             "${sdl}/src/hidapi/LICENSE-orig.txt")
-    _wreel_licence_sweep(SDL2_image "${img}")
-    _wreel_licence_sweep(SDL2_ttf "${ttf}"
+    _agnus_licence_sweep(SDL2_image "${img}")
+    _agnus_licence_sweep(SDL2_ttf "${ttf}"
         EXEMPT
             # dlg is FreeType's debug-logging submodule, used by its Meson build
             # only; the CMake build SDL2_ttf adds does not compile it.
@@ -451,15 +451,15 @@ function(wreel_stage_portmaster_licenses out_dir)
         # cmake/Dependencies.cmake turns off. Turning it on makes this a miss.
         list(APPEND mixer_exempt "${mix}/src/codecs/timidity/COPYING")
     endif()
-    _wreel_licence_sweep(SDL2_mixer "${mix}" EXEMPT ${mixer_exempt})
-    _wreel_licence_sweep(nlohmann_json "${nlohmann_json_SOURCE_DIR}"
+    _agnus_licence_sweep(SDL2_mixer "${mix}" EXEMPT ${mixer_exempt})
+    _agnus_licence_sweep(nlohmann_json "${nlohmann_json_SOURCE_DIR}"
         EXEMPT
             # The documentation site's own licence page, not part of the headers.
             "${nlohmann_json_SOURCE_DIR}/docs/mkdocs/docs/home/license.md")
-    _wreel_licence_sweep(pugixml "${pugixml_SOURCE_DIR}")
-    _wreel_licence_sweep(glm "${glm_SOURCE_DIR}")
+    _agnus_licence_sweep(pugixml "${pugixml_SOURCE_DIR}")
+    _agnus_licence_sweep(glm "${glm_SOURCE_DIR}")
 
-    _wreel_notice_sweep(SDL2 "${sdl}"
+    _agnus_notice_sweep(SDL2 "${sdl}"
         EXEMPT
             # Sun's libm notice is staged from e_atan2.c; every file in the
             # directory repeats it.
@@ -474,12 +474,12 @@ function(wreel_stage_portmaster_licenses out_dir)
             "^src/video/arm/"
             "^src/video/x11/"
             "^src/audio/sun/")
-    _wreel_notice_sweep(SDL2_image "${img}"
+    _agnus_notice_sweep(SDL2_image "${img}"
         EXEMPT
             # The GNU autotools helper script at the top of the tree; a build
             # tool, not compiled in.
             "^install-sh$")
-    _wreel_notice_sweep(SDL2_ttf "${ttf}"
+    _agnus_notice_sweep(SDL2_ttf "${ttf}"
         EXEMPT
             # BDF and PCF drivers: their notices are the staged READMEs.
             "^external/freetype/src/(bdf|pcf)/"
@@ -493,7 +493,7 @@ function(wreel_stage_portmaster_licenses out_dir)
             "^external/freetype/src/tools/"
             # fthash.h is the declaration side of fthash.c, staged above.
             "^external/freetype/include/freetype/internal/fthash\\.h$")
-    _wreel_notice_sweep(SDL2_mixer "${mix}"
+    _agnus_notice_sweep(SDL2_mixer "${mix}"
         HOLDER
             # libxmp's own notice, whose text is libxmp-COPYING.txt. A libxmp
             # file with a different holder carries its own notice and has to be
@@ -508,12 +508,12 @@ function(wreel_stage_portmaster_licenses out_dir)
             "^external/libxmp/src/(depackers|bitrot|loaders/prowizard)/"
             "^external/libxmp/(test-dev|lite)/"
             "^external/libxmp/install-sh$")
-    _wreel_notice_sweep(nlohmann_json "${nlohmann_json_SOURCE_DIR}")
-    _wreel_notice_sweep(pugixml "${pugixml_SOURCE_DIR}"
+    _agnus_notice_sweep(nlohmann_json "${nlohmann_json_SOURCE_DIR}")
+    _agnus_notice_sweep(pugixml "${pugixml_SOURCE_DIR}"
         HOLDER
             # pugixml's own notice, whose text is pugixml-LICENSE.txt.
             "Arseny Kapoulkine")
-    _wreel_notice_sweep(glm "${glm_SOURCE_DIR}"
+    _agnus_notice_sweep(glm "${glm_SOURCE_DIR}"
         EXEMPT
             # Sun's notice, as staged for SDL2's libm (SDL2-libm-notice.txt),
             # repeated in GLM's ULP code.
@@ -521,6 +521,6 @@ function(wreel_stage_portmaster_licenses out_dir)
 
     # The index. Static: it says which of the above attaches to what, and which
     # obligations are acted on by it.
-    _wreel_licence_file("${out_dir}" NOTICES.txt
+    _agnus_licence_file("${out_dir}" NOTICES.txt
         "${CMAKE_SOURCE_DIR}/devices/packaging/templates/portmaster/NOTICES.txt")
 endfunction()

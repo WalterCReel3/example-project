@@ -1,4 +1,4 @@
-#include <wreel/audio/sound.hpp>
+#include <agnus/audio/sound.hpp>
 
 #include <SDL_mixer.h>
 
@@ -6,8 +6,8 @@
 #include <stdexcept>
 #include <string>
 
-#include <wreel/audio/device.hpp>
-#include <wreel/util/logging.hpp>
+#include <agnus/audio/device.hpp>
+#include <agnus/util/logging.hpp>
 
 namespace audio
 {

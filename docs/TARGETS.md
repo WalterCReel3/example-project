@@ -27,7 +27,7 @@ because "verified" is not one claim:
 | Level | `h700` | State |
 |---|---|---|
 | **Compile-check**, Debian 12 GCC 12 against glibc 2.36 | configures and builds all six demos, both tools and the test suite, zero warnings under `-Werror` | **run**. Binaries need `GLIBC_2.36` and **will not load on a device whose libc is older** |
-| **qemu, Debian's 2.36 loader** (`qemu-aarch64-static -L /usr/aarch64-linux-gnu`) | `ctest` 31/31 including the input-mapping tests; `coppers`, `orchard`, `sprites`, `wreel-probe` and the `portmaster` launchers run headless with the `dummy` drivers. `metaballs`, `marchingcubes` and `skratch` cannot start: Debian's arm64 root has no EGL or GLES | **run**. Proves behaviour under emulation, never compatibility |
+| **qemu, Debian's 2.36 loader** (`qemu-aarch64-static -L /usr/aarch64-linux-gnu`) | `ctest` 31/31 including the input-mapping tests; `coppers`, `orchard`, `sprites`, `agnus-probe` and the `portmaster` launchers run headless with the `dummy` drivers. `metaballs`, `marchingcubes` and `skratch` cannot start: Debian's arm64 root has no EGL or GLES | **run**. Proves behaviour under emulation, never compatibility |
 | **qemu, bullseye's 2.31 loader** (`h700-sysroot`, bullseye's GCC 10) | the sysroot build, `glibc_floor`, readelf and the smoke runs | **run, 2026-12-30, in the image, never on a device.** The operator's third run of `scripts/h700-docker.sh` (`cmd-20261230T215317Z-a581cb18fc00`, exit 0, on `038d5f4`; [DEVELOPMENT.md § Anbernic H700](DEVELOPMENT.md#anbernic-h700)): bullseye's GCC 10.2.1 built all of it with 0 warnings, `ctest` 33/33 including `glibc_floor` and `glibc_floor_script` under qemu 5.2 with Debian 11's arm64 libc, highest `GLIBC_` 2.29 (`sprites` 2.17) against the floor of 2.31. The survey was not run against this bundle. Runs 1 and 2 failed first (git on a linked worktree; D46). **Final gate, 2027-01-01** (`cmd-20270101T150443Z-98fd45d521aa`, exit 0, on `2c15cf2`, which is docs-only over `038d5f4`): nothing compiled (ninja had no work), `ctest` 33/33 again including `glibc_floor`, highest `GLIBC_` 2.29 (`sprites` 2.17) again, and a zip of a **different hash** from run 3's, so the hash is per run ([§ 2a](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends)) |
 | **On an H700 device** | everything | **never.** Nobody working on this has the device. [H700.md](H700.md) lists every question that only it can answer |
 
@@ -44,12 +44,12 @@ but their displays differ, and the newest is the most expensive:
 The Flip is therefore the binding target for anything fill-rate bound: 37% more
 pixels than the other two on identical silicon. 752×560 is also a non-standard
 mode, so whether the firmware reports it to SDL or interposes a scaler is a real
-unknown — ask `wreel-probe` on the device rather than assuming. Note that several
+unknown — ask `agnus-probe` on the device rather than assuming. Note that several
 planning documents pose cost questions at "320×240", which matches no device here;
 see [planning/2026-07-26-coppers-cracktro](../planning/2026-07-26-coppers-cracktro/).
 
 `desktop-software` is how you exercise the Miyoo Mini code path without a device.
-It sets `WREEL_TARGET_HAS_GPU=OFF`, so SDL is built with no GL at all and the
+It sets `AGNUS_TARGET_HAS_GPU=OFF`, so SDL is built with no GL at all and the
 software driver is the only one available. That is the SSD202D with `software`
 forced, which is how `orchard` ships, at native speed and without a
 cross-compiler. It does not exercise the device's default `Miyoo Mini` render
@@ -97,7 +97,7 @@ handheld-ready demos such as coppers and orchard
 ([h700 snapshot](../planning/2026-12-29-h700-handheld/README.md#why)). That
 reverses the narrowing for `h700` only. **`rk3326` stays narrowed**: it is still
 a preset that cross-compiles and it has had none of this work. **Its sysroot mode
-was changed, though**: the `WREEL_SYSROOT` branch of
+was changed, though**: the `AGNUS_SYSROOT` branch of
 `cmake/toolchains/aarch64-handheld.cmake` is shared with `h700`, and gained a
 check that `usr/include/stdio.h` exists, `pkg-config` confined to the sysroot
 (`PKG_CONFIG_LIBDIR`, `PKG_CONFIG_SYSROOT_DIR`, `PKG_CONFIG_PATH` unset), and
@@ -122,8 +122,8 @@ The two consequences the narrowing recorded have both moved:
 
 **`miyoomini` at the end of the branch, 2027-01-01.** The operator's final-gate
 command (`cmd-20270101T150443Z-98fd45d521aa`, on `2c15cf2`) also ran the
-`miyoomini` preset in the `wreel-miyoomini` container: **GCC 8.3.0**
-(`/opt/miyoomini-toolchain`), Release, `WREEL_WERROR=ON`, printed `miyoomini
+`miyoomini` preset in the `agnus-miyoomini` container: **GCC 8.3.0**
+(`/opt/miyoomini-toolchain`), Release, `AGNUS_WERROR=ON`, printed `miyoomini
 exit: 0` (relayed from the lead's reading of the command; the kept log has no
 exit line). The build linked all 562 steps with **0 `warning:` lines** and no
 errors (**run**: counted in the kept log; it does hold 604 GCC "parameter passing
@@ -202,7 +202,7 @@ Measured on armv7, statically linked at `-Os`:
 
 So iostreams add **596 KB**, roughly 1.6× the entire `<cstdio>`-only C++ runtime
 floor. The real saving is larger than that in practice: removing them from
-`util/logging.hpp` took the armv7 `wreel-probe` from 3,014,624 to 2,148,792
+`util/logging.hpp` took the armv7 `agnus-probe` from 3,014,624 to 2,148,792
 bytes — **865 KB, 28%** — because the locale transliteration tables and the C++
 demangler went with them.
 
@@ -264,7 +264,7 @@ strings /lib/libc.so.6 | grep -oE 'GLIBC_2\.[0-9]+' | sort -Vu | tail -1
 
 **Miyoo Mini Plus (OnionOS): at least 2.28, exact version not recorded.** That
 is a floor proven by a load, not a reading of the device's libc. The `orchard`
-in `pkg/wreel-0.2.0-onion.tar.gz` (GCC 8.3, 2,287,508 bytes) requires
+in `pkg/agnus-0.2.0-onion.tar.gz` (GCC 8.3, 2,287,508 bytes) requires
 `GLIBC_2.28` — `readelf -V` lists it in `.gnu.version_r`, and `fcntl64` is a
 non-weak undefined symbol at that version — and the same-sized binary loaded and
 exited 0 on the device on 2026-10-06 (root `stdout.log`, untracked;
@@ -358,7 +358,7 @@ Debian 12's 2.36 is the trap in [§ 2](#2-the-glibc-forward-compatibility-trap).
 **The route.** Bullseye's own **GCC 10 aarch64 cross toolchain**, still with
 `-static-libstdc++ -static-libgcc`, in a **pinned Debian 11 (bullseye) container**.
 The compiler is `g++-aarch64-linux-gnu` 4:10.2.1 from bullseye's apt; the
-"sysroot" is the container's own root directory (`WREEL_SYSROOT=/`), where
+"sysroot" is the container's own root directory (`AGNUS_SYSROOT=/`), where
 `libc6:arm64`, `libc6-dev:arm64` and the arm64 `-dev` packages of the libraries
 SDL2 loads at run time are installed beside the amd64 ones by Debian multiarch.
 It provides glibc, the kernel headers, and the headers, `.pc` files and `.so`
@@ -437,28 +437,28 @@ under the floor of 2.31.
 
 **GCC 10 is enforced, not left to the preset.** A shippable h700 build is made
 only through bullseye's GCC 10, and **the `h700-sysroot` preset is the documented
-route to it.** Because `cmake --preset h700 -DWREEL_SYSROOT=...` is also
+route to it.** Because `cmake --preset h700 -DAGNUS_SYSROOT=...` is also
 labelled shippable by the build (a sysroot sets the label) and would otherwise
 have found Debian's GCC 12 on `PATH`, `cmake/toolchains/h700.cmake` and
 `cmake/ProjectOptions.cmake` apply the rule to every h700 configure that has a
 sysroot, whichever way it was reached:
 
-- whenever `WREEL_SYSROOT` is set on h700, not only under
-  `WREEL_SYSROOT_REQUIRED`, `WREEL_TOOLCHAIN_PREFIX` must be set and
+- whenever `AGNUS_SYSROOT` is set on h700, not only under
+  `AGNUS_SYSROOT_REQUIRED`, `AGNUS_TOOLCHAIN_PREFIX` must be set and
   `<prefix>gcc` must exist, else the configure stops with a message naming
   `scripts/h700-docker.sh`. There is no default path: the image sets
-  `WREEL_H700_TOOLCHAIN=/usr/bin/aarch64-linux-gnu-` and the preset reads it;
+  `AGNUS_H700_TOOLCHAIN=/usr/bin/aarch64-linux-gnu-` and the preset reads it;
 - the prefix must be an **absolute** path, since a relative one such as
   `aarch64-linux-gnu-` is looked up on `PATH`, where GCC 12 is; a relative prefix
   is a configure error;
-- after `project()`, a shippable h700 build (`WREEL_BUILD_IS_SHIPPABLE`) stops
+- after `project()`, a shippable h700 build (`AGNUS_BUILD_IS_SHIPPABLE`) stops
   with a one-line reason if `CMAKE_C_COMPILER_VERSION` or
   `CMAKE_CXX_COMPILER_VERSION` is **11 or higher**.
 
-The effect on anyone who used the bare route: `--preset h700 -DWREEL_SYSROOT=...`
-with no `-DWREEL_TOOLCHAIN_PREFIX=<absolute prefix>` now fails at configure where
+The effect on anyone who used the bare route: `--preset h700 -DAGNUS_SYSROOT=...`
+with no `-DAGNUS_TOOLCHAIN_PREFIX=<absolute prefix>` now fails at configure where
 it used to build with GCC 12 and label the zip shippable. `rk3326` is not
-affected: all of it is gated on `WREEL_TARGET_ID` being `h700`, and its
+affected: all of it is gated on `AGNUS_TARGET_ID` being `h700`, and its
 compile-check configure log was checked. **What was run**: the failure paths, and
 the success path against a wrapper that makes the host's GCC 12 report 10.2.0 to
 CMake's compiler-id probe; the version guard's positive path rests on that
@@ -482,10 +482,10 @@ showed (2026-12-30; each item is answered by runs 1 to 3 above):
 - that qemu 5.2 runs the 31 tests with `-L /` (it ran 33: 100% passed);
 - that git 2.30 clones from the `file://` cache (configure passed in run 2);
 - the evidence block's values: compiler 10.2.1, highest `GLIBC_` 2.29 for
-  `coppers`, `orchard`, `wreel-probe` and the bundled `libSDL2-2.0.so.0` and 2.17
+  `coppers`, `orchard`, `agnus-probe` and the bundled `libSDL2-2.0.so.0` and 2.17
   for `sprites`, `NEEDED` `libSDL2-2.0.so.0` (bundled), `libm`, `libc`, and
   `libdl` and `libpthread` for SDL, and, for run 3 only, zip
-  `pkg/wreel-0.2.0-h700-portmaster.zip`, SHA-256
+  `pkg/agnus-0.2.0-h700-portmaster.zip`, SHA-256
   `3fcf950c56d300e161bedd32297fa024ddc8ab0eb7e3b64e8bcdc163d634f168`.
 
 **The zip's hash belongs to the run that built it.** The zip is not byte-stable
@@ -542,7 +542,7 @@ a whole does need more than that. **Measured 2026-12-30** on the gate's `h700`
 build (`nm` for the undefined `SDL_*` symbols, then the `\since` tags and the
 dynapi order of the 2.32.10 sources): `SDL_SetTextureScaleMode` in `gfx` sets a
 floor of **SDL 2.0.12**, and with SDL2_image's SVG loader linked (it is, in
-`coppers`, `orchard`, `sprites` and `wreel-probe`), `SDL_roundf` (from
+`coppers`, `orchard`, `sprites` and `agnus-probe`), `SDL_roundf` (from
 `IMG_svg.c`) raises it to exactly **2.0.16**. The method (run): `nm -u` over every
 shipped archive (`lib/lib*.a` other than `libSDL2.a`, `libSDL2main.a` and doctest)
 and every object file outside `_deps` and `tests/`, then the `\since` tags. The four
@@ -717,9 +717,9 @@ Consequences:
 
 - `gfx::renderer` is not a fallback here, it is the **only** renderer that
   runs, so it has to be good enough to be the baseline
-  everywhere. `WREEL_ENABLE_GLES2` is rejected outright on this target.
-- `WREEL_ENABLE_GLES2` is **rejected** here rather than silently downgraded, and
-  `WREEL_BUILD_DEMOS` turns itself off because `skratch`, `metaballs` and `marchingcubes` need that renderer. The
+  everywhere. `AGNUS_ENABLE_GLES2` is rejected outright on this target.
+- `AGNUS_ENABLE_GLES2` is **rejected** here rather than silently downgraded, and
+  `AGNUS_BUILD_DEMOS` turns itself off because `skratch`, `metaballs` and `marchingcubes` need that renderer. The
   2016 fixed-function code that could never compile for this target is gone
   entirely.
 - RAM is **128 MB total**, shared with the OS. Asset budgets are tight and
@@ -727,7 +727,7 @@ Consequences:
 
 ## Modules
 
-Dependencies run one way. `wreel::rig` is the newest and the one whose boundary is
+Dependencies run one way. `agnus::rig` is the newest and the one whose boundary is
 easiest to get wrong:
 
 | Module | For | Links SDL? |
@@ -752,7 +752,7 @@ because a name that broad invites a dumping ground.
 ## Graphics renderers
 
 **Renderers are capabilities, not alternatives.** There is no
-`-DWREEL_GFX_BACKEND=<name>` any more: it selected one of two mutually exclusive
+`-DAGNUS_GFX_BACKEND=<name>` any more: it selected one of two mutually exclusive
 implementations of one interface, which was the right model while both were ways
 to put pixels on the same screen. The two that survive are not interchangeable, so
 a build compiles both and each executable chooses. Full reasoning in
@@ -761,7 +761,7 @@ a build compiles both and each executable chooses. Full reasoning in
 | Renderer | Built | API | Draws | Status |
 |---|---|---|---|---|
 | `gfx::renderer` | **always** | `SDL_Renderer` | textures, atlases, tilemaps, text — the game | **implemented** — the baseline |
-| `gfx::gles2` | `WREEL_ENABLE_GLES2` | GLES 2.0 context we own | anything a shader can express; 3D | **implemented**, and `skratch`, `metaballs` and `marchingcubes` render through it. Never run on a device |
+| `gfx::gles2` | `AGNUS_ENABLE_GLES2` | GLES 2.0 context we own | anything a shader can express; 3D | **implemented**, and `skratch`, `metaballs` and `marchingcubes` render through it. Never run on a device |
 | `gl33` | — | GL 3.3 core | — | only if Steam needs something `gles2` cannot give. A GPU marching-cubes demo that would reopen this is planned, not decided: [planning/2026-11-30-modern-gl-demo](../planning/2026-11-30-modern-gl-demo/README.md) |
 
 A window is driven by one renderer or the other. `SDL_Renderer` owns its window's
@@ -789,11 +789,11 @@ asserts the resolution rather than trusting the log line.
 `audio::Device` tolerates a missing audio device: a firmware with broken vendor
 blobs should still boot into a playable game.
 
-**`WREEL_TARGET_HAS_GPU` means device capability and nothing else.** It is consumed
+**`AGNUS_TARGET_HAS_GPU` means device capability and nothing else.** It is consumed
 by [Dependencies.cmake](../cmake/Dependencies.cmake) to decide whether SDL2 is
 built with GL/GLES/EGL at all, so using it to record which *renderer* is ready
 silently disables the accelerated driver — which is exactly what had happened to
-`rk3326` and `h700` (D18). Renderer readiness is `WREEL_ENABLE_GLES2`.
+`rk3326` and `h700` (D18). Renderer readiness is `AGNUS_ENABLE_GLES2`.
 
 **The 2016 backend was not ported forward, and could not have been.** GL 3.3 core
 removed the entire fixed-function pipeline it was built on, so `skratch` was
@@ -808,21 +808,21 @@ example of that difference. A `gl33` renderer, if Steam ever needs something
 The gates are in [gfx/CMakeLists.txt](../gfx/CMakeLists.txt), and they reach
 further than `gfx` itself:
 
-| | always | `+ WREEL_ENABLE_GLES2` |
+| | always | `+ AGNUS_ENABLE_GLES2` |
 |---|---|---|
 | `gfx` | `animation.cc`, `atlas.cc`, `tilemap.cc`, `system.cc`, `renderer/` | plus `gles2/` |
 | `loaders` | `animations.cc`, `image.cc`, `obj.cc`, `sparrow.cc`, `tmx.cc` | — |
 | `rig` | `assets.cc`, `input.cc`, `timing.cc` | — |
 | `skratch`, `metaballs` and `marchingcubes` demos | **not built** | built |
-| `wreel-probe` | built | built |
+| `agnus-probe` | built | built |
 | tests | built | built |
 
 `skratch`, `metaballs` and `marchingcubes` are the only things here that need `gles2`. Until
-2026-07-27 `skratch`'s requirement was expressed as `WREEL_BUILD_DEMOS=OFF` — which switched off *all*
+2026-07-27 `skratch`'s requirement was expressed as `AGNUS_BUILD_DEMOS=OFF` — which switched off *all*
 demos on exactly the targets where a `gfx::renderer` demo is most wanted. The
-requirement now sits on `WREEL_BUILD_SKRATCH`, and `WREEL_BUILD_DEMOS` is the
-umbrella. `metaballs` and `marchingcubes` have their own `WREEL_BUILD_METABALLS`
-and `WREEL_BUILD_MARCHINGCUBES` with the same condition, separate variables so
+requirement now sits on `AGNUS_BUILD_SKRATCH`, and `AGNUS_BUILD_DEMOS` is the
+umbrella. `metaballs` and `marchingcubes` have their own `AGNUS_BUILD_METABALLS`
+and `AGNUS_BUILD_MARCHINGCUBES` with the same condition, separate variables so
 that any of the three can be given a stricter one later (a minimum GLES version,
 say) without the others following it.
 
@@ -836,7 +836,7 @@ target without a GPU rather than failing.
 
 ## Audio
 
-Audio is a **base requirement**: `wreel::audio` is built unconditionally on every
+Audio is a **base requirement**: `agnus::audio` is built unconditionally on every
 target, and there is no option to disable it. What varies is the codec set and the
 mixer profile.
 
@@ -846,8 +846,8 @@ Two independent things, often conflated:
 
 | | Controlled by | Costs |
 |---|---|---|
-| **Codec set** | `WREEL_AUDIO_CODECS` | **binary size only** |
-| **Mixer profile** | `WREEL_AUDIO_RATE` / `_BUFFER` / `_CHANNELS` / `_VOICES` | **per-frame CPU** |
+| **Codec set** | `AGNUS_AUDIO_CODECS` | **binary size only** |
+| **Mixer profile** | `AGNUS_AUDIO_RATE` / `_BUFFER` / `_CHANNELS` / `_VOICES` | **per-frame CPU** |
 
 SDL2_mixer picks a decoder from the file's contents at load time, so a decoder
 that never sees a matching file never executes. A FLAC-capable build does not slow
@@ -855,7 +855,7 @@ down a game that only plays WAV. Per-frame cost comes from mixing work — rate,
 channel count, voice count — which happens in every audio callback regardless of
 what is playing.
 
-Measured, `wreel-probe` Release on x86_64:
+Measured, `agnus-probe` Release on x86_64:
 
 | Tier | Binary | `libSDL2_mixer.a` | Adds |
 |---|---|---|---|
@@ -881,12 +881,12 @@ vendors itself.
 
 ```sh
 # A FLAC-capable player build for a handheld:
-cmake --preset miyoomini -DWREEL_AUDIO_CODECS=full
+cmake --preset miyoomini -DAGNUS_AUDIO_CODECS=full
 ```
 
 **Deliberately excluded:** Opus and WavPack (need libogg and friends — real
 external dependencies), GME, and MIDI. Ask `audio::compiled_codecs()` at runtime
-rather than assuming; `wreel-probe` prints it.
+rather than assuming; `agnus-probe` prints it.
 
 > **`SDL2MIXER_MIDI` is not the project's MIDI goal.** It means *playing* MIDI
 > files through a synthesiser — FluidSynth or Timidity, plus a soundfont of tens
@@ -935,7 +935,7 @@ library versions. Tags verified upstream.
 | SDL2 | `release-2.32.10` | SDL2, not SDL3 — SDL2 is what every handheld firmware ships. Static (`SDL2::SDL2-static`) except on `miyoomini` and in `h700-sysroot` mode, where it is shared ([§ 2a](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends)) |
 | SDL2_image | `release-2.8.12` | **not** vendored — decodes PNG/JPEG via bundled `stb_image`, so needs no libpng/libjpeg anywhere |
 | SDL2_ttf | `release-2.24.0` | vendored FreeType on **every** target; HarfBuzz off |
-| SDL2_mixer | `release-2.8.2` | codec set per `WREEL_AUDIO_CODECS`; vendored libxmp, no external deps |
+| SDL2_mixer | `release-2.8.2` | codec set per `AGNUS_AUDIO_CODECS`; vendored libxmp, no external deps |
 | nlohmann/json | `v3.12.0` | JSON config and data; replaces RapidJSON |
 | pugixml | `v1.16` | Sparrow texture atlases and Tiled TMX maps |
 | glm | `1.0.3` | vector and matrix maths; replaces `include/math/vector.hpp`. Debian 12 ships `0.9.9.8` |
@@ -952,7 +952,7 @@ Three things about this that are easy to get wrong, and are settled here:
   `SDL2_image::SDL2_image-static`, so [Dependencies.cmake](../cmake/Dependencies.cmake)
   resolves the names rather than hard-coding them.
 
-  **`WREEL_SDL2_LINKAGE`** (added 2026-08-01) carries the SDL2 half, and the two
+  **`AGNUS_SDL2_LINKAGE`** (added 2026-08-01) carries the SDL2 half, and the two
   values are not the same kind of decision:
 
   | | | |
@@ -1074,7 +1074,7 @@ would otherwise put its headers in this project's bundles.
 `nlohmann::json` does — see *Wrap it, don't spread it*. `pugi::xml_node` does not
 belong in a `loaders::` signature. Containment is verified rather than intended:
 `util/xml.cc` is the only translation unit compiled with pugixml's include path,
-which is asserted by pugixml being a `PRIVATE` link dependency of `wreel_util`.
+which is asserted by pugixml being a `PRIVATE` link dependency of `agnus_util`.
 The header names `pugi` exactly once, forward-declaring `xml_node_struct` so a
 `Node` can hold the internal handle without pulling in `pugixml.hpp`.
 
@@ -1141,16 +1141,16 @@ each test is registered individually with CTest. Cross-built test binaries run
 directly on the dev box via `qemu-user-static` — see
 [DEVELOPMENT.md](DEVELOPMENT.md#cross--cross-compilers).
 
-### `wreel-probe`: the device capability tool
+### `agnus-probe`: the device capability tool
 
 `project1/` — a "Lesson 0" SDL/GLEW smoke test — is replaced by `probe/`,
-building **`wreel-probe`**.
+building **`agnus-probe`**.
 
 The original was abandoned tutorial scaffolding rather than unfinished work: it
 calls `SDL_GL_SetAttribute` for the GL context version *after*
 `SDL_GL_CreateContext`, where it has no effect, and it renders nothing.
 
-`wreel-probe` reports what the current device actually offers:
+`agnus-probe` reports what the current device actually offers:
 
 - SDL video and audio drivers available
 - `SDL_Renderer` backends, and which is selected
@@ -1159,7 +1159,7 @@ calls `SDL_GL_SetAttribute` for the GL context version *after*
 - attached gamepads and their axis/button counts
 
 This exists because bringing up five device classes otherwise means guessing.
-SSH into an Anbernic, run `wreel-probe`, and the firmware tells you what it has
+SSH into an Anbernic, run `agnus-probe`, and the firmware tells you what it has
 instead of you inferring it from a crash. It also keeps the two-executable
 output shape of the original tree: one demo, one tool.
 
@@ -1171,7 +1171,7 @@ would have to be matched by hand per firmware. Building pinned SDL2 sources per
 target with the target's own toolchain gives one reproducible answer for all
 five presets.
 
-The escape hatch is `-DWREEL_USE_SYSTEM_SDL2=ON`, for the case where a device's
+The escape hatch is `-DAGNUS_USE_SYSTEM_SDL2=ON`, for the case where a device's
 firmware ships a *patched* SDL2 that upstream cannot replace — which is exactly
 the Miyoo Mini situation if you target stock firmware rather than KMSDRM.
 
@@ -1179,11 +1179,11 @@ Note that "system SDL2" cannot mean "found in the sysroot" on that target. The
 union toolchain predates any SDL2 on this platform and carries **SDL 1.2 only**,
 so `find_package(SDL2)` under `CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY` finds
 nothing. It means headers we supply plus the device's runtime copy, which is what
-`WREEL_SDL2_ROOT` exists for.
+`AGNUS_SDL2_ROOT` exists for.
 
 ### The Miyoo Mini exception, which is not hypothetical — 2026-07-27
 
-`WREEL_USE_SYSTEM_SDL2=ON` is **mandatory** on `miyoomini`, not a contingency. The
+`AGNUS_USE_SYSTEM_SDL2=ON` is **mandatory** on `miyoomini`, not a contingency. The
 pinned upstream SDL2 has no video driver that can reach that panel, and this is
 checkable without a device:
 
@@ -1210,7 +1210,7 @@ What runs there is an SDL2 ported to the vendor APIs, driving `libmi_gfx` and
 > *driver source* instead, compiled into the same pinned upstream SDL2 every
 > other target gets — 2.32.10, not the prebuilt's 2.0.20.
 >
-> `WREEL_MINI_SDL2` is defaulted ON by the miyoomini toolchain file. It grafts
+> `AGNUS_MINI_SDL2` is defaulted ON by the miyoomini toolchain file. It grafts
 > `src/{video,render,audio}/mini` into the FetchContent'd tree and applies a
 > 42-line additive patch registering them. Provenance and the complete list of
 > our modifications are in
@@ -1230,7 +1230,7 @@ What runs there is an SDL2 ported to the vendor APIs, driving `libmi_gfx` and
 > - **The headers match the library.** The old arrangement compiled against
 >   headers of unrecorded provenance and linked a 2.0.20 runtime, verifying only
 >   that the symbols resolved.
-> - **`WREEL_USE_SYSTEM_SDL2` is the escape hatch now**, not the route. It stays
+> - **`AGNUS_USE_SYSTEM_SDL2` is the escape hatch now**, not the route. It stays
 >   for a firmware whose SDL2 genuinely cannot be replaced.
 >
 > The table below still describes the two prebuilts, and is why we do not borrow

@@ -25,8 +25,8 @@ usage: ${0##*/} [options] PATH BRANCH
   --base REF      start a new BRANCH from REF (default: HEAD)
   --from DIR      checkout to take the gitignored files from (default: the
                   main worktree)
-  --cache DIR     offline dependency cache. Default: \$WREEL_DEP_CACHE, else
-                  \${XDG_CACHE_HOME:-\$HOME/.cache}/wreel-deps
+  --cache DIR     offline dependency cache. Default: \$AGNUS_DEP_CACHE, else
+                  \${XDG_CACHE_HOME:-\$HOME/.cache}/agnus-deps
   --venv MODE     tools/.venv: 'link' (default) symlinks the --from one, which
                   works because the venv's interpreter and site-packages are
                   found through the path it is invoked by; 'create' builds a
@@ -39,7 +39,7 @@ EOF
 }
 
 base=HEAD from='' venv=link sunny=0 verify=1
-cache=${WREEL_DEP_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/wreel-deps}
+cache=${AGNUS_DEP_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/agnus-deps}
 args=()
 while (($#)); do
     case $1 in
@@ -128,7 +128,7 @@ esac
 # ---------------------------------------------------------------------------
 
 cd "$path"
-export WREEL_DEP_CACHE=$cache
+export AGNUS_DEP_CACHE=$cache
 
 # ccache aborts the compile, rather than falling back, when its directory is not
 # writable — which is the case in a sandbox that can write only the worktree.

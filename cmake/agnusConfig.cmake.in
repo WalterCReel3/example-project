@@ -1,0 +1,66 @@
+@PACKAGE_INIT@
+
+# agnus engine libraries, static. Targets: agnus::posix, util, rig, audio, gfx,
+# loaders, loaders_image, game, app and, where built, app_gles2.
+
+# The pinned dependencies are installed beside this package, in the same prefix,
+# and nowhere a default search would look, so the prefix is put on
+# CMAKE_PREFIX_PATH for the searches below (the satellites' own configs search
+# for SDL2 in turn). It is restored before this file is left, whether or not
+# every dependency was found, so a consumer's own search path is not widened for
+# the rest of its configure. That is why find_dependency() is not used: it
+# return()s from this file on a failure, past the restore.
+#
+# Each one must be at least the release the engine is built against: a consumer
+# that has already found an older copy would otherwise be handed that one, and
+# an older SDL2_ttf declares TTF_Font under a different tag than
+# agnus/gfx/renderer/context.hpp does.
+set(_agnus_saved_prefix_path "${CMAKE_PREFIX_PATH}")
+list(PREPEND CMAKE_PREFIX_PATH "${PACKAGE_PREFIX_DIR}")
+
+set(_agnus_dependencies
+    "SDL2 @AGNUS_PACKAGE_MIN_SDL2@"
+    "SDL2_image @AGNUS_PACKAGE_MIN_SDL2_IMAGE@"
+    "SDL2_ttf @AGNUS_PACKAGE_MIN_SDL2_TTF@"
+    "SDL2_mixer @AGNUS_PACKAGE_MIN_SDL2_MIXER@"
+    "glm @AGNUS_PACKAGE_MIN_GLM@"
+    "nlohmann_json @AGNUS_PACKAGE_MIN_JSON@"
+    "pugixml @AGNUS_PACKAGE_MIN_PUGIXML@")
+
+set(_agnus_quiet)
+if(agnus_FIND_QUIETLY)
+    set(_agnus_quiet QUIET)
+endif()
+
+set(_agnus_found TRUE)
+foreach(_agnus_dependency IN LISTS _agnus_dependencies)
+    separate_arguments(_agnus_dependency)
+    list(GET _agnus_dependency 0 _agnus_name)
+    list(GET _agnus_dependency 1 _agnus_version)
+    find_package("${_agnus_name}" "${_agnus_version}" CONFIG ${_agnus_quiet})
+    if(NOT ${_agnus_name}_FOUND)
+        set(_agnus_found FALSE)
+        set(agnus_FOUND FALSE)
+        set(agnus_NOT_FOUND_MESSAGE
+            "agnus needs ${_agnus_name} ${_agnus_version} or newer, installed beside it in ${PACKAGE_PREFIX_DIR}, and it was not found.")
+        break()
+    endif()
+endforeach()
+
+set(CMAKE_PREFIX_PATH "${_agnus_saved_prefix_path}")
+unset(_agnus_saved_prefix_path)
+unset(_agnus_dependencies)
+unset(_agnus_dependency)
+unset(_agnus_name)
+unset(_agnus_version)
+unset(_agnus_quiet)
+
+if(NOT _agnus_found)
+    unset(_agnus_found)
+    return()
+endif()
+unset(_agnus_found)
+
+include("${CMAKE_CURRENT_LIST_DIR}/agnusTargets.cmake")
+
+check_required_components(agnus)

@@ -33,7 +33,7 @@ recorded as "whatever was in that directory". Same rule as the asset file:
 > `libmi_*`, and nothing else.
 >
 > **The file is kept, not deleted.** The three binaries are still what
-> `WREEL_ONION_SDL2_RUNTIME` stages if anyone uses that path, the pins are still
+> `AGNUS_ONION_SDL2_RUNTIME` stages if anyone uses that path, the pins are still
 > the record of what this project shipped up to 2026-08-01, and the method in
 > *How these were identified* is the reusable part. What we build ourselves is
 > documented in
@@ -49,7 +49,7 @@ that can reach that panel ([docs/TARGETS.md](docs/TARGETS.md), the Miyoo Mini
 exception).
 
 The bundle's `lib/` after `cmake --build --target bundle-onion`, **when built
-with `WREEL_ONION_SDL2_RUNTIME`**. The default path since 2026-08-01 stages one
+with `AGNUS_ONION_SDL2_RUNTIME`**. The default path since 2026-08-01 stages one
 file we built ourselves and none of these:
 
 | File | Origin | Pin | Licence |
@@ -59,7 +59,7 @@ file we built ourselves and none of these:
 | `libjson-c.so.5` | [OnionUI/Onion](https://github.com/OnionUI/Onion) — **not** steward-fu | blob `80db6c95`, present since commit `78b3660d` (2023-12-17) | MIT upstream; **version unknown** |
 
 Staged but **removed** by the build before it ships, so it is not in the table
-above. The removal needs `WREEL_ONION_DROP_GLES` ON (the default) and both
+above. The removal needs `AGNUS_ONION_DROP_GLES` ON (the default) and both
 `readelf` and `patchelf` found; if either is missing the library ships, and if the
 symbol check fails the build stops:
 
@@ -128,7 +128,7 @@ reason the GL removal is done the way it is —
 else, so a user substituting their own build of that library is unobstructed.
 
 **The same obligation now attaches to a library we compile**, and it is met the
-same way rather than differently: `WREEL_SDL2_LINKAGE` forces SHARED on this
+same way rather than differently: `AGNUS_SDL2_LINKAGE` forces SHARED on this
 target precisely so the relink stays possible, and the source is in the tree
 rather than pinned to somebody else's repository. Note where the LGPL comes
 from — upstream SDL2 is **zlib**; it is steward-fu's driver files (nine, 1,355
@@ -144,7 +144,7 @@ the transformation is one documented command.
 **`libEGL.so` was the open item — closed 2026-08-01, see the banner at the top.**
 Shipping a binary of unknown licence is fine for personal hardware and is not
 fine for distribution, so it was the thing to settle before any channel that
-counts as distribution. Only the `WREEL_ONION_SDL2_RUNTIME` path still stages it.
+counts as distribution. Only the `AGNUS_ONION_SDL2_RUNTIME` path still stages it.
 
 > **Corrected 2026-07-31.** This paragraph used to continue: "It is 55 KB and one
 > symbol of it is load-bearing — `eglUpdateBufferSettings`, called from
@@ -170,7 +170,7 @@ counts as distribution. Only the `WREEL_ONION_SDL2_RUNTIME` path still stages it
 
 ## Onion's `parasyte` runtime — identified, deliberately not shipped
 
-Recorded because the two sets are easy to confuse, and a `WREEL_ONION_SDL2_RUNTIME`
+Recorded because the two sets are easy to confuse, and a `AGNUS_ONION_SDL2_RUNTIME`
 pointed at the wrong one would build a bundle that looks right:
 
 | File | Blob | From |
@@ -190,7 +190,7 @@ the blobs above.
 
 Added 2026-12-30. A different case from everything above: **nothing in it is a
 binary this project did not build.** The programs (`coppers`, `orchard`,
-`sprites`, `wreel-probe`) and, when SDL2 is built shared, `libs.aarch64/libSDL2-2.0.so.0`
+`sprites`, `agnus-probe`) and, when SDL2 is built shared, `libs.aarch64/libSDL2-2.0.so.0`
 are compiled from pinned source by `h700-sysroot`, so the obligation is licence
 texts and credits for what is compiled in, not provenance for a blob. SDL2 there
 is the pinned upstream 2.32.10, **unmodified** and zlib-licensed, unlike the

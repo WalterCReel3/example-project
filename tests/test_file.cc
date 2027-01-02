@@ -6,8 +6,8 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <wreel/util/file.hpp>
-#include <wreel/util/io.hpp>
+#include <agnus/util/file.hpp>
+#include <agnus/util/io.hpp>
 
 #include <string>
 

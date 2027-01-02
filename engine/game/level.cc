@@ -1,7 +1,7 @@
-#include <wreel/game/level.hpp>
+#include <agnus/game/level.hpp>
 
-#include <wreel/util/algorithm.hpp>
-#include <wreel/util/format.hpp>
+#include <agnus/util/algorithm.hpp>
+#include <agnus/util/format.hpp>
 
 #include <cstddef>
 #include <limits>

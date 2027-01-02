@@ -14,7 +14,7 @@
       "installDir": "${sourceDir}/dist/${presetName}",
       "cacheVariables": {
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "WREEL_WERROR": "ON"
+        "AGNUS_WERROR": "ON"
       }
     },
 
@@ -39,10 +39,10 @@
       "name": "desktop-software",
       "inherits": "base",
       "displayName": "Desktop (Miyoo Mini configuration)",
-      "description": "Native build with WREEL_TARGET_HAS_GPU=OFF, so SDL is built without GL and gfx::renderer gets its software driver. This is how you test the Miyoo Mini code path without a device.",
+      "description": "Native build with AGNUS_TARGET_HAS_GPU=OFF, so SDL is built without GL and gfx::renderer gets its software driver. This is how you test the Miyoo Mini code path without a device.",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "WREEL_TARGET_HAS_GPU": "OFF"
+        "AGNUS_TARGET_HAS_GPU": "OFF"
       }
     },
 
@@ -54,7 +54,7 @@
       "toolchainFile": "${sourceDir}/devices/toolchains/steam-linux.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-        "WREEL_BUILD_TESTS": "ON"
+        "AGNUS_BUILD_TESTS": "ON"
       }
     },
 
@@ -73,7 +73,7 @@
       "name": "rk3326",
       "inherits": "base",
       "displayName": "Anbernic RK3326 (RG351/RG353)",
-      "description": "Compile-check by default. Pass -DWREEL_SYSROOT=... for a shippable build.",
+      "description": "Compile-check by default. Pass -DAGNUS_SYSROOT=... for a shippable build.",
       "toolchainFile": "${sourceDir}/devices/toolchains/rk3326.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
@@ -93,13 +93,13 @@
       "name": "h700-sysroot",
       "inherits": "h700",
       "displayName": "Anbernic H700, shippable (Debian 11 sysroot, glibc 2.31)",
-      "description": "Bullseye's GCC 10 against the arm64 bullseye sysroot, inside the container scripts/h700-docker.sh runs (devices/docker/h700.Dockerfile), where $WREEL_H700_SYSROOT is / and $WREEL_H700_TOOLCHAIN is /usr/bin/aarch64-linux-gnu-. There is no default for either: unset, or a compiler that is missing, is a configure error naming that script, never a silent compile-check build. SDL2 is built shared with its backends dlopen()ed.",
+      "description": "Bullseye's GCC 10 against the arm64 bullseye sysroot, inside the container scripts/h700-docker.sh runs (devices/docker/h700.Dockerfile), where $AGNUS_H700_SYSROOT is / and $AGNUS_H700_TOOLCHAIN is /usr/bin/aarch64-linux-gnu-. There is no default for either: unset, or a compiler that is missing, is a configure error naming that script, never a silent compile-check build. SDL2 is built shared with its backends dlopen()ed.",
       "binaryDir": "${sourceDir}/build/h700-sysroot",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "WREEL_SYSROOT": "$env{WREEL_H700_SYSROOT}",
-        "WREEL_TOOLCHAIN_PREFIX": "$env{WREEL_H700_TOOLCHAIN}",
-        "WREEL_SYSROOT_REQUIRED": "ON"
+        "AGNUS_SYSROOT": "$env{AGNUS_H700_SYSROOT}",
+        "AGNUS_TOOLCHAIN_PREFIX": "$env{AGNUS_H700_TOOLCHAIN}",
+        "AGNUS_SYSROOT_REQUIRED": "ON"
       }
     }
   ],

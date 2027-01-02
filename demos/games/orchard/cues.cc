@@ -1,10 +1,10 @@
 #include "cues.hpp"
 
-#include <wreel/audio/device.hpp>
-#include <wreel/audio/music.hpp>
-#include <wreel/audio/sound.hpp>
-#include <wreel/rig/assets.hpp>
-#include <wreel/util/logging.hpp>
+#include <agnus/audio/device.hpp>
+#include <agnus/audio/music.hpp>
+#include <agnus/audio/sound.hpp>
+#include <agnus/rig/assets.hpp>
+#include <agnus/util/logging.hpp>
 
 #include <cstddef>
 #include <exception>

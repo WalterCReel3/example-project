@@ -8,8 +8,8 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <wreel/game/collide.hpp>
-#include <wreel/gfx/tilemap.hpp>
+#include <agnus/game/collide.hpp>
+#include <agnus/gfx/tilemap.hpp>
 
 #include <string>
 #include <vector>

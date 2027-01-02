@@ -8,10 +8,10 @@
 #include <stdexcept>
 #include <vector>
 
-#include <wreel/app/events.hpp>
-#include <wreel/rig/assets.hpp>
-#include <wreel/util/format.hpp>
-#include <wreel/util/logging.hpp>
+#include <agnus/app/events.hpp>
+#include <agnus/rig/assets.hpp>
+#include <agnus/util/format.hpp>
+#include <agnus/util/logging.hpp>
 
 #include "greetz.hpp"
 
@@ -44,7 +44,7 @@ Demo::Demo(const Options& options)
     , _layer()
     , _field()
     , _glyphs()
-#ifdef WREEL_COPPERS_TEXTURE_SCROLLER
+#ifdef AGNUS_COPPERS_TEXTURE_SCROLLER
     , _texture_scroller()
 #endif
     , _cpu_scroller()
@@ -71,7 +71,7 @@ Demo::Demo(const Options& options)
     _glyphs.reset(
         new GlyphSheet(rig::asset_path("glyphs-16x16.png"), 20, 3, 32));
 
-#ifdef WREEL_COPPERS_TEXTURE_SCROLLER
+#ifdef AGNUS_COPPERS_TEXTURE_SCROLLER
     _texture_scroller = make_texture_scroller(*_context, *_glyphs);
 #else
     // Not built for this target, so the option cannot be honoured whatever the
@@ -146,7 +146,7 @@ void Demo::handle_events()
     }
 
     if (_pad.pressed(rig::Button::B)) {
-#ifdef WREEL_COPPERS_TEXTURE_SCROLLER
+#ifdef AGNUS_COPPERS_TEXTURE_SCROLLER
         _options.cpu_scroller = !_options.cpu_scroller;
         util::log_info("scroller: %s", scroller().name());
 #else
@@ -212,7 +212,7 @@ void Demo::set_layer_height(int height)
 
 Scroller& Demo::scroller()
 {
-#ifdef WREEL_COPPERS_TEXTURE_SCROLLER
+#ifdef AGNUS_COPPERS_TEXTURE_SCROLLER
     return _options.cpu_scroller ? *_cpu_scroller : *_texture_scroller;
 #else
     return *_cpu_scroller;
@@ -221,7 +221,7 @@ Scroller& Demo::scroller()
 
 double Demo::scroller_cost_us() const
 {
-#ifdef WREEL_COPPERS_TEXTURE_SCROLLER
+#ifdef AGNUS_COPPERS_TEXTURE_SCROLLER
     return _options.cpu_scroller ? _cpu_scroller->cost_us()
                                  : _texture_scroller->cost_us();
 #else

@@ -11,8 +11,8 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <wreel/util/logging.hpp>
-#include <wreel/util/io.hpp>
+#include <agnus/util/logging.hpp>
+#include <agnus/util/io.hpp>
 
 #include <algorithm>
 #include <cstdio>

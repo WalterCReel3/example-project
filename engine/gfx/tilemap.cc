@@ -1,9 +1,9 @@
-#include <wreel/gfx/tilemap.hpp>
+#include <agnus/gfx/tilemap.hpp>
 
 #include <algorithm>
 
-#include <wreel/util/algorithm.hpp>
-#include <wreel/util/integer.hpp>
+#include <agnus/util/algorithm.hpp>
+#include <agnus/util/integer.hpp>
 
 namespace gfx
 {

@@ -1,4 +1,4 @@
-#include <wreel/audio/device.hpp>
+#include <agnus/audio/device.hpp>
 
 #include <SDL.h>
 #include <SDL_mixer.h>
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include <wreel/util/logging.hpp>
+#include <agnus/util/logging.hpp>
 
 namespace audio
 {
@@ -37,10 +37,10 @@ const char* error_text(const char* error)
 } // namespace
 
 Spec::Spec()
-    : frequency(WREEL_AUDIO_RATE)
-    , channels(WREEL_AUDIO_CHANNELS)
-    , buffer(WREEL_AUDIO_BUFFER)
-    , voices(WREEL_AUDIO_VOICES)
+    : frequency(AGNUS_AUDIO_RATE)
+    , channels(AGNUS_AUDIO_CHANNELS)
+    , buffer(AGNUS_AUDIO_BUFFER)
+    , voices(AGNUS_AUDIO_VOICES)
 {
 }
 
@@ -51,16 +51,16 @@ std::vector<std::string> compiled_codecs()
     // WAV is unconditional; the rest track the codec tier set at configure
     // time.
     codecs.push_back("wav");
-#ifdef WREEL_AUDIO_HAVE_MOD
+#ifdef AGNUS_AUDIO_HAVE_MOD
     codecs.push_back("mod/xm/it/s3m");
 #endif
-#ifdef WREEL_AUDIO_HAVE_VORBIS
+#ifdef AGNUS_AUDIO_HAVE_VORBIS
     codecs.push_back("ogg-vorbis");
 #endif
-#ifdef WREEL_AUDIO_HAVE_MP3
+#ifdef AGNUS_AUDIO_HAVE_MP3
     codecs.push_back("mp3");
 #endif
-#ifdef WREEL_AUDIO_HAVE_FLAC
+#ifdef AGNUS_AUDIO_HAVE_FLAC
     codecs.push_back("flac");
 #endif
 

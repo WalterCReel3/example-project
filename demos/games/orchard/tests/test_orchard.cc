@@ -29,10 +29,10 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <wreel/game/collide.hpp>
-#include <wreel/game/level.hpp>
-#include <wreel/loaders/tmx.hpp>
-#include <wreel/rig/assets.hpp>
+#include <agnus/game/collide.hpp>
+#include <agnus/game/level.hpp>
+#include <agnus/loaders/tmx.hpp>
+#include <agnus/rig/assets.hpp>
 
 #include "../actors.hpp"
 #include "../cues.hpp"

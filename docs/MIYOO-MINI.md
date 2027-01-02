@@ -88,9 +88,9 @@ No display path, and no ALSA either — audio comes out as `OSS`, `PULSEAUDIO`,
 that has not changed.
 
 What changed on 2026-08-01 is the answer to it. This section used to conclude
-that `WREEL_USE_SYSTEM_SDL2=ON` is mandatory — link a library someone else
+that `AGNUS_USE_SYSTEM_SDL2=ON` is mandatory — link a library someone else
 ported. The project now compiles the vendor drivers into the same pinned
-upstream SDL2 every other target gets: `WREEL_MINI_SDL2`, defaulted ON by the
+upstream SDL2 every other target gets: `AGNUS_MINI_SDL2`, defaulted ON by the
 miyoomini toolchain file. The `SDL_config.h` above is what upstream produces
 *without* those drivers; with them it also carries `SDL_VIDEO_DRIVER_MINI`,
 `SDL_VIDEO_RENDER_MINI` and `SDL_AUDIO_DRIVER_MINI`. See §3 and
@@ -291,7 +291,7 @@ caller's.
 > paragraph used to end by saying two readings were possible — compensation for
 > an inverted panel, or simply wrong — and that no run distinguished them.
 >
-> `wreel-diag` drew four coloured quadrants and read `/dev/fb0`: the framebuffer
+> `agnus-diag` drew four coloured quadrants and read `/dev/fb0`: the framebuffer
 > holds the image rotated 180°. That is still ambiguous on its own, so it was
 > closed by looking at the panel — `coppers`' HUD text reads left-to-right from
 > the top left. **The panel is mounted inverted and `E_MI_GFX_ROTATE_180`
@@ -362,7 +362,7 @@ backend spends 11–13 ms, and a black panel. **The only route to the display is
 > Measured: `coppers` with `SDL_RENDER_DRIVER=software` runs 2612 frames at the
 > demo's 59.7 fps cap with a present of **9.487 ms** against the 4 µs above, the
 > panel upright and its text legible, and drew its HUD through per-glyph
-> sub-rectangle copies. `wreel-diag` on that path returns **OK on every
+> sub-rectangle copies. `agnus-diag` on that path returns **OK on every
 > conformance check**, including all five this document lists as missing.
 >
 > Two things that did not change. The `mini` backend's gaps are exactly as
@@ -404,7 +404,7 @@ Removing it does not break EGL. `libEGL.so` does not list the GL library as
 `libGLESv2_swiftshader`, and opens one of them on demand. Dropping the entry
 defers the GL library to the moment something asks for a GL context rather than
 removing the possibility — and on this target nothing can ask, because
-`gfx::gles2` is not compiled and `WREEL_ENABLE_GLES2` is rejected for a device
+`gfx::gles2` is not compiled and `AGNUS_ENABLE_GLES2` is rejected for a device
 with no GPU. Should something ask anyway, the `dlopen` fails at that point, which
 is loud.
 
@@ -445,7 +445,7 @@ this chip. Everything above this section was inferred from the ports; this is th
 header.
 
 ```sh
-docker run --rm wreel-miyoomini \
+docker run --rm agnus-miyoomini \
   cat /opt/miyoomini-toolchain/arm-linux-gnueabihf/libc/usr/include/mi_gfx.h
 ```
 
@@ -542,7 +542,7 @@ SDL2 and do nothing here, silently. Nothing has caught it because nothing has ye
 drawn a blended sprite on the device.
 
 > **Measured on hardware 2026-08-01**, and the table below is no longer inferred
-> from source. `wreel-diag` draws known content and reads `/dev/fb0` back; the
+> from source. `agnus-diag` draws known content and reads `/dev/fb0` back; the
 > run is in
 > [miyoo-sdl2-fork § 8.3](../planning/2026-07-31-miyoo-sdl2-fork/). Blend mode,
 > colour mod and `SDL_RenderFillRect` all report IGNORED exactly as this table
@@ -921,7 +921,7 @@ nm -D --undefined-only build/gcc83-sdl2/bin/coppers | awk '{print $2}' | grep -E
 
 # §3.1 and §4.6: what MI_GFX offers against what the shipped SDL2 asks of it
 SYS=/opt/miyoomini-toolchain/arm-linux-gnueabihf/libc/usr
-docker run --rm wreel-miyoomini sh -c \
+docker run --rm agnus-miyoomini sh -c \
   "readelf --dyn-syms -W $SYS/lib/libmi_gfx.so | awk '\$7!=\"UND\"{print \$8}'" \
   | grep ^MI_GFX | sort -u
 readelf --dyn-syms -W lib/libSDL2-2.0.so.0 | awk '$7=="UND"{print $8}' | grep ^MI_GFX

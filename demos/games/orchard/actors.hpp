@@ -2,8 +2,8 @@
 
 #include <string>
 
-#include <wreel/game/collide.hpp>
-#include <wreel/game/entities.hpp>
+#include <agnus/game/collide.hpp>
+#include <agnus/game/entities.hpp>
 
 #include "player.hpp"
 

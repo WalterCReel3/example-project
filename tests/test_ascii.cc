@@ -1,4 +1,4 @@
-// Tests for engine/util/include/wreel/util/ascii.hpp.
+// Tests for engine/util/include/agnus/util/ascii.hpp.
 //
 // Two things are being pinned here, and the second is the reason this file
 // exists at all:
@@ -21,7 +21,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <wreel/util/ascii.hpp>
+#include <agnus/util/ascii.hpp>
 
 #include <string>
 #include <algorithm>

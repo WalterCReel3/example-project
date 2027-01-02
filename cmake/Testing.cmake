@@ -13,29 +13,29 @@
 include_guard(GLOBAL)
 
 # Cross-built test binaries can execute on the dev box via qemu-user-static.
-# Toolchain files set WREEL_TEST_EMULATOR; CMake also honours
+# Toolchain files set AGNUS_TEST_EMULATOR; CMake also honours
 # CMAKE_CROSSCOMPILING_EMULATOR, which ctest applies automatically.
-if(CMAKE_CROSSCOMPILING AND WREEL_TEST_EMULATOR)
-    set(CMAKE_CROSSCOMPILING_EMULATOR "${WREEL_TEST_EMULATOR}"
+if(CMAKE_CROSSCOMPILING AND AGNUS_TEST_EMULATOR)
+    set(CMAKE_CROSSCOMPILING_EMULATOR "${AGNUS_TEST_EMULATOR}"
         CACHE STRING "" FORCE)
-    message(STATUS "Tests will run under emulator: ${WREEL_TEST_EMULATOR}")
+    message(STATUS "Tests will run under emulator: ${AGNUS_TEST_EMULATOR}")
 endif()
 
 # Every test sees the shared fixtures in tests/support/ (audio_driver.hpp,
 # gles2_fixture.hpp, temp_path.hpp) as `#include "audio_driver.hpp"`, wherever
 # the test lives.
-add_library(wreel_test_support INTERFACE)
-target_include_directories(wreel_test_support INTERFACE
+add_library(agnus_test_support INTERFACE)
+target_include_directories(agnus_test_support INTERFACE
     "${CMAKE_SOURCE_DIR}/tests/support")
 
-# wreel_add_test(<name> [SOURCES ...] [LIBS ...])
+# agnus_add_test(<name> [SOURCES ...] [LIBS ...])
 #
 # Defaults to a single source file <name>.cc, matching the original macro's
 # one-file-per-test convention. Relative SOURCES resolve against the calling
 # directory, so a demo's tests/ directory registers its own tests. The
-# executable is marked WREEL_IS_TEST, which keeps it out of the glibc-floor
+# executable is marked AGNUS_IS_TEST, which keeps it out of the glibc-floor
 # check below.
-function(wreel_add_test name)
+function(agnus_add_test name)
     cmake_parse_arguments(ARG "" "" "SOURCES;LIBS" ${ARGN})
 
     if(NOT ARG_SOURCES)
@@ -43,11 +43,11 @@ function(wreel_add_test name)
     endif()
 
     add_executable(${name} ${ARG_SOURCES})
-    wreel_set_target_defaults(${name})
+    agnus_set_target_defaults(${name})
 
     target_link_libraries(${name} PRIVATE
         doctest::doctest
-        wreel_test_support
+        agnus_test_support
         ${ARG_LIBS})
 
     # doctest supplies main() via DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN in each
@@ -55,12 +55,12 @@ function(wreel_add_test name)
     target_compile_definitions(${name} PRIVATE DOCTEST_CONFIG_SUPER_FAST_ASSERTS)
 
     set_target_properties(${name} PROPERTIES
-        WREEL_IS_TEST ON
-        RUNTIME_OUTPUT_DIRECTORY "${WREEL_RUNTIME_OUTPUT_DIRECTORY}")
+        AGNUS_IS_TEST ON
+        RUNTIME_OUTPUT_DIRECTORY "${AGNUS_RUNTIME_OUTPUT_DIRECTORY}")
 
     add_test(NAME ${name}
              COMMAND ${name}
-             WORKING_DIRECTORY "${WREEL_TEST_WORKING_DIRECTORY}")
+             WORKING_DIRECTORY "${AGNUS_TEST_WORKING_DIRECTORY}")
 
     # Tests must be headless-safe: they run in CI, under qemu, and over SSH where
     # there is no display and no audio hardware. The dummy drivers make SDL
@@ -70,7 +70,7 @@ function(wreel_add_test name)
     # test_audio and test_playlist assert silence there rather than playback
     # (tests/support/audio_driver.hpp).
     set(test_environment
-        "WREEL_DATA_DIR=${WREEL_TEST_WORKING_DIRECTORY}/data"
+        "AGNUS_DATA_DIR=${AGNUS_TEST_WORKING_DIRECTORY}/data"
         "SDL_VIDEODRIVER=dummy"
         "SDL_AUDIODRIVER=dummy")
 
@@ -88,7 +88,7 @@ function(wreel_add_test name)
     # (cmake/ProjectOptions.cmake), so the loader has to be told where this
     # build tree's libSDL2 is, as the launch script tells it where the
     # bundle's is.
-    if(WREEL_SDL2_DLOPEN_BACKENDS)
+    if(AGNUS_SDL2_DLOPEN_BACKENDS)
         list(APPEND test_environment
             "LD_LIBRARY_PATH=${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
     endif()
@@ -102,18 +102,18 @@ endfunction()
 # sysroot can say is possible and only the finished ELF shows it.
 #
 # Registered at the end of the top-level directory, because the demos and tools
-# are defined after this file is included. Test executables (WREEL_IS_TEST, set
-# by wreel_add_test) are not shipped and are not checked.
-set(WREEL_GLIBC_FLOOR "2.31" CACHE STRING
+# are defined after this file is included. Test executables (AGNUS_IS_TEST, set
+# by agnus_add_test) are not shipped and are not checked.
+set(AGNUS_GLIBC_FLOOR "2.31" CACHE STRING
     "Highest GLIBC_x.y a shipped binary may need (sysroot builds)")
 
-function(_wreel_collect_executables dir out)
+function(_agnus_collect_executables dir out)
     set(found "")
     get_property(targets DIRECTORY "${dir}" PROPERTY BUILDSYSTEM_TARGETS)
     foreach(target IN LISTS targets)
         get_target_property(type ${target} TYPE)
         get_target_property(source_dir ${target} SOURCE_DIR)
-        get_target_property(is_test ${target} WREEL_IS_TEST)
+        get_target_property(is_test ${target} AGNUS_IS_TEST)
         cmake_path(IS_PREFIX CMAKE_SOURCE_DIR "${source_dir}" NORMALIZE in_source)
         cmake_path(IS_PREFIX CMAKE_BINARY_DIR "${source_dir}" NORMALIZE in_build)
         if(type STREQUAL "EXECUTABLE" AND in_source AND NOT in_build
@@ -123,21 +123,21 @@ function(_wreel_collect_executables dir out)
     endforeach()
     get_property(subdirs DIRECTORY "${dir}" PROPERTY SUBDIRECTORIES)
     foreach(subdir IN LISTS subdirs)
-        _wreel_collect_executables("${subdir}" below)
+        _agnus_collect_executables("${subdir}" below)
         list(APPEND found ${below})
     endforeach()
     set(${out} ${found} PARENT_SCOPE)
 endfunction()
 
-function(_wreel_add_glibc_floor_test)
-    _wreel_collect_executables("${CMAKE_SOURCE_DIR}" executables)
+function(_agnus_add_glibc_floor_test)
+    _agnus_collect_executables("${CMAKE_SOURCE_DIR}" executables)
     set(files "")
     foreach(target IN LISTS executables)
         list(APPEND files "$<TARGET_FILE:${target}>")
     endforeach()
     # SDL2 is shared in this mode and ships beside the binaries.
-    if(WREEL_SDL2_TARGET AND TARGET ${WREEL_SDL2_TARGET})
-        list(APPEND files "$<TARGET_SONAME_FILE:${WREEL_SDL2_TARGET}>")
+    if(AGNUS_SDL2_TARGET AND TARGET ${AGNUS_SDL2_TARGET})
+        list(APPEND files "$<TARGET_SONAME_FILE:${AGNUS_SDL2_TARGET}>")
     endif()
     if(NOT files)
         message(FATAL_ERROR "glibc_floor found nothing to check.")
@@ -145,22 +145,22 @@ function(_wreel_add_glibc_floor_test)
 
     add_test(NAME glibc_floor
         COMMAND "${CMAKE_SOURCE_DIR}/scripts/check-glibc-floor.sh"
-                --max "${WREEL_GLIBC_FLOOR}" ${files})
+                --max "${AGNUS_GLIBC_FLOOR}" ${files})
     # The script runs on the host, not under the emulator.
     set_tests_properties(glibc_floor PROPERTIES
         LABELS "shippable"
-        ENVIRONMENT "WREEL_TOOLCHAIN_PREFIX=${WREEL_TOOLCHAIN_PREFIX}")
+        ENVIRONMENT "AGNUS_TOOLCHAIN_PREFIX=${AGNUS_TOOLCHAIN_PREFIX}")
 
     # The checker's own tests: a stand-in readelf, so they need no target files
     # and run on the host like the check itself.
     add_test(NAME glibc_floor_script
         COMMAND "${CMAKE_SOURCE_DIR}/scripts/test-check-glibc-floor.sh")
     set_tests_properties(glibc_floor_script PROPERTIES LABELS "shippable")
-    message(STATUS "glibc floor ${WREEL_GLIBC_FLOOR}: checking ${executables} "
-                   "and ${WREEL_SDL2_TARGET}")
+    message(STATUS "glibc floor ${AGNUS_GLIBC_FLOOR}: checking ${executables} "
+                   "and ${AGNUS_SDL2_TARGET}")
 endfunction()
 
-if(WREEL_BUILD_IS_SHIPPABLE AND WREEL_SDL2_DLOPEN_BACKENDS)
+if(AGNUS_BUILD_IS_SHIPPABLE AND AGNUS_SDL2_DLOPEN_BACKENDS)
     cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}"
-        CALL _wreel_add_glibc_floor_test)
+        CALL _agnus_add_glibc_floor_test)
 endif()

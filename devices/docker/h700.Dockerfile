@@ -14,15 +14,15 @@
 # Normally driven by scripts/h700-docker.sh, which builds this image, runs the
 # `h700-sysroot` preset inside it and prints the evidence. By hand:
 #
-#     docker build -f devices/docker/h700.Dockerfile -t wreel-h700 .
+#     docker build -f devices/docker/h700.Dockerfile -t agnus-h700 .
 #     docker run --rm -it --user "$(id -u):$(id -g)" -e HOME=/tmp \
-#         -v "$PWD":/src -w /src wreel-h700 bash
+#         -v "$PWD":/src -w /src agnus-h700 bash
 #     cmake --preset h700-sysroot -B /src/.cache/h700-docker/build \
-#         -DWREEL_TARGET_FIRMWARE=portmaster
+#         -DAGNUS_TARGET_FIRMWARE=portmaster
 #
 # The compiler is bullseye's own aarch64 cross GCC. The "sysroot" is the image's
 # own root directory: the arm64 -dev packages are installed beside the amd64
-# ones (Debian multiarch), which is why WREEL_H700_SYSROOT is "/". See
+# ones (Debian multiarch), which is why AGNUS_H700_SYSROOT is "/". See
 # cmake/toolchains/aarch64-handheld.cmake for how that is told apart from the
 # host's own files.
 
@@ -69,7 +69,7 @@ RUN set -eux; \
         > /etc/apt/sources.list; \
     rm -f /etc/apt/sources.list.d/*; \
     printf 'Acquire::Retries "5";\nAPT::Install-Recommends "false";\n' \
-        > /etc/apt/apt.conf.d/99wreel; \
+        > /etc/apt/apt.conf.d/99agnus; \
     dpkg --add-architecture arm64
 
 # Host tools, the GCC 10 cross compiler, and what the build runs on the host:
@@ -129,17 +129,17 @@ ENV PATH="/opt/cmake/bin:${PATH}"
 # What the `h700-sysroot` preset reads (CMakePresets.json). The sysroot is this
 # image's own root; the compiler prefix is absolute on purpose, so that a build
 # never falls back to a GCC found on PATH.
-ENV WREEL_H700_SYSROOT=/
-ENV WREEL_H700_TOOLCHAIN=/usr/bin/aarch64-linux-gnu-
+ENV AGNUS_H700_SYSROOT=/
+ENV AGNUS_H700_TOOLCHAIN=/usr/bin/aarch64-linux-gnu-
 
 # Tells cmake/Packaging.cmake that this configure runs in this image, so the
 # bundle's README may say Debian 11 and glibc 2.31. Only its presence matters.
-ENV WREEL_H700_IMAGE=1
+ENV AGNUS_H700_IMAGE=1
 
 # Fails the build, rather than a later configure, if the pieces are not what the
 # shippable build needs. The versions print for whoever reads the log.
 RUN set -eu; \
-    cxx="${WREEL_H700_TOOLCHAIN}g++"; \
+    cxx="${AGNUS_H700_TOOLCHAIN}g++"; \
     "$cxx" --version | head -n 1; \
     case "$("$cxx" -dumpfullversion)" in 10.*) ;; \
         *) echo "error: $cxx is not GCC 10" >&2; exit 1 ;; esac; \
@@ -147,7 +147,7 @@ RUN set -eu; \
     ninja --version; \
     patchelf --version; \
     qemu-aarch64-static --version | head -n 1; \
-    "${WREEL_H700_TOOLCHAIN}readelf" --version | head -n 1; \
+    "${AGNUS_H700_TOOLCHAIN}readelf" --version | head -n 1; \
     git --version; \
     wayland-scanner --version; \
     libc="$(dpkg-query -W -f='${Version}' libc6:arm64)"; \

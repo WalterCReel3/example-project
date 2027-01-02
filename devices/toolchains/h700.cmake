@@ -16,67 +16,67 @@
 # compiler against a Debian 11 arm64 sysroot (glibc 2.31), both of which
 # docker/h700.Dockerfile provides and scripts/h700-docker.sh runs. Debian 12's
 # GCC 12 would drag glibc 2.35/2.36 references in with its static runtime. The
-# preset sets WREEL_SYSROOT_REQUIRED, which makes a missing sysroot or compiler
+# preset sets AGNUS_SYSROOT_REQUIRED, which makes a missing sysroot or compiler
 # an error instead of a quiet fall back to compile-check, and takes them from
-# $WREEL_H700_SYSROOT and $WREEL_H700_TOOLCHAIN, which the image sets; there is
+# $AGNUS_H700_SYSROOT and $AGNUS_H700_TOOLCHAIN, which the image sets; there is
 # no default outside it. The compile-check configuration keeps the host's GCC 12.
 # See planning/2026-12-29-h700-handheld/ decisions 1 and 2.
 
-set(WREEL_TARGET_ID "h700")
-set(WREEL_SOC_TUNE  "cortex-a53")
+set(AGNUS_TARGET_ID "h700")
+set(AGNUS_SOC_TUNE  "cortex-a53")
 
-string(CONCAT WREEL_SYSROOT_HELP
+string(CONCAT AGNUS_SYSROOT_HELP
     "The shippable build needs bullseye's GCC 10 and a Debian 11 arm64 sysroot, which devices/docker/h700.Dockerfile provides. From the worktree root:\n"
     "    scripts/h700-docker.sh\n"
-    "builds that image and runs the h700-sysroot preset inside it, where WREEL_H700_SYSROOT is / and WREEL_H700_TOOLCHAIN is /usr/bin/aarch64-linux-gnu-.\n"
-    "  To use a sysroot and compiler of your own, set WREEL_H700_SYSROOT to the sysroot and WREEL_H700_TOOLCHAIN to an absolute compiler prefix ending in 'aarch64-linux-gnu-'. With the h700 preset and -DWREEL_SYSROOT=..., pass -DWREEL_TOOLCHAIN_PREFIX=<that prefix> as well; the h700-sysroot preset does both.")
+    "builds that image and runs the h700-sysroot preset inside it, where AGNUS_H700_SYSROOT is / and AGNUS_H700_TOOLCHAIN is /usr/bin/aarch64-linux-gnu-.\n"
+    "  To use a sysroot and compiler of your own, set AGNUS_H700_SYSROOT to the sysroot and AGNUS_H700_TOOLCHAIN to an absolute compiler prefix ending in 'aarch64-linux-gnu-'. With the h700 preset and -DAGNUS_SYSROOT=..., pass -DAGNUS_TOOLCHAIN_PREFIX=<that prefix> as well; the h700-sysroot preset does both.")
 
 # No default for either, outside the image: a preset can read an environment
 # variable but cannot say "or else this", and a path guessed here would be a
 # sysroot nobody had checked.
-if(WREEL_SYSROOT_REQUIRED AND NOT WREEL_SYSROOT)
+if(AGNUS_SYSROOT_REQUIRED AND NOT AGNUS_SYSROOT)
     message(FATAL_ERROR
-        "The h700-sysroot preset needs WREEL_H700_SYSROOT, and it is not set.\n"
-        "${WREEL_SYSROOT_HELP}")
+        "The h700-sysroot preset needs AGNUS_H700_SYSROOT, and it is not set.\n"
+        "${AGNUS_SYSROOT_HELP}")
 endif()
 
-# Whenever a sysroot is in use, not only under WREEL_SYSROOT_REQUIRED: a build
-# given -DWREEL_SYSROOT=... by hand is shippable too, and Debian 12's GCC 12 on
+# Whenever a sysroot is in use, not only under AGNUS_SYSROOT_REQUIRED: a build
+# given -DAGNUS_SYSROOT=... by hand is shippable too, and Debian 12's GCC 12 on
 # PATH would build it into a bundle that does not load on glibc 2.31. The
 # compiler is also checked after project(), in cmake/ProjectOptions.cmake.
-if(WREEL_SYSROOT)
+if(AGNUS_SYSROOT)
     # Checked here, in words. Left to aarch64-handheld.cmake a missing compiler
     # is "cross compiler not found" with a hint to install Debian 12's GCC 12,
     # which is exactly the compiler this build must not use; and a relative
     # prefix such as 'aarch64-linux-gnu-' is looked up on PATH, where that GCC 12
     # is what it finds.
-    if(NOT WREEL_TOOLCHAIN_PREFIX)
+    if(NOT AGNUS_TOOLCHAIN_PREFIX)
         message(FATAL_ERROR
-            "A shippable h700 build was asked for (WREEL_SYSROOT='${WREEL_SYSROOT}') "
-            "but no compiler: WREEL_TOOLCHAIN_PREFIX is empty, so it would fall "
-            "back to the GCC 12 on PATH.\n${WREEL_SYSROOT_HELP}")
+            "A shippable h700 build was asked for (AGNUS_SYSROOT='${AGNUS_SYSROOT}') "
+            "but no compiler: AGNUS_TOOLCHAIN_PREFIX is empty, so it would fall "
+            "back to the GCC 12 on PATH.\n${AGNUS_SYSROOT_HELP}")
     endif()
-    if(NOT IS_ABSOLUTE "${WREEL_TOOLCHAIN_PREFIX}")
+    if(NOT IS_ABSOLUTE "${AGNUS_TOOLCHAIN_PREFIX}")
         message(FATAL_ERROR
-            "WREEL_TOOLCHAIN_PREFIX='${WREEL_TOOLCHAIN_PREFIX}' is not an "
+            "AGNUS_TOOLCHAIN_PREFIX='${AGNUS_TOOLCHAIN_PREFIX}' is not an "
             "absolute path: a shippable build looks for its compiler there and "
             "not on PATH, where Debian 12's GCC 12 would be found.\n"
-            "${WREEL_SYSROOT_HELP}")
+            "${AGNUS_SYSROOT_HELP}")
     endif()
-    if(NOT EXISTS "${WREEL_TOOLCHAIN_PREFIX}gcc")
+    if(NOT EXISTS "${AGNUS_TOOLCHAIN_PREFIX}gcc")
         message(FATAL_ERROR
-            "WREEL_TOOLCHAIN_PREFIX='${WREEL_TOOLCHAIN_PREFIX}' has no "
-            "'${WREEL_TOOLCHAIN_PREFIX}gcc': the shippable build needs "
-            "bullseye's GCC 10.\n${WREEL_SYSROOT_HELP}")
+            "AGNUS_TOOLCHAIN_PREFIX='${AGNUS_TOOLCHAIN_PREFIX}' has no "
+            "'${AGNUS_TOOLCHAIN_PREFIX}gcc': the shippable build needs "
+            "bullseye's GCC 10.\n${AGNUS_SYSROOT_HELP}")
     endif()
 endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/aarch64-handheld.cmake")
 
-if(WREEL_SYSROOT)
+if(AGNUS_SYSROOT)
     # SDL2 built shared, with every video and audio backend dlopen()ed from the
     # firmware. See cmake/Dependencies.cmake. Only a sysroot build has headers
     # for the backends, so only it gets the full set; compile-check keeps
     # autodetecting against whatever the host happens to have.
-    set(WREEL_SDL2_DLOPEN_BACKENDS ON)
+    set(AGNUS_SDL2_DLOPEN_BACKENDS ON)
 endif()

@@ -1,11 +1,11 @@
-# A consumer of the installed wreel package, configured by
+# A consumer of the installed agnus package, configured by
 # tests/consumer/run.cmake against a temporary prefix. It is not part of the
 # project's own build.
 
 cmake_minimum_required(VERSION 3.21)
-project(wreel_consumer LANGUAGES CXX)
+project(agnus_consumer LANGUAGES CXX)
 
-find_package(wreel CONFIG REQUIRED)
+find_package(agnus CONFIG REQUIRED)
 
 # The host's package search paths are left on, because the installed SDL2_image
 # config looks for the system libjpeg. A dependency the install had dropped could
@@ -22,5 +22,5 @@ foreach(dep IN ITEMS SDL2 SDL2_image SDL2_ttf SDL2_mixer glm nlohmann_json
 endforeach()
 
 add_executable(consumer main.cc)
-target_link_libraries(consumer PRIVATE wreel::gfx wreel::loaders wreel::audio
-                      wreel::app)
+target_link_libraries(consumer PRIVATE agnus::gfx agnus::loaders agnus::audio
+                      agnus::app)

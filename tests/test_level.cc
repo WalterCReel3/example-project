@@ -6,7 +6,7 @@
 // validation and not loaders::load_tmx, which tests/test_tmx.cc already covers.
 //
 // The fixture is a 4x3 map of 16px tiles — 64x48 pixels — small enough that
-// every boundary number in engine/game/include/wreel/game/level.hpp can be
+// every boundary number in engine/game/include/agnus/game/level.hpp can be
 // written out and checked by eye. Those numbers are asserted here on purpose:
 // the header states the spawn rule precisely, and a stated rule with no test is
 // a claim.
@@ -14,9 +14,9 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <wreel/game/collide.hpp>
-#include <wreel/game/level.hpp>
-#include <wreel/gfx/tilemap.hpp>
+#include <agnus/game/collide.hpp>
+#include <agnus/game/level.hpp>
+#include <agnus/gfx/tilemap.hpp>
 
 #include <limits>
 #include <string>
@@ -338,7 +338,7 @@ TEST_CASE("a map whose pixel extent does not fit in an int is refused")
 //============================================================================
 // The spawn bounds rule
 //
-// Every number below is quoted in engine/game/include/wreel/game/level.hpp. The
+// Every number below is quoted in engine/game/include/agnus/game/level.hpp. The
 // level is [0, 64) x [0, 48).
 //============================================================================
 

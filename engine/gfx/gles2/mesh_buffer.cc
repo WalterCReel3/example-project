@@ -1,9 +1,9 @@
-#include <wreel/gfx/gles2/mesh_buffer.hpp>
+#include <agnus/gfx/gles2/mesh_buffer.hpp>
 
-#include <wreel/gfx/gles2/api.hpp>
-#include <wreel/gfx/gles2/program.hpp>
+#include <agnus/gfx/gles2/api.hpp>
+#include <agnus/gfx/gles2/program.hpp>
 
-#include <wreel/util/format.hpp>
+#include <agnus/util/format.hpp>
 
 #include <stdexcept>
 #include <vector>

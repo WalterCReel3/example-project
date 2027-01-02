@@ -26,9 +26,9 @@
 #include <string>
 #include <vector>
 
-#include <wreel/rig/input.hpp>
-#include <wreel/rig/mappings.hpp>
-#include <wreel/util/logging.hpp>
+#include <agnus/rig/input.hpp>
+#include <agnus/rig/mappings.hpp>
+#include <agnus/util/logging.hpp>
 
 namespace
 {
@@ -592,7 +592,7 @@ TEST_CASE("a line SDL declines does not end the search")
     // SDL_GameControllerAddMapping returns 0 and stores nothing for a line
     // whose hint: is false. It is not a failure, and it is not a mapping.
     const std::string declined = mapping(device.guid(), "Declined") +
-                                 "hint:WREEL_TEST_HINT_NOBODY_SETS_THIS,";
+                                 "hint:AGNUS_TEST_HINT_NOBODY_SETS_THIS,";
     const std::string right = mapping(device.guid(), "After The Declined One");
 
     CHECK(rig::apply_mappings(no_table, declined + "\n" + right + "\n") == 1);

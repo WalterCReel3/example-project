@@ -1,8 +1,8 @@
-#include <wreel/gfx/gles2/texture.hpp>
+#include <agnus/gfx/gles2/texture.hpp>
 
-#include <wreel/gfx/gles2/api.hpp>
+#include <agnus/gfx/gles2/api.hpp>
 
-#include <wreel/util/format.hpp>
+#include <agnus/util/format.hpp>
 
 #include <SDL.h>
 

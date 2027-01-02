@@ -1,9 +1,9 @@
-#include <wreel/gfx/animation.hpp>
+#include <agnus/gfx/animation.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include <wreel/util/algorithm.hpp>
+#include <agnus/util/algorithm.hpp>
 
 namespace gfx
 {

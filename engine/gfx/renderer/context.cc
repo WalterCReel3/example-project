@@ -1,6 +1,6 @@
-#include <wreel/gfx/renderer/context.hpp>
+#include <agnus/gfx/renderer/context.hpp>
 
-#include <wreel/util/algorithm.hpp>
+#include <agnus/util/algorithm.hpp>
 
 #include <SDL.h>
 #include <SDL_ttf.h>
@@ -8,8 +8,8 @@
 #include <stdexcept>
 #include <string>
 
-#include <wreel/gfx/renderer/texture.hpp>
-#include <wreel/util/logging.hpp>
+#include <agnus/gfx/renderer/texture.hpp>
+#include <agnus/util/logging.hpp>
 
 namespace gfx
 {

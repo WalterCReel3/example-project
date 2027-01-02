@@ -85,7 +85,7 @@ plainly, because both are easy to get backwards:
 - **It is why `libSDL2` is linked shared on this target and only this one.** The
   licence requires that a user can relink against a modified copy; dynamic
   linking meets that without shipping object files with every release.
-  `WREEL_SDL2_LINKAGE` in [cmake/ProjectOptions.cmake](../../../cmake/ProjectOptions.cmake)
+  `AGNUS_SDL2_LINKAGE` in [cmake/ProjectOptions.cmake](../../../cmake/ProjectOptions.cmake)
   forces SHARED whenever these drivers are in the build, and says so there.
 
 **This is the declaration of modification.** The list below is complete.
@@ -165,7 +165,7 @@ Two consequences beyond the signatures:
 
 ### Correctness fixes, 2026-08-02
 
-Three, each measured on hardware by `wreel-diag` before and after. Numbered as
+Three, each measured on hardware by `agnus-diag` before and after. Numbered as
 the planning snapshot's § 3 numbers them.
 
 - **Item 1 — `Mini_UpdateTexture` copies the pixels.** Upstream recorded the
@@ -195,7 +195,7 @@ the planning snapshot's § 3 numbers them.
 
 ### Correctness fixes, 2026-08-08
 
-Four more, one device trip, each with its own `wreel-diag` verdict.
+Four more, one device trip, each with its own `agnus-diag` verdict.
 
 - **Items 2 and 3 — the source rectangle and the pixel format**, which are one
   change rather than two. `GFX_Copy` staged rows from the top of the texture and

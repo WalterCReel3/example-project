@@ -1,10 +1,10 @@
-#include <wreel/loaders/obj.hpp>
+#include <agnus/loaders/obj.hpp>
 
-#include <wreel/util/file.hpp>
-#include <wreel/util/format.hpp>
-#include <wreel/util/io.hpp>
-#include <wreel/util/number.hpp>
-#include <wreel/util/string.hpp>
+#include <agnus/util/file.hpp>
+#include <agnus/util/format.hpp>
+#include <agnus/util/io.hpp>
+#include <agnus/util/number.hpp>
+#include <agnus/util/string.hpp>
 
 #include <string>
 #include <vector>

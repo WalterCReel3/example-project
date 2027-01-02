@@ -149,7 +149,7 @@ the **library** has holes:
 | `std::from_chars`/`to_chars` for float | GCC 11 | `strtod`/`strtof`/`snprintf` |
 | `std::span` | C++20 | pointer + length |
 | Ranges, real `concept` declarations, `<=>` | C++20 | see below |
-| `std::filesystem` without `-lstdc++fs` | GCC 10 | already linked by `wreel::options` |
+| `std::filesystem` without `-lstdc++fs` | GCC 10 | already linked by `agnus::options` |
 
 **On "concept interfaces":** there is no `concept` keyword available. Compile-time
 interface constraints are expressed the C++17 way — traits classes, SFINAE /
@@ -182,7 +182,7 @@ above its ceiling where one can be written.
 The SSD202D has no 3D block at all — no GL, no GLES, no EGL. `gfx::renderer` is
 the only option there (SDL's `Miyoo Mini` driver by default, `software` when
 forced; `orchard` ships forced), which makes it the baseline everywhere
-rather than a fallback, and `WREEL_ENABLE_GLES2` is rejected outright for this
+rather than a fallback, and `AGNUS_ENABLE_GLES2` is rejected outright for this
 target. 128 MB RAM total, shared with the OS.
 
 Note that "software" is the *driver*, not the renderer: the same `gfx::renderer`
@@ -248,7 +248,7 @@ moving toward the current standard idiom. Where the two conflict, take the moder
 one — this is a modernization project, and matching a 2016 habit in new code just
 extends its life.
 
-Concretely: `#pragma once` rather than the `WREEL_<PATH>_HPP` guards the other
+Concretely: `#pragma once` rather than the `AGNUS_<PATH>_HPP` guards the other
 authored headers happen to use; `buffer.data()` rather than `&buffer[0]` now that
 it is non-const; `= delete` rather than `DISALLOW_COPY_AND_ASSIGN`.
 
@@ -303,7 +303,7 @@ file you are in. `SCREAMING_SNAKE` appears only for the class-scope constants in
 ## Build and test
 
 ```sh
-# The Miyoo Mini configuration, natively: WREEL_TARGET_HAS_GPU=OFF, so SDL is
+# The Miyoo Mini configuration, natively: AGNUS_TARGET_HAS_GPU=OFF, so SDL is
 # built without GL and gfx::renderer gets its software driver. Same code path as
 # the device with `software` forced (not its default `Miyoo Mini` driver), no
 # cross-compiler needed.
@@ -324,7 +324,7 @@ First configure of any preset fetches and builds eight pinned dependencies —
 a couple of minutes. Later configures are ~2 seconds. `ccache` is used
 automatically when present.
 
-`WREEL_WERROR` is **ON**. The tree was at zero warnings on all five presets
+`AGNUS_WERROR` is **ON**. The tree was at zero warnings on all five presets
 configured on 2026-07-27. Against the current tree, `desktop-software` and
 `desktop-debug` are clean under `-Werror` (2026-10-16); the GCC 8.3 `miyoomini`
 build the same day failed on two test-file casts (D34, since fixed). A fresh
@@ -347,7 +347,7 @@ Inventory with severity in
 The ones most likely to surprise you:
 
 - ~~Assets are opened by **relative path**~~ — **fixed 2026-07-27.** Asset paths
-  resolve through `rig::asset_path()`, which prefers `$WREEL_DATA_DIR`, then
+  resolve through `rig::asset_path()`, which prefers `$AGNUS_DATA_DIR`, then
   `data/` beside the executable, then the old working-directory behaviour. Proven
   against an installed bundle launched from `/tmp`. Anything new that opens an
   asset goes through it rather than a literal `"data/..."`.

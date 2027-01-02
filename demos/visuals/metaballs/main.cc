@@ -5,11 +5,11 @@
 // shaders.cc. This file is the ball paths, the quad and the usage text; the
 // window, the music and the command line are app::gles2::ShaderDemo's.
 
-#include <wreel/app/gles2/shader_demo.hpp>
-#include <wreel/app/guard.hpp>
-#include <wreel/app/log.hpp>
-#include <wreel/gfx/gles2/mesh_buffer.hpp>
-#include <wreel/gfx/types.hpp>
+#include <agnus/app/gles2/shader_demo.hpp>
+#include <agnus/app/guard.hpp>
+#include <agnus/app/log.hpp>
+#include <agnus/gfx/gles2/mesh_buffer.hpp>
+#include <agnus/gfx/types.hpp>
 
 #include <glm/vec4.hpp>
 

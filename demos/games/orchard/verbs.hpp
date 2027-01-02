@@ -1,6 +1,6 @@
 #pragma once
 
-#include <wreel/rig/input.hpp>
+#include <agnus/rig/input.hpp>
 
 //============================================================================
 //

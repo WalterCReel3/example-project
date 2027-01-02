@@ -1,10 +1,10 @@
-#include <wreel/loaders/tmx.hpp>
+#include <agnus/loaders/tmx.hpp>
 
-#include <wreel/util/ascii.hpp>
-#include <wreel/util/algorithm.hpp>
-#include <wreel/util/format.hpp>
-#include <wreel/util/number.hpp>
-#include <wreel/util/xml.hpp>
+#include <agnus/util/ascii.hpp>
+#include <agnus/util/algorithm.hpp>
+#include <agnus/util/format.hpp>
+#include <agnus/util/number.hpp>
+#include <agnus/util/xml.hpp>
 
 #include <cstdlib>
 

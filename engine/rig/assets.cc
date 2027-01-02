@@ -1,4 +1,4 @@
-#include <wreel/rig/assets.hpp>
+#include <agnus/rig/assets.hpp>
 
 #include <SDL.h>
 
@@ -6,7 +6,7 @@
 
 #include <cstdlib>
 
-#include <wreel/util/logging.hpp>
+#include <agnus/util/logging.hpp>
 
 namespace rig
 {
@@ -32,7 +32,7 @@ bool is_directory(const std::string& path)
     // expected outcome of probing for one, not an exceptional condition, and
     // the typed-exception machinery would turn ordinary control flow into a
     // throw. That is the distinction
-    // engine/posix/include/wreel/posix/errors.hpp draws.
+    // engine/posix/include/agnus/posix/errors.hpp draws.
     struct stat info;
     if (::stat(path.c_str(), &info) != 0) {
         return false;
@@ -53,10 +53,10 @@ std::string with_separator(std::string path)
 std::string resolve(bool& fallback)
 {
     fallback = false;
-    const char* env = std::getenv("WREEL_DATA_DIR");
+    const char* env = std::getenv("AGNUS_DATA_DIR");
     if (env && *env) {
         const std::string path = with_separator(env);
-        util::log_info("assets: %s (WREEL_DATA_DIR)", path.c_str());
+        util::log_info("assets: %s (AGNUS_DATA_DIR)", path.c_str());
         return path;
     }
 
@@ -97,7 +97,7 @@ const std::string& asset_root()
         // coming from wherever the firmware's launcher happened to be.
         util::log_warning(
             "assets: falling back to ./data/ relative to the working "
-            "directory; no data/ beside the executable and WREEL_DATA_DIR is "
+            "directory; no data/ beside the executable and AGNUS_DATA_DIR is "
             "unset");
         warned = true;
     }
@@ -127,7 +127,7 @@ std::string pref_path(const std::string& app_name)
 {
     // SDL creates the directory as a side effect, which is why this is not
     // simply a string join.
-    char* path = SDL_GetPrefPath("wreel", app_name.c_str());
+    char* path = SDL_GetPrefPath("agnus", app_name.c_str());
     if (!path) {
         util::log_warning("no writable preferences directory: %s",
                           SDL_GetError());

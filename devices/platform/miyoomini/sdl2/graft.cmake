@@ -11,12 +11,12 @@
 # Both steps are idempotent, because PATCH_COMMAND is not guaranteed to run
 # exactly once: a reconfigure after an interrupted populate can repeat it.
 #
-# WREEL_MINI_DIR must be passed with -D; the SDL tree is the working directory.
+# AGNUS_MINI_DIR must be passed with -D; the SDL tree is the working directory.
 
 cmake_minimum_required(VERSION 3.21)
 
-if(NOT DEFINED WREEL_MINI_DIR)
-    message(FATAL_ERROR "graft.cmake: -DWREEL_MINI_DIR=<platform/miyoomini/sdl2> is required")
+if(NOT DEFINED AGNUS_MINI_DIR)
+    message(FATAL_ERROR "graft.cmake: -DAGNUS_MINI_DIR=<platform/miyoomini/sdl2> is required")
 endif()
 
 set(sdl_dir "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -35,7 +35,7 @@ endif()
 # 1. The driver sources
 # ---------------------------------------------------------------------------
 
-file(COPY "${WREEL_MINI_DIR}/src" DESTINATION "${sdl_dir}")
+file(COPY "${AGNUS_MINI_DIR}/src" DESTINATION "${sdl_dir}")
 
 foreach(expected
         src/video/mini/SDL_video_mini.c
@@ -54,7 +54,7 @@ endforeach()
 # the same way it fails on a patch that does not fit, and those two need
 # different responses: the first is fine and the second must stop the build.
 
-set(patch "${WREEL_MINI_DIR}/patches/0001-register-mini-drivers.patch")
+set(patch "${AGNUS_MINI_DIR}/patches/0001-register-mini-drivers.patch")
 
 find_program(GIT_EXECUTABLE git REQUIRED)
 

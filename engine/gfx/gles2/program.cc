@@ -1,8 +1,8 @@
-#include <wreel/gfx/gles2/program.hpp>
+#include <agnus/gfx/gles2/program.hpp>
 
-#include <wreel/gfx/gles2/api.hpp>
+#include <agnus/gfx/gles2/api.hpp>
 
-#include <wreel/util/format.hpp>
+#include <agnus/util/format.hpp>
 
 #include <glm/gtc/type_ptr.hpp>
 

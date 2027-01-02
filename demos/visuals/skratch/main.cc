@@ -12,10 +12,10 @@
 
 #include <SDL.h>
 
-#include <wreel/app/cli.hpp>
-#include <wreel/app/guard.hpp>
-#include <wreel/app/log.hpp>
-#include <wreel/util/logging.hpp>
+#include <agnus/app/cli.hpp>
+#include <agnus/app/guard.hpp>
+#include <agnus/app/log.hpp>
+#include <agnus/util/logging.hpp>
 
 #include <cstdio>
 #include <string>

@@ -8,12 +8,12 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <wreel/app/cli.hpp>
-#include <wreel/app/frame_stats.hpp>
-#include <wreel/app/guard.hpp>
-#include <wreel/app/log.hpp>
-#include <wreel/app/render.hpp>
-#include <wreel/app/sheet.hpp>
+#include <agnus/app/cli.hpp>
+#include <agnus/app/frame_stats.hpp>
+#include <agnus/app/guard.hpp>
+#include <agnus/app/log.hpp>
+#include <agnus/app/render.hpp>
+#include <agnus/app/sheet.hpp>
 
 #include <cstdio>
 #include <cstdlib>

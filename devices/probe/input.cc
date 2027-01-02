@@ -1,4 +1,4 @@
-// wreel-probe --input — press-to-identify.
+// agnus-probe --input — press-to-identify.
 //
 // Opens every joystick SDL lists and prints, as they happen, the raw button,
 // hat and axis events with their indices and values, plus the GameController
@@ -25,8 +25,8 @@
 #include <utility>
 #include <vector>
 
-#include <wreel/rig/mappings.hpp>
-#include <wreel/util/logging.hpp>
+#include <agnus/rig/mappings.hpp>
+#include <agnus/util/logging.hpp>
 
 namespace
 {
@@ -252,7 +252,7 @@ int run_input_mode(int seconds)
     SDL_Window* window = nullptr;
     if (SDL_InitSubSystem(SDL_INIT_VIDEO) == 0) {
         window =
-            SDL_CreateWindow("wreel-probe", SDL_WINDOWPOS_UNDEFINED,
+            SDL_CreateWindow("agnus-probe", SDL_WINDOWPOS_UNDEFINED,
                              SDL_WINDOWPOS_UNDEFINED, 64, 64, SDL_WINDOW_SHOWN);
         std::printf("video: %s, window %s\n",
                     SDL_GetCurrentVideoDriver() ? SDL_GetCurrentVideoDriver()

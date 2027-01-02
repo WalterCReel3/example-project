@@ -21,7 +21,7 @@ class Context;
 //
 // Assembled at runtime from what SDL actually reports, so the demo is telling
 // you about the machine it is on rather than reciting a constant. On a device
-// this is the same information wreel-probe prints, in the form you can read
+// this is the same information agnus-probe prints, in the form you can read
 // without a serial console — which is the point of putting it in a scroller.
 //
 // Collected here rather than extracted from probe/main.cc. That is a knowing

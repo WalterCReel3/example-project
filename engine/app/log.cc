@@ -1,6 +1,6 @@
-#include <wreel/app/log.hpp>
+#include <agnus/app/log.hpp>
 
-#include <wreel/rig/assets.hpp>
+#include <agnus/rig/assets.hpp>
 
 namespace app
 {

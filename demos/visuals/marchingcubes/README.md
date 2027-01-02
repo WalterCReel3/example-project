@@ -5,8 +5,8 @@ CPU every frame by marching cubes and drawn through `gfx::gles2`, with a camera
 circling them and `data/emerald-droplets.xm` playing. A separate demo from
 [metaballs](../metaballs/README.md), which does the same field in two dimensions
 in one fragment shader. Desktop only: it needs GLES 2, which the Miyoo Mini does
-not have, so `WREEL_BUILD_MARCHINGCUBES` follows `WREEL_BUILD_SKRATCH` and is off
-wherever `WREEL_ENABLE_GLES2` is off.
+not have, so `AGNUS_BUILD_MARCHINGCUBES` follows `AGNUS_BUILD_SKRATCH` and is off
+wherever `AGNUS_ENABLE_GLES2` is off.
 
 ```sh
 cmake --preset desktop-debug

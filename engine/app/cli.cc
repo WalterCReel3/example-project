@@ -1,8 +1,8 @@
-#include <wreel/app/cli.hpp>
+#include <agnus/app/cli.hpp>
 
 #include <cstdio>
 
-#include <wreel/util/number.hpp>
+#include <agnus/util/number.hpp>
 
 namespace app
 {

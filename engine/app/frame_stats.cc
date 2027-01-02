@@ -1,8 +1,8 @@
-#include <wreel/app/frame_stats.hpp>
+#include <agnus/app/frame_stats.hpp>
 
 #include <algorithm>
 
-#include <wreel/util/logging.hpp>
+#include <agnus/util/logging.hpp>
 
 namespace app
 {

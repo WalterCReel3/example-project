@@ -7,11 +7,11 @@
 // through gfx::gles2::TriangleStream: GLES 2 has no geometry or compute stage
 // to generate them there.
 
-#include <wreel/app/gles2/shader_demo.hpp>
-#include <wreel/app/guard.hpp>
-#include <wreel/app/log.hpp>
-#include <wreel/gfx/gles2/triangle_stream.hpp>
-#include <wreel/util/logging.hpp>
+#include <agnus/app/gles2/shader_demo.hpp>
+#include <agnus/app/guard.hpp>
+#include <agnus/app/log.hpp>
+#include <agnus/gfx/gles2/triangle_stream.hpp>
+#include <agnus/util/logging.hpp>
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/mat4x4.hpp>

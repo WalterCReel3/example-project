@@ -8,7 +8,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <wreel/game/camera.hpp>
+#include <agnus/game/camera.hpp>
 
 namespace
 {

@@ -2,7 +2,7 @@
 # Populate (or refresh) the offline dependency cache.
 #
 # Run once, WITH network. Afterwards any number of worktrees configure without
-# it, by setting WREEL_DEP_CACHE to the directory this script fills — see
+# it, by setting AGNUS_DEP_CACHE to the directory this script fills — see
 # docs/DEVELOPMENT.md § Worktrees and cmake/Dependencies.cmake.
 #
 # What it writes: one shallow bare git repository per upstream, at the path the
@@ -35,8 +35,8 @@ usage()
     cat <<EOF
 usage: ${0##*/} [--cache DIR] [--deps-file FILE]
 
-  --cache DIR       cache directory. Default: \$WREEL_DEP_CACHE, else
-                    \${XDG_CACHE_HOME:-\$HOME/.cache}/wreel-deps
+  --cache DIR       cache directory. Default: \$AGNUS_DEP_CACHE, else
+                    \${XDG_CACHE_HOME:-\$HOME/.cache}/agnus-deps
   --deps-file FILE  the file holding the pins. Default: cmake/Dependencies.cmake
                     beside this script
 EOF
@@ -44,7 +44,7 @@ EOF
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 deps_file=$here/../cmake/Dependencies.cmake
-cache=${WREEL_DEP_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/wreel-deps}
+cache=${AGNUS_DEP_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/agnus-deps}
 
 while (($#)); do
     case $1 in
@@ -58,13 +58,13 @@ done
 [[ -r $deps_file ]] || { echo "error: cannot read $deps_file" >&2; exit 1; }
 
 # Pin lines, exactly as configure will compare them: NAME=value.
-pins=$(sed -n 's/^set(\(WREEL_PIN_[A-Z0-9_]*\)[[:space:]]*"\([^"]*\)").*/\1=\2/p' \
+pins=$(sed -n 's/^set(\(AGNUS_PIN_[A-Z0-9_]*\)[[:space:]]*"\([^"]*\)").*/\1=\2/p' \
     "$deps_file")
 
 # One "url<TAB>tag<TAB>submodule-paths" line per distinct FetchContent_Declare.
 # Submodule paths are space separated; "-" when there are none.
 declared=$(awk '
-    /^set\(WREEL_PIN_/ {
+    /^set\(AGNUS_PIN_/ {
         name = $1; sub(/^set\(/, "", name)
         val = $0; sub(/^[^"]*"/, "", val); sub(/".*$/, "", val)
         pin[name] = val
@@ -156,4 +156,4 @@ done <<<"$declared"
 
 printf '%s\n' "$pins" >"$cache/PINS"
 chmod -R a-w "$cache"
-echo "cache ready: $cache  (read-only; WREEL_DEP_CACHE=$cache)"
+echo "cache ready: $cache  (read-only; AGNUS_DEP_CACHE=$cache)"

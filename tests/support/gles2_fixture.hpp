@@ -1,7 +1,7 @@
 #pragma once
 
-#include <wreel/gfx/gles2/context.hpp>
-#include <wreel/gfx/system.hpp>
+#include <agnus/gfx/gles2/context.hpp>
+#include <agnus/gfx/system.hpp>
 
 #include <SDL.h>
 

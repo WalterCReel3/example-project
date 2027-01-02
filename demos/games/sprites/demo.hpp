@@ -4,15 +4,15 @@
 #include <string>
 #include <vector>
 
-#include <wreel/app/frame_stats.hpp>
-#include <wreel/game/entities.hpp>
-#include <wreel/gfx/animation.hpp>
-#include <wreel/gfx/atlas.hpp>
-#include <wreel/gfx/renderer/context.hpp>
-#include <wreel/gfx/system.hpp>
-#include <wreel/gfx/tilemap.hpp>
-#include <wreel/rig/input.hpp>
-#include <wreel/rig/timing.hpp>
+#include <agnus/app/frame_stats.hpp>
+#include <agnus/game/entities.hpp>
+#include <agnus/gfx/animation.hpp>
+#include <agnus/gfx/atlas.hpp>
+#include <agnus/gfx/renderer/context.hpp>
+#include <agnus/gfx/system.hpp>
+#include <agnus/gfx/tilemap.hpp>
+#include <agnus/rig/input.hpp>
+#include <agnus/rig/timing.hpp>
 
 //============================================================================
 //

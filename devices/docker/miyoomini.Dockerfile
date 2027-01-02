@@ -12,8 +12,8 @@
 #
 # Then from this repository:
 #
-#     docker build -f devices/docker/miyoomini.Dockerfile -t wreel-miyoomini .
-#     docker run --rm -it -v "$PWD":/src -w /src wreel-miyoomini bash
+#     docker build -f devices/docker/miyoomini.Dockerfile -t agnus-miyoomini .
+#     docker run --rm -it -v "$PWD":/src -w /src agnus-miyoomini bash
 #     cmake --preset miyoomini && cmake --build --preset miyoomini
 
 ARG BASE_IMAGE=miyoomini-toolchain

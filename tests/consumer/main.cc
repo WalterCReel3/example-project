@@ -4,12 +4,12 @@
 // loaders_image, SDL2_image and rig, which only resolve when a symbol reaches
 // them.
 
-#include <wreel/app/cli.hpp>
-#include <wreel/app/sheet.hpp>
-#include <wreel/audio/sound.hpp>
-#include <wreel/gfx/animation.hpp>
-#include <wreel/loaders/sparrow.hpp>
-#include <wreel/util/logging.hpp>
+#include <agnus/app/cli.hpp>
+#include <agnus/app/sheet.hpp>
+#include <agnus/audio/sound.hpp>
+#include <agnus/gfx/animation.hpp>
+#include <agnus/loaders/sparrow.hpp>
+#include <agnus/util/logging.hpp>
 
 #include <cstdio>
 #include <exception>
@@ -17,7 +17,7 @@
 int main()
 {
     util::log_set_level(util::LogInfo);
-    util::log_info("wreel consumer: %d", 1);
+    util::log_info("agnus consumer: %d", 1);
 
     if (gfx::loop_from_string("pingpong") != gfx::Loop::PingPong) {
         std::fputs("gfx::loop_from_string\n", stderr);

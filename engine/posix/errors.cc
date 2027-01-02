@@ -1,4 +1,4 @@
-#include <wreel/posix/errors.hpp>
+#include <agnus/posix/errors.hpp>
 
 #define POSIX_ERROR_CASE(EID, ENAME) \
 case EID: throw ENAME()

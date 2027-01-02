@@ -2,8 +2,8 @@
 
 #include <exception>
 
-#include <wreel/rig/assets.hpp>
-#include <wreel/util/logging.hpp>
+#include <agnus/rig/assets.hpp>
+#include <agnus/util/logging.hpp>
 
 namespace coppers
 {

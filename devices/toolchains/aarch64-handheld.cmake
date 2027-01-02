@@ -1,6 +1,6 @@
 # Shared base for the aarch64 handhelds (RK3326, H700).
 #
-# Not used directly — rk3326.cmake and h700.cmake set WREEL_SOC_* and include
+# Not used directly — rk3326.cmake and h700.cmake set AGNUS_SOC_* and include
 # this. Both run real Linux distributions (ArkOS, ROCKNIX, muOS, Batocera) with
 # Mali GPUs, so they differ from the Miyoo Mini only in CPU tuning and sysroot.
 #
@@ -13,9 +13,9 @@
 #       Use it to catch -Werror and ABI breakage in seconds, never to ship.
 #
 #   Device sysroot — SHIPPABLE.
-#       Point -DWREEL_SYSROOT=/path/to/device/rootfs at a copy pulled off a
-#       device image. Add -DWREEL_USE_SYSTEM_SDL2=ON to link the firmware's SDL2.
-#       -DWREEL_SYSROOT=/ is the Debian multiarch layout, for a machine on which
+#       Point -DAGNUS_SYSROOT=/path/to/device/rootfs at a copy pulled off a
+#       device image. Add -DAGNUS_USE_SYSTEM_SDL2=ON to link the firmware's SDL2.
+#       -DAGNUS_SYSROOT=/ is the Debian multiarch layout, for a machine on which
 #       the arm64 -dev packages are installed beside the host's own (the h700
 #       Docker image, docker/h700.Dockerfile): the arm64 files are told apart
 #       from the host's by the aarch64-linux-gnu directory, not by a prefix.
@@ -25,49 +25,49 @@
 set(CMAKE_SYSTEM_NAME      Linux)
 set(CMAKE_SYSTEM_PROCESSOR aarch64)
 
-set(WREEL_TARGET_IS_HANDHELD ON)
+set(AGNUS_TARGET_IS_HANDHELD ON)
 
 # Device capability, which is what this flag means and all it means. Both SoCs
 # carry a Mali GPU exposing GLES 2.0 and above.
 #
 # cmake/Dependencies.cmake consumes this to decide whether SDL2 is built with
 # GL/GLES/EGL at all, so it must not be used to say which of our renderers is
-# ready — that is WREEL_ENABLE_GLES2. Setting it from readiness is what left both
+# ready — that is AGNUS_ENABLE_GLES2. Setting it from readiness is what left both
 # Mali devices compiled as though they had no GPU, with SDL's GLES2 render driver
 # compiled out and no diagnostic (D18).
-set(WREEL_TARGET_HAS_GPU ON)
+set(AGNUS_TARGET_HAS_GPU ON)
 
-if(NOT WREEL_SOC_TUNE)
-    message(FATAL_ERROR "WREEL_SOC_TUNE must be set before including this file")
+if(NOT AGNUS_SOC_TUNE)
+    message(FATAL_ERROR "AGNUS_SOC_TUNE must be set before including this file")
 endif()
 
 # ---------------------------------------------------------------------------
 # Compiler selection
 # ---------------------------------------------------------------------------
 
-set(_wreel_triple "aarch64-linux-gnu")
+set(_agnus_triple "aarch64-linux-gnu")
 
-if(WREEL_TOOLCHAIN_PREFIX)
-    set(_wreel_cc  "${WREEL_TOOLCHAIN_PREFIX}gcc")
-    set(_wreel_cxx "${WREEL_TOOLCHAIN_PREFIX}g++")
+if(AGNUS_TOOLCHAIN_PREFIX)
+    set(_agnus_cc  "${AGNUS_TOOLCHAIN_PREFIX}gcc")
+    set(_agnus_cxx "${AGNUS_TOOLCHAIN_PREFIX}g++")
 else()
-    set(_wreel_cc  "${_wreel_triple}-gcc")
-    set(_wreel_cxx "${_wreel_triple}-g++")
+    set(_agnus_cc  "${_agnus_triple}-gcc")
+    set(_agnus_cxx "${_agnus_triple}-g++")
 endif()
 
-find_program(_wreel_cc_path  "${_wreel_cc}")
-find_program(_wreel_cxx_path "${_wreel_cxx}")
+find_program(_agnus_cc_path  "${_agnus_cc}")
+find_program(_agnus_cxx_path "${_agnus_cxx}")
 
-if(NOT _wreel_cc_path OR NOT _wreel_cxx_path)
+if(NOT _agnus_cc_path OR NOT _agnus_cxx_path)
     message(FATAL_ERROR
-        "aarch64 cross compiler not found ('${_wreel_cc}').\n"
+        "aarch64 cross compiler not found ('${_agnus_cc}').\n"
         "  Install it:  sudo apt install crossbuild-essential-arm64\n"
         "  or point at another toolchain with\n"
-        "  -DWREEL_TOOLCHAIN_PREFIX=/path/to/aarch64-linux-gnu-")
+        "  -DAGNUS_TOOLCHAIN_PREFIX=/path/to/aarch64-linux-gnu-")
 endif()
 
-set(CMAKE_C_COMPILER   "${_wreel_cc_path}")
-set(CMAKE_CXX_COMPILER "${_wreel_cxx_path}")
+set(CMAKE_C_COMPILER   "${_agnus_cc_path}")
+set(CMAKE_CXX_COMPILER "${_agnus_cxx_path}")
 
 # ---------------------------------------------------------------------------
 # Sysroot
@@ -76,39 +76,39 @@ set(CMAKE_CXX_COMPILER "${_wreel_cxx_path}")
 # The compile-check-only warning is raised once from ProjectOptions.cmake rather
 # than here: toolchain files are re-included for every try_compile, so warning
 # here prints it four or more times per configure.
-if(WREEL_SYSROOT)
-    get_filename_component(WREEL_SYSROOT "${WREEL_SYSROOT}" ABSOLUTE)
+if(AGNUS_SYSROOT)
+    get_filename_component(AGNUS_SYSROOT "${AGNUS_SYSROOT}" ABSOLUTE)
 
     # A path that does not hold C headers fails here, in words, rather than as
     # "compiler is broken" from the first try_compile. Debian's own cross root
     # (/usr/aarch64-linux-gnu) keeps its headers in include/ and is not a
     # --sysroot the compiler can use; it is the compile-check mode's job.
-    if(NOT EXISTS "${WREEL_SYSROOT}/usr/include/stdio.h")
+    if(NOT EXISTS "${AGNUS_SYSROOT}/usr/include/stdio.h")
         message(FATAL_ERROR
-            "WREEL_SYSROOT='${WREEL_SYSROOT}' is not a sysroot: it has no "
-            "usr/include/stdio.h.\n${WREEL_SYSROOT_HELP}")
+            "AGNUS_SYSROOT='${AGNUS_SYSROOT}' is not a sysroot: it has no "
+            "usr/include/stdio.h.\n${AGNUS_SYSROOT_HELP}")
     endif()
 
-    set(CMAKE_SYSROOT        "${WREEL_SYSROOT}")
-    set(CMAKE_FIND_ROOT_PATH "${WREEL_SYSROOT}")
-    set(WREEL_BUILD_IS_SHIPPABLE ON)
+    set(CMAKE_SYSROOT        "${AGNUS_SYSROOT}")
+    set(CMAKE_FIND_ROOT_PATH "${AGNUS_SYSROOT}")
+    set(AGNUS_BUILD_IS_SHIPPABLE ON)
 
     # What goes in front of /usr/... to name a file in the sysroot. Empty for
     # the root directory, so that "/" does not become "//usr/...", and so that
     # pkg-config below is not asked to prefix every path with a slash.
-    if(WREEL_SYSROOT STREQUAL "/")
-        set(_wreel_sysroot_prefix "")
+    if(AGNUS_SYSROOT STREQUAL "/")
+        set(_agnus_sysroot_prefix "")
     else()
-        set(_wreel_sysroot_prefix "${WREEL_SYSROOT}")
+        set(_agnus_sysroot_prefix "${AGNUS_SYSROOT}")
     endif()
 
     # This file is read again for every try_compile, without the cache, so
-    # these are not set there unless carried over: WREEL_SYSROOT would be empty
+    # these are not set there unless carried over: AGNUS_SYSROOT would be empty
     # and the re-read would take the compile-check branch below, and an empty
-    # WREEL_TOOLCHAIN_PREFIX would make it look for Debian's GCC 12 on PATH and
+    # AGNUS_TOOLCHAIN_PREFIX would make it look for Debian's GCC 12 on PATH and
     # fail where that is not installed. (CMake itself carries CMAKE_SYSROOT.)
     list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES
-        WREEL_SYSROOT WREEL_TOOLCHAIN_PREFIX)
+        AGNUS_SYSROOT AGNUS_TOOLCHAIN_PREFIX)
 
     # pkg-config must see the sysroot and nothing else. Left alone it reads the
     # HOST's .pc files and the host's -I/-L, which put x86 headers into an
@@ -122,15 +122,15 @@ if(WREEL_SYSROOT)
     # the configuring process, and SDL2 is built in-tree by add_subdirectory
     # through FetchContent, so it inherits this process's environment.
     #
-    # With WREEL_SYSROOT=/ there is no prefix to add, and PKG_CONFIG_SYSROOT_DIR
+    # With AGNUS_SYSROOT=/ there is no prefix to add, and PKG_CONFIG_SYSROOT_DIR
     # is left unset: pkg-config prints "-I/usr/include/libdrm" either way. What
     # keeps the host's x86 files out is then the multiarch directory alone, and
     # LIBDIR holds the aarch64 one: the amd64 .pc files live in
     # /usr/lib/x86_64-linux-gnu/pkgconfig and are never named here.
     set(ENV{PKG_CONFIG_LIBDIR}
-        "${_wreel_sysroot_prefix}/usr/lib/aarch64-linux-gnu/pkgconfig:${_wreel_sysroot_prefix}/usr/lib/pkgconfig:${_wreel_sysroot_prefix}/usr/lib64/pkgconfig:${_wreel_sysroot_prefix}/usr/share/pkgconfig")
-    if(_wreel_sysroot_prefix)
-        set(ENV{PKG_CONFIG_SYSROOT_DIR} "${_wreel_sysroot_prefix}")
+        "${_agnus_sysroot_prefix}/usr/lib/aarch64-linux-gnu/pkgconfig:${_agnus_sysroot_prefix}/usr/lib/pkgconfig:${_agnus_sysroot_prefix}/usr/lib64/pkgconfig:${_agnus_sysroot_prefix}/usr/share/pkgconfig")
+    if(_agnus_sysroot_prefix)
+        set(ENV{PKG_CONFIG_SYSROOT_DIR} "${_agnus_sysroot_prefix}")
     else()
         unset(ENV{PKG_CONFIG_SYSROOT_DIR})
     endif()
@@ -138,7 +138,7 @@ if(WREEL_SYSROOT)
 
     # Everything found comes from the sysroot or is not found. BOTH, as
     # compile-check mode has it, falls back to the host's /usr, which is the
-    # same leak by another route. (With WREEL_SYSROOT=/ the root is the host's
+    # same leak by another route. (With AGNUS_SYSROOT=/ the root is the host's
     # own /usr, so ONLY confines nothing by path; what is searched is
     # <root>/usr/lib/<CMAKE_LIBRARY_ARCHITECTURE>, which is the aarch64 one
     # because the compiler is the aarch64 cross compiler.)
@@ -147,7 +147,7 @@ if(WREEL_SYSROOT)
     set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 else()
     # Debian multiarch layout; no explicit sysroot needed to compile.
-    set(WREEL_BUILD_IS_SHIPPABLE OFF)
+    set(AGNUS_BUILD_IS_SHIPPABLE OFF)
 
     set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY BOTH)
     set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE BOTH)
@@ -162,14 +162,14 @@ set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 # Codegen
 # ---------------------------------------------------------------------------
 
-set(CMAKE_C_FLAGS_INIT   "-mcpu=${WREEL_SOC_TUNE}")
-set(CMAKE_CXX_FLAGS_INIT "-mcpu=${WREEL_SOC_TUNE}")
+set(CMAKE_C_FLAGS_INIT   "-mcpu=${AGNUS_SOC_TUNE}")
+set(CMAKE_CXX_FLAGS_INIT "-mcpu=${AGNUS_SOC_TUNE}")
 
 # Handhelds are RAM- and storage-constrained; -Os over -O3.
 set(CMAKE_C_FLAGS_RELEASE_INIT   "-Os -DNDEBUG")
 set(CMAKE_CXX_FLAGS_RELEASE_INIT "-Os -DNDEBUG")
 
-set(WREEL_STATIC_CXX ON CACHE BOOL "" FORCE)
+set(AGNUS_STATIC_CXX ON CACHE BOOL "" FORCE)
 
 # ---------------------------------------------------------------------------
 # Running cross-built tests
@@ -186,12 +186,12 @@ set(WREEL_STATIC_CXX ON CACHE BOOL "" FORCE)
 # /lib/ld-linux-aarch64.so.1, which is what -L / finds. Passed as -L rather than
 # QEMU_LD_PREFIX so it travels with the emulator command instead of depending on
 # the environment ctest happens to run in.
-find_program(_wreel_qemu_aarch64 qemu-aarch64-static qemu-aarch64)
-if(_wreel_qemu_aarch64)
-    set(WREEL_TEST_EMULATOR "${_wreel_qemu_aarch64}")
+find_program(_agnus_qemu_aarch64 qemu-aarch64-static qemu-aarch64)
+if(_agnus_qemu_aarch64)
+    set(AGNUS_TEST_EMULATOR "${_agnus_qemu_aarch64}")
     if(CMAKE_SYSROOT)
-        list(APPEND WREEL_TEST_EMULATOR -L "${CMAKE_SYSROOT}")
-    elseif(EXISTS "/usr/${_wreel_triple}/lib")
-        list(APPEND WREEL_TEST_EMULATOR -L "/usr/${_wreel_triple}")
+        list(APPEND AGNUS_TEST_EMULATOR -L "${CMAKE_SYSROOT}")
+    elseif(EXISTS "/usr/${_agnus_triple}/lib")
+        list(APPEND AGNUS_TEST_EMULATOR -L "/usr/${_agnus_triple}")
     endif()
 endif()

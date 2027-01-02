@@ -1,7 +1,7 @@
-#include <wreel/gfx/gles2/api.hpp>
+#include <agnus/gfx/gles2/api.hpp>
 
-#include <wreel/util/format.hpp>
-#include <wreel/util/logging.hpp>
+#include <agnus/util/format.hpp>
+#include <agnus/util/logging.hpp>
 
 #include <SDL.h>
 
@@ -15,9 +15,9 @@ namespace gles2
 namespace gl
 {
 
-#define WREEL_GLES2_DEFINE(name) decltype(&::gl##name) name = nullptr;
-WREEL_GLES2_FUNCTIONS(WREEL_GLES2_DEFINE)
-#undef WREEL_GLES2_DEFINE
+#define AGNUS_GLES2_DEFINE(name) decltype(&::gl##name) name = nullptr;
+AGNUS_GLES2_FUNCTIONS(AGNUS_GLES2_DEFINE)
+#undef AGNUS_GLES2_DEFINE
 
 } // namespace gl
 
@@ -48,9 +48,9 @@ void load_api()
 {
     loaded = false;
 
-#define WREEL_GLES2_RESOLVE(name) resolve(gl::name, "gl" #name);
-    WREEL_GLES2_FUNCTIONS(WREEL_GLES2_RESOLVE)
-#undef WREEL_GLES2_RESOLVE
+#define AGNUS_GLES2_RESOLVE(name) resolve(gl::name, "gl" #name);
+    AGNUS_GLES2_FUNCTIONS(AGNUS_GLES2_RESOLVE)
+#undef AGNUS_GLES2_RESOLVE
 
     loaded = true;
 

@@ -1,8 +1,8 @@
-// wreel-diag — draw known content on this device and report what came back.
+// agnus-diag — draw known content on this device and report what came back.
 //
-//   wreel-diag                       report to stdout
-//   wreel-diag --out diag.txt        and to a file, for pulling off an SD card
-//   wreel-diag --keep                leave the last frame up and pause
+//   agnus-diag                       report to stdout
+//   agnus-diag --out diag.txt        and to a file, for pulling off an SD card
+//   agnus-diag --keep                leave the last frame up and pause
 //
 // The exit code is 0 unless a call outright failed. IGNORED and WRONG findings
 // do not set it: on the Miyoo Mini they are the expected result, and a tool
@@ -16,7 +16,7 @@
 #include <cstdio>
 #include <cstring>
 
-#include <wreel/util/format.hpp>
+#include <agnus/util/format.hpp>
 
 namespace
 {
@@ -128,8 +128,8 @@ int main(int argc, char** argv)
     diag::set_readback_choice(readback);
 
     diag::report_open(out);
-    diag::note(util::format("wreel-diag %s  [target: %s]", WREEL_VERSION,
-                            WREEL_TARGET_ID));
+    diag::note(util::format("agnus-diag %s  [target: %s]", AGNUS_VERSION,
+                            AGNUS_TARGET_ID));
 
     // Only when overridden, so a default run's report stays comparable line for
     // line with the baselines every earlier diff was taken against.
@@ -160,7 +160,7 @@ int main(int argc, char** argv)
     // because a windowed request on this driver produces a scale factor from
     // integer division that is 0 for anything wider than the panel.
     SDL_Window* window = SDL_CreateWindow(
-        "wreel-diag", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, width,
+        "agnus-diag", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, width,
         height, SDL_WINDOW_FULLSCREEN);
     if (!window) {
         diag::check("SDL_CreateWindow", diag::Verdict::Failed, SDL_GetError());

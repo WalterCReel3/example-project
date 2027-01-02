@@ -1,7 +1,7 @@
 #include <algorithm>
 
-#include <wreel/app/cli.hpp>
-#include <wreel/app/gles2/options.hpp>
+#include <agnus/app/cli.hpp>
+#include <agnus/app/gles2/options.hpp>
 
 namespace app::gles2
 {

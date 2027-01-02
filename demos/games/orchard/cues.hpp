@@ -22,7 +22,7 @@ class Sound;
 // anything that makes sound on its does-NOT list and puts the rules of any one
 // game in that game's executable directory, and `jump`/`land`/`pickup`/`bump`/
 // `level-complete` is one game's vocabulary. A `game::Sfx` would also have put
-// `wreel::audio` on a dependency line that reads `game -> gfx -> util ->
+// `agnus::audio` on a dependency line that reads `game -> gfx -> util ->
 // posix`.
 //
 // NO audio TYPE APPEARS IN THIS HEADER, only three forward declarations behind
@@ -143,7 +143,7 @@ public:
     bool available() const;
 
     // Voices the mixer was opened with, or 0 when there is none. The handheld
-    // gets 8 and a dev box 16, from WREEL_AUDIO_VOICES.
+    // gets 8 and a dev box 16, from AGNUS_AUDIO_VOICES.
     int voices() const;
 
     // The most voices seen busy at once, as a LOWER BOUND rather than a

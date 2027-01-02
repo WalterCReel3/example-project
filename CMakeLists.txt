@@ -1,4 +1,4 @@
-# wreel — SDL2 toy game and live-graphics scaffold.
+# agnus — SDL2 toy game and live-graphics scaffold.
 #
 # Targets Linux handhelds (Miyoo Mini, Anbernic) and Steam on Linux from one
 # tree. See docs/TARGETS.md for the constraints that shape this build, and
@@ -10,7 +10,7 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(wreel
+project(agnus
     VERSION     0.2.0
     DESCRIPTION "SDL2 toy game and live-graphics scaffold for Linux handhelds and Steam"
     HOMEPAGE_URL "https://github.com/WalterCReel3/example-project"
@@ -36,8 +36,8 @@ endif()
 
 # Identifies the target in binary names, package names and probe output. Set by
 # the toolchain files; "desktop" when building natively without one.
-if(NOT DEFINED WREEL_TARGET_ID)
-    set(WREEL_TARGET_ID "desktop")
+if(NOT DEFINED AGNUS_TARGET_ID)
+    set(AGNUS_TARGET_ID "desktop")
 endif()
 
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -45,13 +45,13 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # Keep the original bin/ + lib/ output shape.
-set(WREEL_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${WREEL_RUNTIME_OUTPUT_DIRECTORY}")
+set(AGNUS_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${AGNUS_RUNTIME_OUTPUT_DIRECTORY}")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 
 # Tests resolve fixtures relative to the repo root, as they always have.
-set(WREEL_TEST_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+set(AGNUS_TEST_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 # Speed up rebuilds across five build trees when ccache is present.
 find_program(CCACHE_PROGRAM ccache)
@@ -68,8 +68,8 @@ include(Dependencies)
 include(Package)
 
 # Before any add_subdirectory below: a demo registers its own tests from a
-# tests/ directory of its own, and wreel_add_test() has to exist by then.
-if(WREEL_BUILD_TESTS)
+# tests/ directory of its own, and agnus_add_test() has to exist by then.
+if(AGNUS_BUILD_TESTS)
     enable_testing()
     include(Testing)
 endif()
@@ -78,7 +78,7 @@ endif()
 # Components
 #
 # One static library per engine module in engine/<module>/, each exporting only
-# its own headers from engine/<module>/include/wreel/<module>/, so a target sees
+# its own headers from engine/<module>/include/agnus/<module>/, so a target sees
 # the headers of what it links and no more. demos/ holds the programs built on
 # the engine and devices/ the per-device probes, toolchains and packaging.
 # Dependencies run one way:
@@ -99,7 +99,7 @@ add_subdirectory(engine/loaders)
 add_subdirectory(engine/game)
 add_subdirectory(engine/app)
 
-if(WREEL_BUILD_PROBE)
+if(AGNUS_BUILD_PROBE)
     add_subdirectory(devices/probe)
     # Same switch as the probe: they are the two device tools and there is no
     # case for having one without the other.
@@ -108,32 +108,32 @@ endif()
 
 # One condition per demo rather than one for all of them: skratch, metaballs and
 # marchingcubes need gfx::gles2, coppers needs nothing beyond gfx::renderer. See
-# WREEL_BUILD_SKRATCH in cmake/ProjectOptions.cmake.
-if(WREEL_BUILD_SKRATCH)
+# AGNUS_BUILD_SKRATCH in cmake/ProjectOptions.cmake.
+if(AGNUS_BUILD_SKRATCH)
     add_subdirectory(demos/visuals/skratch)
 endif()
 
-if(WREEL_BUILD_METABALLS)
+if(AGNUS_BUILD_METABALLS)
     add_subdirectory(demos/visuals/metaballs)
 endif()
 
-if(WREEL_BUILD_MARCHINGCUBES)
+if(AGNUS_BUILD_MARCHINGCUBES)
     add_subdirectory(demos/visuals/marchingcubes)
 endif()
 
-if(WREEL_BUILD_DEMOS)
+if(AGNUS_BUILD_DEMOS)
     add_subdirectory(demos/visuals/coppers)
     add_subdirectory(demos/games/sprites)
     add_subdirectory(demos/games/orchard)
 endif()
 
-if(WREEL_BUILD_TESTS)
+if(AGNUS_BUILD_TESTS)
     add_subdirectory(tests)
 endif()
 
 include(Packaging)
-wreel_add_handheld_bundle()
+agnus_add_handheld_bundle()
 
-wreel_install_package()
+agnus_install_package()
 
-wreel_print_summary()
+agnus_print_summary()

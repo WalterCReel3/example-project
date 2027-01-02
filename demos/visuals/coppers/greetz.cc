@@ -4,9 +4,9 @@
 
 #include <string>
 
-#include <wreel/audio/device.hpp>
-#include <wreel/gfx/renderer/context.hpp>
-#include <wreel/util/format.hpp>
+#include <agnus/audio/device.hpp>
+#include <agnus/gfx/renderer/context.hpp>
+#include <agnus/util/format.hpp>
 
 namespace coppers
 {
@@ -59,13 +59,13 @@ std::string build_greetz(const gfx::renderer::Context& context, int layer_width,
     const std::string separator = "   ***   ";
 
     std::string message;
-    message += "wreel presents ... coppers ...";
+    message += "agnus presents ... coppers ...";
     message += separator;
     message +=
         util::format("running on %s, %d cores, %d mb ram", SDL_GetPlatform(),
                      SDL_GetCPUCount(), SDL_GetSystemRAM());
     message += separator;
-    message += util::format("target %s", WREEL_TARGET_ID);
+    message += util::format("target %s", AGNUS_TARGET_ID);
     message += separator;
     message +=
         util::format("render driver %s, %s", context.driver_name().c_str(),

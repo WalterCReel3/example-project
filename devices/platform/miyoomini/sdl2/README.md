@@ -23,7 +23,7 @@ so the import is verifiable byte-for-byte.
 
 ## How it builds
 
-`WREEL_MINI_SDL2` — defaulted ON by `cmake/toolchains/miyoomini.cmake`, and
+`AGNUS_MINI_SDL2` — defaulted ON by `cmake/toolchains/miyoomini.cmake`, and
 meaningless elsewhere, since no other target has an MI SDK to compile against.
 When it is on, `cmake/Dependencies.cmake` declares SDL2 with a `PATCH_COMMAND`
 that runs `graft.cmake` after FetchContent populates the tree:
@@ -44,7 +44,7 @@ already-applied patch.
 `PATCH_COMMAND` runs when the tree is *populated*, and never again — so on its
 own it would graft these sources once and then ignore every later edit, silently
 building the drivers as they were the day the tree was fetched.
-`_wreel_sync_mini_drivers()` in [cmake/Dependencies.cmake](../../../cmake/Dependencies.cmake)
+`_agnus_sync_mini_drivers()` in [cmake/Dependencies.cmake](../../../cmake/Dependencies.cmake)
 closes that: it copies `src/` into the populated tree at **configure** time, just
 before `FetchContent_MakeAvailable`, with `configure_file(... COPYONLY)`.
 
@@ -60,7 +60,7 @@ Two consequences worth knowing:
   performed during the build is seen one build too late.
 
 A tree populated *without* the graft — fetched before this existed, or with
-`WREEL_MINI_SDL2=OFF` — keeps its stamp and will never be patched now. The sync
+`AGNUS_MINI_SDL2=OFF` — keeps its stamp and will never be patched now. The sync
 stops the configure and says to delete it, because that tree otherwise builds a
 `libSDL2` that links fine and has no video driver for this panel.
 
@@ -69,7 +69,7 @@ The vendor SDK needs no vendoring. The toolchain sysroot's `mi_gfx.h`,
 steward-fu's tree, and the matching `libmi_*.so` are there too.
 
 ```sh
-docker run --rm -v "$PWD":/src -w /src wreel-miyoomini \
+docker run --rm -v "$PWD":/src -w /src agnus-miyoomini \
     bash -c 'cmake --preset miyoomini && cmake --build build/miyoomini -j4'
 ```
 
@@ -79,7 +79,7 @@ docker run --rm -v "$PWD":/src -w /src wreel-miyoomini \
 because a half-applied registration produces link errors a long way from the
 cause. To move the pin:
 
-1. Configure once with `WREEL_MINI_SDL2=OFF` so the tree is populated unpatched.
+1. Configure once with `AGNUS_MINI_SDL2=OFF` so the tree is populated unpatched.
 2. Redo the eight edits by hand — the existing patch is the specification, and
    every hunk is an insertion.
 3. Regenerate:
@@ -98,14 +98,14 @@ cause. To move the pin:
 
 ## Verifying a change on the device
 
-`wreel-diag` is the regression suite. It draws known content and reads
+`agnus-diag` is the regression suite. It draws known content and reads
 `/dev/fb0` back, so it measures what reached the panel rather than what SDL
 returned:
 
 ```sh
 cmake --build build/miyoomini --target bundle-onion
-# copy pkg/wreel-*-onion.tar.gz onto the card, run "Wreel Diagnostics"
-# from the Apps menu, then read App/WreelDiag/diag.txt
+# copy pkg/agnus-*-onion.tar.gz onto the card, run "Agnus Diagnostics"
+# from the Apps menu, then read App/AgnusDiag/diag.txt
 ```
 
 Run it before and after a driver change and diff the two reports. The same

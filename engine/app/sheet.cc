@@ -1,8 +1,8 @@
-#include <wreel/app/sheet.hpp>
+#include <agnus/app/sheet.hpp>
 
-#include <wreel/loaders/image.hpp>
-#include <wreel/rig/assets.hpp>
-#include <wreel/util/format.hpp>
+#include <agnus/loaders/image.hpp>
+#include <agnus/rig/assets.hpp>
+#include <agnus/util/format.hpp>
 
 #include <stdexcept>
 

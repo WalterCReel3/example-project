@@ -13,24 +13,24 @@ add_executable(sprites
     main.cc
     demo.cc)
 
-wreel_set_target_defaults(sprites)
+agnus_set_target_defaults(sprites)
 
 target_link_libraries(sprites PRIVATE
-    wreel::app
-    wreel::game
-    wreel::loaders
-    wreel::gfx
-    wreel::rig
-    wreel::util
-    wreel::posix)
+    agnus::app
+    agnus::game
+    agnus::loaders
+    agnus::gfx
+    agnus::rig
+    agnus::util
+    agnus::posix)
 
 set_target_properties(sprites PROPERTIES
-    RUNTIME_OUTPUT_DIRECTORY "${WREEL_RUNTIME_OUTPUT_DIRECTORY}")
+    RUNTIME_OUTPUT_DIRECTORY "${AGNUS_RUNTIME_OUTPUT_DIRECTORY}")
 
 # Everything under data/ this demo opens, and nothing else, so a firmware bundle
 # carries these three rather than all of data/. Has to change whenever the code
 # opens a new file — see demo.cc's load().
-set_property(TARGET sprites PROPERTY WREEL_BUNDLE_ASSETS
+set_property(TARGET sprites PROPERTY AGNUS_BUNDLE_ASSETS
     "foxy.png"
     "foxy.xml"
     "foxy.anim.xml"

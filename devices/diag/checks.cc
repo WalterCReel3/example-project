@@ -28,7 +28,7 @@
 #include <algorithm>
 #include <cstdlib>
 
-#include <wreel/util/format.hpp>
+#include <agnus/util/format.hpp>
 
 namespace diag
 {

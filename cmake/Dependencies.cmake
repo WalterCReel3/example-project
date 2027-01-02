@@ -13,34 +13,34 @@ include(FetchContent)
 # Whether the dependencies' own install rules are on. The engine's exported
 # targets link SDL2, its satellites, glm, nlohmann_json and pugixml, and CMake
 # refuses to export a target whose link interface names one that is in no export
-# set; an installed wreelConfig.cmake then find_package()s each of them. None
+# set; an installed agnusConfig.cmake then find_package()s each of them. None
 # of these projects is installed from a system package on any target (every one
 # is pinned and built from source), so installing the pinned copies beside the
 # engine is what makes the package usable. Their rules use components of their
 # own (Unspecified, devel, library, ...), never `runtime`: the runtime install and
-# the handheld bundles are unchanged. See WREEL_INSTALL_PACKAGE and
-# WREEL_PACKAGE_COMPONENTS in cmake/Package.cmake.
+# the handheld bundles are unchanged. See AGNUS_INSTALL_PACKAGE and
+# AGNUS_PACKAGE_COMPONENTS in cmake/Package.cmake.
 #
 # The Miyoo Mini branch below keeps SDL2's install off whatever this says, and
 # the satellites cannot be installed against an SDL2 that is not, so
-# WREEL_INSTALL_PACKAGE is not available there.
-if(WREEL_INSTALL_PACKAGE)
-    set(_wreel_dep_install ON)
-    set(_wreel_dep_install_off OFF)
+# AGNUS_INSTALL_PACKAGE is not available there.
+if(AGNUS_INSTALL_PACKAGE)
+    set(_agnus_dep_install ON)
+    set(_agnus_dep_install_off OFF)
 else()
-    set(_wreel_dep_install OFF)
-    set(_wreel_dep_install_off ON)
+    set(_agnus_dep_install OFF)
+    set(_agnus_dep_install_off ON)
 endif()
 
 # Pins. Verified against upstream release tags.
-set(WREEL_PIN_SDL2        "release-2.32.10")
-set(WREEL_PIN_SDL2_IMAGE  "release-2.8.12")
-set(WREEL_PIN_SDL2_TTF    "release-2.24.0")
-set(WREEL_PIN_SDL2_MIXER  "release-2.8.2")
-set(WREEL_PIN_JSON        "v3.12.0")
-set(WREEL_PIN_PUGIXML     "v1.16")
-set(WREEL_PIN_GLM         "1.0.3")
-set(WREEL_PIN_DOCTEST     "v2.5.3")
+set(AGNUS_PIN_SDL2        "release-2.32.10")
+set(AGNUS_PIN_SDL2_IMAGE  "release-2.8.12")
+set(AGNUS_PIN_SDL2_TTF    "release-2.24.0")
+set(AGNUS_PIN_SDL2_MIXER  "release-2.8.2")
+set(AGNUS_PIN_JSON        "v3.12.0")
+set(AGNUS_PIN_PUGIXML     "v1.16")
+set(AGNUS_PIN_GLM         "1.0.3")
+set(AGNUS_PIN_DOCTEST     "v2.5.3")
 
 # Dependency sources land in the build tree by default. Cross builds must not
 # share a build directory, but the *downloads* can be shared across presets by
@@ -51,7 +51,7 @@ set(WREEL_PIN_DOCTEST     "v2.5.3")
 # Offline cache (opt-in)
 # ---------------------------------------------------------------------------
 #
-# WREEL_DEP_CACHE names a directory filled by scripts/fetch-deps-cache.sh: a
+# AGNUS_DEP_CACHE names a directory filled by scripts/fetch-deps-cache.sh: a
 # read-only shallow git mirror of each upstream, holding the pinned tag. Set it
 # as a cache variable or in the environment; unset, nothing here does anything.
 #
@@ -64,7 +64,7 @@ set(WREEL_PIN_DOCTEST     "v2.5.3")
 #
 #   FETCHCONTENT_SOURCE_DIR_<NAME>  skips the download *and* PATCH_COMMAND. On
 #       miyoomini that means graft.cmake never runs, and
-#       _wreel_sync_mini_drivers below correctly refuses the ungrafted tree. A
+#       _agnus_sync_mini_drivers below correctly refuses the ungrafted tree. A
 #       cache would need a second, pre-grafted SDL2 to feed it — a copy of the
 #       graft's output that goes stale whenever platform/miyoomini/sdl2/ changes,
 #       and that the guard could no longer tell from a genuinely patched tree.
@@ -78,14 +78,14 @@ set(WREEL_PIN_DOCTEST     "v2.5.3")
 # Rewriting the whole of https://github.com/ rather than a list of repositories
 # means a dependency added to this file without refreshing the cache fails on a
 # missing mirror instead of quietly reaching for the network.
-set(WREEL_DEP_CACHE "" CACHE PATH
+set(AGNUS_DEP_CACHE "" CACHE PATH
     "Offline dependency cache from scripts/fetch-deps-cache.sh. Empty: use the network")
-if(NOT WREEL_DEP_CACHE AND NOT "$ENV{WREEL_DEP_CACHE}" STREQUAL "")
-    set(WREEL_DEP_CACHE "$ENV{WREEL_DEP_CACHE}")
+if(NOT AGNUS_DEP_CACHE AND NOT "$ENV{AGNUS_DEP_CACHE}" STREQUAL "")
+    set(AGNUS_DEP_CACHE "$ENV{AGNUS_DEP_CACHE}")
 endif()
 
-if(WREEL_DEP_CACHE)
-    get_filename_component(WREEL_DEP_CACHE "${WREEL_DEP_CACHE}" ABSOLUTE)
+if(AGNUS_DEP_CACHE)
+    get_filename_component(AGNUS_DEP_CACHE "${AGNUS_DEP_CACHE}" ABSOLUTE)
 
     # The cache is stamped with the pins it was populated for, so a pin bumped
     # here is refused with the remedy rather than failing inside a git checkout
@@ -93,55 +93,55 @@ if(WREEL_DEP_CACHE)
     # the stamp records full variable names, and a cache filled under one
     # project prefix stays valid under another, while the set of dependencies
     # and their tags must still match exactly.
-    get_cmake_property(_wreel_vars VARIABLES)
-    list(FILTER _wreel_vars INCLUDE REGEX "^WREEL_PIN_")
-    set(_wreel_pins "")
-    foreach(_var IN LISTS _wreel_vars)
+    get_cmake_property(_agnus_vars VARIABLES)
+    list(FILTER _agnus_vars INCLUDE REGEX "^AGNUS_PIN_")
+    set(_agnus_pins "")
+    foreach(_var IN LISTS _agnus_vars)
         string(REGEX REPLACE "^[A-Z0-9]+_PIN_" "" _dep "${_var}")
-        list(APPEND _wreel_pins "${_dep}=${${_var}}")
+        list(APPEND _agnus_pins "${_dep}=${${_var}}")
     endforeach()
-    list(SORT _wreel_pins)
+    list(SORT _agnus_pins)
 
-    set(_wreel_stamped "")
-    if(EXISTS "${WREEL_DEP_CACHE}/PINS")
-        file(STRINGS "${WREEL_DEP_CACHE}/PINS" _wreel_lines)
-        foreach(_line IN LISTS _wreel_lines)
+    set(_agnus_stamped "")
+    if(EXISTS "${AGNUS_DEP_CACHE}/PINS")
+        file(STRINGS "${AGNUS_DEP_CACHE}/PINS" _agnus_lines)
+        foreach(_line IN LISTS _agnus_lines)
             string(REGEX REPLACE "^[A-Z0-9]+_PIN_" "" _line "${_line}")
-            list(APPEND _wreel_stamped "${_line}")
+            list(APPEND _agnus_stamped "${_line}")
         endforeach()
-        list(SORT _wreel_stamped)
+        list(SORT _agnus_stamped)
     endif()
 
-    if(NOT _wreel_pins STREQUAL _wreel_stamped)
+    if(NOT _agnus_pins STREQUAL _agnus_stamped)
         message(FATAL_ERROR
-            "WREEL_DEP_CACHE='${WREEL_DEP_CACHE}' is missing, incomplete, or was "
+            "AGNUS_DEP_CACHE='${AGNUS_DEP_CACHE}' is missing, incomplete, or was "
             "populated for different pins than cmake/Dependencies.cmake names. "
             "Refresh it, with network:\n"
-            "    scripts/fetch-deps-cache.sh --cache ${WREEL_DEP_CACHE}")
+            "    scripts/fetch-deps-cache.sh --cache ${AGNUS_DEP_CACHE}")
     endif()
 
     # Appended to, not assigned, so a GIT_CONFIG_* the caller already set
     # survives. FetchContent's subbuild inherits this process's environment.
     if(DEFINED ENV{GIT_CONFIG_COUNT})
-        set(_wreel_n "$ENV{GIT_CONFIG_COUNT}")
+        set(_agnus_n "$ENV{GIT_CONFIG_COUNT}")
     else()
-        set(_wreel_n 0)
+        set(_agnus_n 0)
     endif()
-    set(ENV{GIT_CONFIG_KEY_${_wreel_n}}
-        "url.file://${WREEL_DEP_CACHE}/github.com/.insteadOf")
-    set(ENV{GIT_CONFIG_VALUE_${_wreel_n}} "https://github.com/")
-    math(EXPR _wreel_n "${_wreel_n} + 1")
+    set(ENV{GIT_CONFIG_KEY_${_agnus_n}}
+        "url.file://${AGNUS_DEP_CACHE}/github.com/.insteadOf")
+    set(ENV{GIT_CONFIG_VALUE_${_agnus_n}} "https://github.com/")
+    math(EXPR _agnus_n "${_agnus_n} + 1")
     # A submodule clone refuses the file transport unless protocol.file.allow is
     # set (upstream git >= 2.38.1; distributions backport it, Debian 11's 2.30.2
     # included), and SDL2_ttf gets FreeType and SDL2_mixer gets libxmp that way
     # from the mirror. git < 2.31 ignores all of these GIT_CONFIG_* variables, so
     # there the same two settings belong in a git config file.
-    set(ENV{GIT_CONFIG_KEY_${_wreel_n}} "protocol.file.allow")
-    set(ENV{GIT_CONFIG_VALUE_${_wreel_n}} "always")
-    math(EXPR _wreel_n "${_wreel_n} + 1")
-    set(ENV{GIT_CONFIG_COUNT} "${_wreel_n}")
+    set(ENV{GIT_CONFIG_KEY_${_agnus_n}} "protocol.file.allow")
+    set(ENV{GIT_CONFIG_VALUE_${_agnus_n}} "always")
+    math(EXPR _agnus_n "${_agnus_n} + 1")
+    set(ENV{GIT_CONFIG_COUNT} "${_agnus_n}")
 
-    message(STATUS "Dependencies: cloning from the offline cache ${WREEL_DEP_CACHE}")
+    message(STATUS "Dependencies: cloning from the offline cache ${AGNUS_DEP_CACHE}")
 endif()
 
 # CMake 4.0 removed compatibility with cmake_minimum_required(VERSION < 3.5), and
@@ -164,7 +164,7 @@ endif()
 # SDL2 for a sysroot build: backends dlopen()ed, absence fails the configure
 # ---------------------------------------------------------------------------
 #
-# Only when the toolchain sets WREEL_SDL2_DLOPEN_BACKENDS (h700 with a sysroot).
+# Only when the toolchain sets AGNUS_SDL2_DLOPEN_BACKENDS (h700 with a sysroot).
 #
 # SDL2's own configure drops a backend whose headers or libraries it cannot find
 # and carries on: "Unable to found the alsa development library" is a WARNING,
@@ -178,23 +178,23 @@ endif()
 # had not taken, the host's x86 .pc files would answer instead and the build
 # would configure "successfully" with host headers in it. Ask the same
 # pkg-config the same question and require the answer to point into the sysroot.
-function(_wreel_check_pkg_config_confined)
-    find_program(_wreel_pkg_config NAMES pkg-config pkgconf)
-    if(NOT _wreel_pkg_config)
+function(_agnus_check_pkg_config_confined)
+    find_program(_agnus_pkg_config NAMES pkg-config pkgconf)
+    if(NOT _agnus_pkg_config)
         message(FATAL_ERROR
             "pkg-config is not installed. SDL2 finds KMSDRM, Wayland, PulseAudio "
             "and EGL through it, and without it every one of them would be "
             "dropped without a word.")
     endif()
     execute_process(
-        COMMAND "${_wreel_pkg_config}" --cflags-only-I --libs-only-L libdrm
+        COMMAND "${_agnus_pkg_config}" --cflags-only-I --libs-only-L libdrm
         OUTPUT_VARIABLE _flags ERROR_VARIABLE _err
         RESULT_VARIABLE _rc OUTPUT_STRIP_TRAILING_WHITESPACE)
     if(NOT _rc EQUAL 0)
         message(FATAL_ERROR
-            "pkg-config cannot find libdrm in the sysroot '${WREEL_SYSROOT}':\n"
+            "pkg-config cannot find libdrm in the sysroot '${AGNUS_SYSROOT}':\n"
             "  ${_err}\n  PKG_CONFIG_LIBDIR=$ENV{PKG_CONFIG_LIBDIR}\n"
-            "${WREEL_SYSROOT_HELP}")
+            "${AGNUS_SYSROOT_HELP}")
     endif()
     separate_arguments(_flag_list UNIX_COMMAND "${_flags}")
 
@@ -205,19 +205,19 @@ function(_wreel_check_pkg_config_confined)
     # libdir variable is never left out, and for the arm64 packages' .pc files it
     # is /usr/lib/aarch64-linux-gnu, where the host's own is x86_64-linux-gnu.
     set(_outside "")
-    if(WREEL_SYSROOT STREQUAL "/")
+    if(AGNUS_SYSROOT STREQUAL "/")
         set(_inside_I "/usr/")
         set(_inside_L "/usr/lib/aarch64-linux-gnu")
         execute_process(
-            COMMAND "${_wreel_pkg_config}" --variable=libdir libdrm
+            COMMAND "${_agnus_pkg_config}" --variable=libdir libdrm
             OUTPUT_VARIABLE _libdir RESULT_VARIABLE _libdir_rc
             OUTPUT_STRIP_TRAILING_WHITESPACE)
         if(NOT _libdir_rc EQUAL 0 OR NOT _libdir STREQUAL _inside_L)
             list(APPEND _outside "libdir=${_libdir}")
         endif()
     else()
-        set(_inside_I "${WREEL_SYSROOT}/")
-        set(_inside_L "${WREEL_SYSROOT}/")
+        set(_inside_I "${AGNUS_SYSROOT}/")
+        set(_inside_L "${AGNUS_SYSROOT}/")
     endif()
     foreach(_flag IN LISTS _flag_list)
         string(SUBSTRING "${_flag}" 0 2 _kind)
@@ -238,7 +238,7 @@ function(_wreel_check_pkg_config_confined)
         message(FATAL_ERROR
             "pkg-config is not confined to the sysroot: libdrm resolves to\n"
             "    ${_flags}\n"
-            "  and ${_outside} does not belong to the sysroot '${WREEL_SYSROOT}' "
+            "  and ${_outside} does not belong to the sysroot '${AGNUS_SYSROOT}' "
             "(for '/', the arm64 files: /usr/lib/aarch64-linux-gnu). The "
             "toolchain file sets PKG_CONFIG_LIBDIR and PKG_CONFIG_SYSROOT_DIR; "
             "something unset them.")
@@ -247,7 +247,7 @@ endfunction()
 
 # Read what SDL2 generated and fail, listing everything at once, if a backend we
 # asked for is not in it. `dir` is the SDL2 binary directory.
-function(_wreel_check_sdl2_backends dir)
+function(_agnus_check_sdl2_backends dir)
     set(config "${dir}/SDL_config.h.intermediate")
     if(NOT EXISTS "${config}")
         message(FATAL_ERROR
@@ -319,8 +319,8 @@ function(_wreel_check_sdl2_backends dir)
             "  SDL2 treats a missing development file as a warning and goes on, "
             "so this is the only place it is caught. Look above for SDL2's own "
             "\"Unable to find ...\" warnings, and check the sysroot "
-            "'${WREEL_SYSROOT}' has the headers, .pc files and .so symlinks.\n"
-            "${WREEL_SYSROOT_HELP}")
+            "'${AGNUS_SYSROOT}' has the headers, .pc files and .so symlinks.\n"
+            "${AGNUS_SYSROOT_HELP}")
     endif()
     message(STATUS "SDL2 backends: KMSDRM, EGL/GLES2, Wayland, ALSA, PulseAudio, "
                    "udev, evdev, all dlopen()ed")
@@ -332,23 +332,23 @@ endfunction()
 #
 # Three ways to get an SDL2, and they are alternatives:
 #
-#   WREEL_MINI_SDL2       pinned upstream + the Miyoo Mini drivers grafted in
-#   WREEL_USE_SYSTEM_SDL2 a copy somebody else built — the escape hatch for a
+#   AGNUS_MINI_SDL2       pinned upstream + the Miyoo Mini drivers grafted in
+#   AGNUS_USE_SYSTEM_SDL2 a copy somebody else built — the escape hatch for a
 #                         firmware whose SDL2 genuinely cannot be replaced
 #   neither               pinned upstream, unmodified — every other target
 #
-# WREEL_SDL2_LINKAGE is orthogonal to all three and is resolved in
+# AGNUS_SDL2_LINKAGE is orthogonal to all three and is resolved in
 # cmake/ProjectOptions.cmake. Read the note there before changing it: on
 # miyoomini it is a licence term rather than a packaging preference.
 
-if(WREEL_SDL2_LINKAGE STREQUAL "SHARED")
-    set(_wreel_sdl_shared ON)
-    set(_wreel_sdl_static OFF)
-    set(_wreel_sdl_target SDL2::SDL2)
+if(AGNUS_SDL2_LINKAGE STREQUAL "SHARED")
+    set(_agnus_sdl_shared ON)
+    set(_agnus_sdl_static OFF)
+    set(_agnus_sdl_target SDL2::SDL2)
 else()
-    set(_wreel_sdl_shared OFF)
-    set(_wreel_sdl_static ON)
-    set(_wreel_sdl_target SDL2::SDL2-static)
+    set(_agnus_sdl_shared OFF)
+    set(_agnus_sdl_static ON)
+    set(_agnus_sdl_target SDL2::SDL2-static)
 endif()
 
 # Keep an already-populated SDL2 tree in step with platform/miyoomini/sdl2/src/.
@@ -364,7 +364,7 @@ endif()
 # remember. A build-time copy would land too late — Ninja decides what is dirty
 # before it runs the first edge, so the rebuild would always be one build
 # behind the edit.
-function(_wreel_sync_mini_drivers mini_dir)
+function(_agnus_sync_mini_drivers mini_dir)
     if(FETCHCONTENT_SOURCE_DIR_SDL2)
         set(sdl_dir "${FETCHCONTENT_SOURCE_DIR_SDL2}")
     else()
@@ -388,7 +388,7 @@ function(_wreel_sync_mini_drivers mini_dir)
     endif()
 
     # A tree populated without the graft — fetched before this option existed,
-    # or with WREEL_MINI_SDL2 OFF — keeps its stamp, so PATCH_COMMAND will not
+    # or with AGNUS_MINI_SDL2 OFF — keeps its stamp, so PATCH_COMMAND will not
     # run on it now. Copying the sources in would then produce a libSDL2 that
     # compiles, links and has no video driver for this panel, which is a much
     # worse failure than stopping here.
@@ -408,14 +408,14 @@ function(_wreel_sync_mini_drivers mini_dir)
     endforeach()
 endfunction()
 
-if(WREEL_MINI_SDL2)
+if(AGNUS_MINI_SDL2)
     # The Miyoo Mini path: pinned upstream SDL2, with the SSD202D drivers
     # grafted in and registered. See platform/miyoomini/sdl2/PROVENANCE.md and
     # planning/2026-07-31-miyoo-sdl2-fork/.
-    message(STATUS "SDL2: building pinned ${WREEL_PIN_SDL2} with the Miyoo Mini drivers")
+    message(STATUS "SDL2: building pinned ${AGNUS_PIN_SDL2} with the Miyoo Mini drivers")
 
-    set(SDL_SHARED  ${_wreel_sdl_shared} CACHE BOOL "" FORCE)
-    set(SDL_STATIC  ${_wreel_sdl_static} CACHE BOOL "" FORCE)
+    set(SDL_SHARED  ${_agnus_sdl_shared} CACHE BOOL "" FORCE)
+    set(SDL_STATIC  ${_agnus_sdl_static} CACHE BOOL "" FORCE)
     set(SDL_TEST    OFF CACHE BOOL "" FORCE)
     set(SDL2_DISABLE_INSTALL ON CACHE BOOL "" FORCE)
 
@@ -459,22 +459,22 @@ if(WREEL_MINI_SDL2)
 
     FetchContent_Declare(SDL2
         GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
-        GIT_TAG        ${WREEL_PIN_SDL2}
+        GIT_TAG        ${AGNUS_PIN_SDL2}
         GIT_SHALLOW    TRUE
         PATCH_COMMAND  ${CMAKE_COMMAND}
-            -DWREEL_MINI_DIR=${CMAKE_SOURCE_DIR}/devices/platform/miyoomini/sdl2
+            -DAGNUS_MINI_DIR=${CMAKE_SOURCE_DIR}/devices/platform/miyoomini/sdl2
             -P ${CMAKE_SOURCE_DIR}/devices/platform/miyoomini/sdl2/graft.cmake)
 
     # Before MakeAvailable, because SDL's own file(GLOB MINI_SOURCES) runs
     # during add_subdirectory: a driver source added here has to be in place by
     # then or it will not be in the build until the configure after next.
-    _wreel_sync_mini_drivers("${CMAKE_SOURCE_DIR}/devices/platform/miyoomini/sdl2")
+    _agnus_sync_mini_drivers("${CMAKE_SOURCE_DIR}/devices/platform/miyoomini/sdl2")
 
     FetchContent_MakeAvailable(SDL2)
 
-    set(WREEL_SDL2_TARGET ${_wreel_sdl_target})
+    set(AGNUS_SDL2_TARGET ${_agnus_sdl_target})
 
-elseif(WREEL_USE_SYSTEM_SDL2)
+elseif(AGNUS_USE_SYSTEM_SDL2)
     find_package(SDL2 REQUIRED)
     message(STATUS "SDL2: using system/sysroot copy")
 
@@ -484,15 +484,15 @@ elseif(WREEL_USE_SYSTEM_SDL2)
             "  old FindSDL2.cmake is on CMAKE_MODULE_PATH rather than SDL2's own\n"
             "  SDL2Config.cmake. Check CMAKE_PREFIX_PATH points at the sysroot.")
     endif()
-    set(WREEL_SDL2_TARGET SDL2::SDL2)
+    set(AGNUS_SDL2_TARGET SDL2::SDL2)
 else()
-    message(STATUS "SDL2: building pinned ${WREEL_PIN_SDL2} from source, "
-                   "${WREEL_SDL2_LINKAGE}")
+    message(STATUS "SDL2: building pinned ${AGNUS_PIN_SDL2} from source, "
+                   "${AGNUS_SDL2_LINKAGE}")
 
-    set(SDL_SHARED  ${_wreel_sdl_shared} CACHE BOOL "" FORCE)
-    set(SDL_STATIC  ${_wreel_sdl_static} CACHE BOOL "" FORCE)
+    set(SDL_SHARED  ${_agnus_sdl_shared} CACHE BOOL "" FORCE)
+    set(SDL_STATIC  ${_agnus_sdl_static} CACHE BOOL "" FORCE)
     set(SDL_TEST    OFF CACHE BOOL "" FORCE)
-    set(SDL2_DISABLE_INSTALL ${_wreel_dep_install_off} CACHE BOOL "" FORCE)
+    set(SDL2_DISABLE_INSTALL ${_agnus_dep_install_off} CACHE BOOL "" FORCE)
     # SDL2 and glm each add a custom target named `uninstall` when their install
     # rules are on, and the second to do so is an error. glm keeps its.
     set(SDL2_DISABLE_UNINSTALL ON CACHE BOOL "" FORCE)
@@ -506,10 +506,10 @@ else()
     # that belief was corrected — the flag would change and nothing would happen.
     # Reconfigures should not depend on cache history.
     #
-    # WREEL_TARGET_HAS_GPU is device capability. It says nothing about which of
-    # our renderers is built; that is WREEL_ENABLE_GLES2. Conflating the two is
+    # AGNUS_TARGET_HAS_GPU is device capability. It says nothing about which of
+    # our renderers is built; that is AGNUS_ENABLE_GLES2. Conflating the two is
     # D18.
-    if(WREEL_TARGET_HAS_GPU)
+    if(AGNUS_TARGET_HAS_GPU)
         set(SDL_OPENGL   ON  CACHE BOOL "" FORCE)
         set(SDL_OPENGLES ON  CACHE BOOL "" FORCE)
     else()
@@ -518,8 +518,8 @@ else()
         set(SDL_OPENGLES OFF CACHE BOOL "" FORCE)
     endif()
 
-    if(WREEL_SDL2_DLOPEN_BACKENDS)
-        _wreel_check_pkg_config_confined()
+    if(AGNUS_SDL2_DLOPEN_BACKENDS)
+        _agnus_check_pkg_config_confined()
 
         # Every backend on, and every one dlopen()ed so that none becomes a
         # NEEDED entry: the binary loads on a firmware with any subset of them.
@@ -553,15 +553,15 @@ else()
 
     FetchContent_Declare(SDL2
         GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
-        GIT_TAG        ${WREEL_PIN_SDL2}
+        GIT_TAG        ${AGNUS_PIN_SDL2}
         GIT_SHALLOW    TRUE)
     FetchContent_MakeAvailable(SDL2)
 
-    if(WREEL_SDL2_DLOPEN_BACKENDS)
-        _wreel_check_sdl2_backends("${sdl2_BINARY_DIR}")
+    if(AGNUS_SDL2_DLOPEN_BACKENDS)
+        _agnus_check_sdl2_backends("${sdl2_BINARY_DIR}")
     endif()
 
-    set(WREEL_SDL2_TARGET ${_wreel_sdl_target})
+    set(AGNUS_SDL2_TARGET ${_agnus_sdl_target})
 endif()
 
 # ---------------------------------------------------------------------------
@@ -584,7 +584,7 @@ endif()
 # It is safe in the direction it is used, and worth knowing why: the satellites
 # link SDL2 `PRIVATE $<BUILD_INTERFACE:...>`, so a static satellite uses SDL2
 # for its own compilation and propagates nothing to the final link — our
-# executables link SDL2 themselves, through WREEL_SDL2_TARGET. Upstream's
+# executables link SDL2 themselves, through AGNUS_SDL2_TARGET. Upstream's
 # `SDL2_SHARED` COMPATIBLE_INTERFACE_BOOL guard is only set when the satellite
 # itself is shared, so it does not fire here.
 #
@@ -616,7 +616,7 @@ endif()
 # COMPATIBLE_INTERFACE_BOOL conflict:
 #
 #   The INTERFACE_SDL2_SHARED property of "SDL2_ttf" does not agree with the
-#   value of SDL2_SHARED already determined for "wreel_gfx".
+#   value of SDL2_SHARED already determined for "agnus_gfx".
 #
 # Static satellites make no such assertion, which is what lets SDL2's linkage
 # vary underneath them — see "One SDL2, two spellings" above.
@@ -629,7 +629,7 @@ set(SDL2TTF_SHARED     OFF CACHE BOOL "" FORCE)
 
 set(SDL2IMAGE_VENDORED    OFF CACHE BOOL "" FORCE)
 set(SDL2IMAGE_SAMPLES     OFF CACHE BOOL "" FORCE)
-set(SDL2IMAGE_INSTALL     ${_wreel_dep_install} CACHE BOOL "" FORCE)
+set(SDL2IMAGE_INSTALL     ${_agnus_dep_install} CACHE BOOL "" FORCE)
 set(SDL2IMAGE_DEPS_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL2IMAGE_PNG  ON  CACHE BOOL "" FORCE)
 set(SDL2IMAGE_JPG  ON  CACHE BOOL "" FORCE)
@@ -639,7 +639,7 @@ set(SDL2IMAGE_TIF  OFF CACHE BOOL "" FORCE)
 
 FetchContent_Declare(SDL2_image
     GIT_REPOSITORY https://github.com/libsdl-org/SDL_image.git
-    GIT_TAG        ${WREEL_PIN_SDL2_IMAGE}
+    GIT_TAG        ${AGNUS_PIN_SDL2_IMAGE}
     GIT_SHALLOW    TRUE
     GIT_SUBMODULES "")
 
@@ -658,12 +658,12 @@ FetchContent_Declare(SDL2_image
 
 set(SDL2TTF_VENDORED ON  CACHE BOOL "" FORCE)
 set(SDL2TTF_SAMPLES  OFF CACHE BOOL "" FORCE)
-set(SDL2TTF_INSTALL  ${_wreel_dep_install} CACHE BOOL "" FORCE)
+set(SDL2TTF_INSTALL  ${_agnus_dep_install} CACHE BOOL "" FORCE)
 set(SDL2TTF_HARFBUZZ OFF CACHE BOOL "" FORCE)
 
 FetchContent_Declare(SDL2_ttf
     GIT_REPOSITORY https://github.com/libsdl-org/SDL_ttf.git
-    GIT_TAG        ${WREEL_PIN_SDL2_TTF}
+    GIT_TAG        ${AGNUS_PIN_SDL2_TTF}
     GIT_SHALLOW    TRUE
     GIT_SUBMODULES "external/freetype")
 
@@ -672,7 +672,7 @@ FetchContent_MakeAvailable(SDL2_image SDL2_ttf)
 # Both projects name their target SDL2_x::SDL2_x when shared and
 # SDL2_x::SDL2_x-static when static, so the name depends on BUILD_SHARED_LIBS
 # above. Resolve it once here instead of hard-coding a guess at each use site.
-function(_wreel_resolve_sdl_target out_var base)
+function(_agnus_resolve_sdl_target out_var base)
     if(TARGET ${base}::${base}-static)
         set(${out_var} ${base}::${base}-static PARENT_SCOPE)
     elseif(TARGET ${base}::${base})
@@ -685,18 +685,18 @@ function(_wreel_resolve_sdl_target out_var base)
     endif()
 endfunction()
 
-_wreel_resolve_sdl_target(WREEL_SDL2_IMAGE_TARGET SDL2_image)
-_wreel_resolve_sdl_target(WREEL_SDL2_TTF_TARGET   SDL2_ttf)
+_agnus_resolve_sdl_target(AGNUS_SDL2_IMAGE_TARGET SDL2_image)
+_agnus_resolve_sdl_target(AGNUS_SDL2_TTF_TARGET   SDL2_ttf)
 
-message(STATUS "SDL2 satellite targets: ${WREEL_SDL2_IMAGE_TARGET}, "
-               "${WREEL_SDL2_TTF_TARGET}")
+message(STATUS "SDL2 satellite targets: ${AGNUS_SDL2_IMAGE_TARGET}, "
+               "${AGNUS_SDL2_TTF_TARGET}")
 
 # ---------------------------------------------------------------------------
 # SDL2_mixer
 # ---------------------------------------------------------------------------
 #
 # Audio is a base requirement, so this is not optional. What IS configurable is
-# the codec set, via WREEL_AUDIO_CODECS (see cmake/ProjectOptions.cmake).
+# the codec set, via AGNUS_AUDIO_CODECS (see cmake/ProjectOptions.cmake).
 #
 # An important property that makes the tiers cheap: SDL2_mixer dispatches on file
 # type at load time, so a compiled-in decoder that never sees a matching file
@@ -712,7 +712,7 @@ message(STATUS "SDL2 satellite targets: ${WREEL_SDL2_IMAGE_TARGET}, "
 
 set(SDL2MIXER_DEPS_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL2MIXER_SAMPLES     OFF CACHE BOOL "" FORCE)
-set(SDL2MIXER_INSTALL     ${_wreel_dep_install} CACHE BOOL "" FORCE)
+set(SDL2MIXER_INSTALL     ${_agnus_dep_install} CACHE BOOL "" FORCE)
 set(SDL2MIXER_VENDORED    ON  CACHE BOOL "" FORCE)
 
 # Uncompressed WAV for sound effects: no decode cost at all. Always on.
@@ -746,15 +746,15 @@ set(SDL2MIXER_CMD     OFF CACHE BOOL "" FORCE)
 # Tiered codecs. Every decoder selected here is header-only or vendored, so no
 # tier adds an external dependency:
 #   stb_vorbis (Ogg), minimp3 (MP3), dr_flac (FLAC), libxmp (tracker).
-if(WREEL_AUDIO_CODECS STREQUAL "minimal")
+if(AGNUS_AUDIO_CODECS STREQUAL "minimal")
     set(SDL2MIXER_VORBIS ""  CACHE STRING "" FORCE)
     set(SDL2MIXER_MP3    OFF CACHE BOOL "" FORCE)
     set(SDL2MIXER_FLAC   OFF CACHE BOOL "" FORCE)
-elseif(WREEL_AUDIO_CODECS STREQUAL "standard")
+elseif(AGNUS_AUDIO_CODECS STREQUAL "standard")
     set(SDL2MIXER_VORBIS "STB" CACHE STRING "" FORCE)
     set(SDL2MIXER_MP3    OFF CACHE BOOL "" FORCE)
     set(SDL2MIXER_FLAC   OFF CACHE BOOL "" FORCE)
-elseif(WREEL_AUDIO_CODECS STREQUAL "full")
+elseif(AGNUS_AUDIO_CODECS STREQUAL "full")
     set(SDL2MIXER_VORBIS "STB" CACHE STRING "" FORCE)
     set(SDL2MIXER_MP3          ON  CACHE BOOL "" FORCE)
     set(SDL2MIXER_MP3_MINIMP3  ON  CACHE BOOL "" FORCE)
@@ -764,18 +764,18 @@ elseif(WREEL_AUDIO_CODECS STREQUAL "full")
     set(SDL2MIXER_FLAC_LIBFLAC OFF CACHE BOOL "" FORCE)
 endif()
 
-message(STATUS "SDL2_mixer: pinned ${WREEL_PIN_SDL2_MIXER}, "
-               "codec tier '${WREEL_AUDIO_CODECS}'")
+message(STATUS "SDL2_mixer: pinned ${AGNUS_PIN_SDL2_MIXER}, "
+               "codec tier '${AGNUS_AUDIO_CODECS}'")
 
 FetchContent_Declare(SDL2_mixer
     GIT_REPOSITORY https://github.com/libsdl-org/SDL_mixer.git
-    GIT_TAG        ${WREEL_PIN_SDL2_MIXER}
+    GIT_TAG        ${AGNUS_PIN_SDL2_MIXER}
     GIT_SHALLOW    TRUE
     GIT_SUBMODULES "external/libxmp")
 FetchContent_MakeAvailable(SDL2_mixer)
 
-_wreel_resolve_sdl_target(WREEL_SDL2_MIXER_TARGET SDL2_mixer)
-message(STATUS "SDL2_mixer target: ${WREEL_SDL2_MIXER_TARGET}")
+_agnus_resolve_sdl_target(AGNUS_SDL2_MIXER_TARGET SDL2_mixer)
+message(STATUS "SDL2_mixer target: ${AGNUS_SDL2_MIXER_TARGET}")
 
 # ---------------------------------------------------------------------------
 # nlohmann/json
@@ -786,12 +786,12 @@ message(STATUS "SDL2_mixer target: ${WREEL_SDL2_MIXER_TARGET}")
 # spans this project's GCC 8.3 floor. See docs/TARGETS.md § "JSON".
 
 set(JSON_BuildTests   OFF CACHE INTERNAL "")
-set(JSON_Install      ${_wreel_dep_install} CACHE INTERNAL "")
+set(JSON_Install      ${_agnus_dep_install} CACHE INTERNAL "")
 set(JSON_MultipleHeaders OFF CACHE INTERNAL "")
 
 FetchContent_Declare(nlohmann_json
     GIT_REPOSITORY https://github.com/nlohmann/json.git
-    GIT_TAG        ${WREEL_PIN_JSON}
+    GIT_TAG        ${AGNUS_PIN_JSON}
     GIT_SHALLOW    TRUE)
 FetchContent_MakeAvailable(nlohmann_json)
 
@@ -807,7 +807,7 @@ FetchContent_MakeAvailable(nlohmann_json)
 #
 # Access goes behind the util::xml facade in include/util/xml.hpp; pugi:: does
 # not appear in any project signature, which is why this links PRIVATE to
-# wreel_util rather than PUBLIC.
+# agnus_util rather than PUBLIC.
 
 # XPath is roughly a third of pugixml's footprint and nothing here needs it:
 # Sparrow is one element type under one root, and TMX is addressed by walking
@@ -827,13 +827,13 @@ set(PUGIXML_NO_STL       OFF CACHE BOOL "" FORCE)
 set(PUGIXML_WCHAR_MODE   OFF CACHE BOOL "" FORCE)
 
 # pugixml's install rules default ON, unlike nlohmann/json's, so this sets them
-# explicitly (see _wreel_dep_install above). None uses the `runtime` component the
+# explicitly (see _agnus_dep_install above). None uses the `runtime` component the
 # bundles are built from.
-set(PUGIXML_INSTALL      ${_wreel_dep_install} CACHE BOOL "" FORCE)
+set(PUGIXML_INSTALL      ${_agnus_dep_install} CACHE BOOL "" FORCE)
 
 FetchContent_Declare(pugixml
     GIT_REPOSITORY https://github.com/zeux/pugixml.git
-    GIT_TAG        ${WREEL_PIN_PUGIXML}
+    GIT_TAG        ${AGNUS_PIN_PUGIXML}
     GIT_SHALLOW    TRUE)
 FetchContent_MakeAvailable(pugixml)
 
@@ -859,11 +859,11 @@ FetchContent_MakeAvailable(pugixml)
 # See planning/2026-07-26-gfx-renderer-and-gles2/.
 
 set(GLM_BUILD_TESTS   OFF CACHE BOOL "" FORCE)
-set(GLM_BUILD_INSTALL ${_wreel_dep_install} CACHE BOOL "" FORCE)
+set(GLM_BUILD_INSTALL ${_agnus_dep_install} CACHE BOOL "" FORCE)
 
 FetchContent_Declare(glm
     GIT_REPOSITORY https://github.com/g-truc/glm.git
-    GIT_TAG        ${WREEL_PIN_GLM}
+    GIT_TAG        ${AGNUS_PIN_GLM}
     GIT_SHALLOW    TRUE)
 FetchContent_MakeAvailable(glm)
 
@@ -875,13 +875,13 @@ FetchContent_MakeAvailable(glm)
 # googletest here. Both of those are compiled libraries that would need building
 # inside all five toolchain containers.
 
-if(WREEL_BUILD_TESTS)
+if(AGNUS_BUILD_TESTS)
     set(DOCTEST_WITH_TESTS OFF CACHE BOOL "" FORCE)
     set(DOCTEST_NO_INSTALL ON  CACHE BOOL "" FORCE)
 
     FetchContent_Declare(doctest
         GIT_REPOSITORY https://github.com/doctest/doctest.git
-        GIT_TAG        ${WREEL_PIN_DOCTEST}
+        GIT_TAG        ${AGNUS_PIN_DOCTEST}
         GIT_SHALLOW    TRUE)
     FetchContent_MakeAvailable(doctest)
 endif()
@@ -893,13 +893,13 @@ endif()
 # There is deliberately no find_package(OpenGL), GLEW or GLU here any more.
 #
 # Nothing in the project links a GL library. gfx::gles2 resolves its entry points
-# with SDL_GL_GetProcAddress and wreel-probe does the same for the two it reports
+# with SDL_GL_GetProcAddress and agnus-probe does the same for the two it reports
 # with, so the only thing that has to be true is that SDL2 was built with GL/GLES
 # support — which cmake/Dependencies.cmake decides above from
-# WREEL_TARGET_HAS_GPU.
+# AGNUS_TARGET_HAS_GPU.
 #
 # The removed block found GLEW and GLU for the 2016 fixed-function backend, and
-# desktop OpenGL for wreel-probe. Requiring the latter is what compiled the probe's
+# desktop OpenGL for agnus-probe. Requiring the latter is what compiled the probe's
 # GL report *out* on rk3326 and h700: find_package(OpenGL) fails in Debian's cross
 # environment, so the two targets the report matters most for could never produce
 # one.

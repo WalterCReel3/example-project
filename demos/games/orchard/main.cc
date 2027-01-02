@@ -9,10 +9,10 @@
 
 #include <SDL.h>
 
-#include <wreel/app/cli.hpp>
-#include <wreel/app/guard.hpp>
-#include <wreel/app/log.hpp>
-#include <wreel/util/logging.hpp>
+#include <agnus/app/cli.hpp>
+#include <agnus/app/guard.hpp>
+#include <agnus/app/log.hpp>
+#include <agnus/util/logging.hpp>
 
 #include "demo.hpp"
 
@@ -106,7 +106,7 @@ int main(int argc, char** argv)
     SDL_GetVersion(&linked);
     util::log_info("orchard %s [target %s], compiler %s, SDL %d.%d.%d "
                    "compiled, %d.%d.%d linked",
-                   WREEL_VERSION, WREEL_TARGET_ID, __VERSION__, compiled.major,
+                   AGNUS_VERSION, AGNUS_TARGET_ID, __VERSION__, compiled.major,
                    compiled.minor, compiled.patch, linked.major, linked.minor,
                    linked.patch);
 

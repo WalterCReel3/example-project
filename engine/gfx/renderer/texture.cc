@@ -1,13 +1,13 @@
-#include <wreel/gfx/renderer/texture.hpp>
+#include <agnus/gfx/renderer/texture.hpp>
 
-#include <wreel/util/algorithm.hpp>
+#include <agnus/util/algorithm.hpp>
 
 #include <SDL.h>
 
 #include <stdexcept>
 #include <utility>
 
-#include <wreel/gfx/renderer/context.hpp>
+#include <agnus/gfx/renderer/context.hpp>
 
 namespace gfx
 {

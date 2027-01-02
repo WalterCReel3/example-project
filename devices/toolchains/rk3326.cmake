@@ -6,7 +6,7 @@
 #
 # See aarch64-handheld.cmake for the compile-check vs shippable distinction.
 
-set(WREEL_TARGET_ID "rk3326")
-set(WREEL_SOC_TUNE  "cortex-a35")
+set(AGNUS_TARGET_ID "rk3326")
+set(AGNUS_SOC_TUNE  "cortex-a35")
 
 include("${CMAKE_CURRENT_LIST_DIR}/aarch64-handheld.cmake")
