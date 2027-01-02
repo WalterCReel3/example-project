@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include <gfx/renderer/layer.hpp>
+#include <wreel/gfx/renderer/layer.hpp>
 
 //============================================================================
 //

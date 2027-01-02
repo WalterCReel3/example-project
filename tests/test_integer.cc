@@ -14,7 +14,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <util/integer.hpp>
+#include <wreel/util/integer.hpp>
 
 #include <cmath>
 #include <cstdint>

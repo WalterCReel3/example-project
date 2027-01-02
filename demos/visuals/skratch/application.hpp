@@ -6,14 +6,14 @@
 #include <SDL.h>
 #include <SDL_ttf.h>
 
-#include <gfx/gles2/context.hpp>
-#include <gfx/gles2/mesh_buffer.hpp>
-#include <gfx/gles2/program.hpp>
-#include <gfx/gles2/sprite_renderer.hpp>
-#include <gfx/system.hpp>
+#include <wreel/gfx/gles2/context.hpp>
+#include <wreel/gfx/gles2/mesh_buffer.hpp>
+#include <wreel/gfx/gles2/program.hpp>
+#include <wreel/gfx/gles2/sprite_renderer.hpp>
+#include <wreel/gfx/system.hpp>
 
-#include <rig/timing.hpp>
-#include <util/nocopy.hpp>
+#include <wreel/rig/timing.hpp>
+#include <wreel/util/nocopy.hpp>
 
 #include "camera.hpp"
 #include "input.hpp"

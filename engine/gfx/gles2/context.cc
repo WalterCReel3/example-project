@@ -1,10 +1,10 @@
-#include <gfx/gles2/context.hpp>
+#include <wreel/gfx/gles2/context.hpp>
 
-#include <util/algorithm.hpp>
+#include <wreel/util/algorithm.hpp>
 
-#include <gfx/gles2/api.hpp>
+#include <wreel/gfx/gles2/api.hpp>
 
-#include <util/logging.hpp>
+#include <wreel/util/logging.hpp>
 
 #include <SDL.h>
 

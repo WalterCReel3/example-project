@@ -1,4 +1,4 @@
-#include <rig/mappings.hpp>
+#include <wreel/rig/mappings.hpp>
 
 // Allwinner H700: RG35XX Plus/H/SP/2024, RG40XX, RG28XX.
 //
@@ -9,9 +9,10 @@
 //
 // It may also stay empty. SDL builds a mapping by itself for an evdev device
 // that reports BTN_SOUTH, so a firmware whose input driver follows the Linux
-// gamepad specification needs no entry; see include/rig/mappings.hpp. What the
-// device decides is whether `wreel-probe --input` prints "controller  yes" for
-// the pad with no help from here.
+// gamepad specification needs no entry; see
+// engine/rig/include/wreel/rig/mappings.hpp. What the device decides is whether
+// `wreel-probe --input` prints "controller  yes" for the pad with no help from
+// here.
 //
 // To add an entry: run `wreel-probe --input` on the device, write the string
 // from its output, confirm every button lands, and record the firmware and

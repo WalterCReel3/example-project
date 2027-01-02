@@ -45,7 +45,7 @@ add_library(wreel::rig ALIAS wreel_rig)
 wreel_set_target_defaults(wreel_rig)
 
 target_include_directories(wreel_rig PUBLIC
-    "$<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/include>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 
 # SDL2 is PUBLIC rather than PRIVATE, unlike SDL2_mixer in wreel::audio. That

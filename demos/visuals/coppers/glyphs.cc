@@ -5,10 +5,10 @@
 #include <cmath>
 #include <stdexcept>
 
-#include <loaders/image.hpp>
-#include <util/ascii.hpp>
-#include <util/format.hpp>
-#include <util/logging.hpp>
+#include <wreel/loaders/image.hpp>
+#include <wreel/util/ascii.hpp>
+#include <wreel/util/format.hpp>
+#include <wreel/util/logging.hpp>
 
 namespace coppers
 {

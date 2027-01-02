@@ -1,7 +1,7 @@
 #include <cmath>
 
-#include <gfx/renderer/layer.hpp>
-#include <rig/timing.hpp>
+#include <wreel/gfx/renderer/layer.hpp>
+#include <wreel/rig/timing.hpp>
 
 #include "scroller.hpp"
 

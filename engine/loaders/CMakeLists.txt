@@ -19,7 +19,7 @@ add_library(wreel::loaders ALIAS wreel_loaders)
 wreel_set_target_defaults(wreel_loaders)
 
 target_include_directories(wreel_loaders PUBLIC
-    "$<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/include>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 
 target_link_libraries(wreel_loaders

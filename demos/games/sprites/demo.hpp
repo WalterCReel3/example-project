@@ -4,14 +4,14 @@
 #include <string>
 #include <vector>
 
-#include <game/entities.hpp>
-#include <gfx/animation.hpp>
-#include <gfx/atlas.hpp>
-#include <gfx/renderer/context.hpp>
-#include <gfx/system.hpp>
-#include <gfx/tilemap.hpp>
-#include <rig/input.hpp>
-#include <rig/timing.hpp>
+#include <wreel/game/entities.hpp>
+#include <wreel/gfx/animation.hpp>
+#include <wreel/gfx/atlas.hpp>
+#include <wreel/gfx/renderer/context.hpp>
+#include <wreel/gfx/system.hpp>
+#include <wreel/gfx/tilemap.hpp>
+#include <wreel/rig/input.hpp>
+#include <wreel/rig/timing.hpp>
 
 //============================================================================
 //

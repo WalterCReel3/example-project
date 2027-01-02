@@ -1,4 +1,4 @@
-#include <game/camera.hpp>
+#include <wreel/game/camera.hpp>
 
 #include <cmath>
 

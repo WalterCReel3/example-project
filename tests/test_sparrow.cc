@@ -15,8 +15,8 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <loaders/sparrow.hpp>
-#include <posix/errors.hpp>
+#include <wreel/loaders/sparrow.hpp>
+#include <wreel/posix/errors.hpp>
 
 #include <cstdio>
 #include <string>

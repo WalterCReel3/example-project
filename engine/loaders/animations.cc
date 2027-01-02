@@ -1,8 +1,8 @@
-#include <loaders/animations.hpp>
+#include <wreel/loaders/animations.hpp>
 
-#include <util/format.hpp>
-#include <util/logging.hpp>
-#include <util/xml.hpp>
+#include <wreel/util/format.hpp>
+#include <wreel/util/logging.hpp>
+#include <wreel/util/xml.hpp>
 
 namespace loaders
 {

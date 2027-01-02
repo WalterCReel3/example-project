@@ -1,6 +1,6 @@
-#include <gfx/system.hpp>
+#include <wreel/gfx/system.hpp>
 
-#include <util/logging.hpp>
+#include <wreel/util/logging.hpp>
 
 #include <SDL.h>
 #include <SDL_image.h>

@@ -31,9 +31,9 @@
 
 #include "temp_path.hpp"
 
-#include <gfx/renderer/context.hpp>
-#include <gfx/renderer/layer.hpp>
-#include <gfx/system.hpp>
+#include <wreel/gfx/renderer/context.hpp>
+#include <wreel/gfx/renderer/layer.hpp>
+#include <wreel/gfx/system.hpp>
 
 #include <SDL.h>
 

@@ -43,13 +43,14 @@ add_library(wreel::gfx ALIAS wreel_gfx)
 wreel_set_target_defaults(wreel_gfx)
 
 target_include_directories(wreel_gfx PUBLIC
-    "$<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/include>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 
-# glm is PUBLIC, unlike pugixml under wreel_util: include/gfx/types.hpp names
-# glm::vec3 in gfx::Mesh, so every consumer of a Mesh needs the headers. That is
-# the deliberate exception to "wrap it, don't spread it" recorded in
-# docs/TARGETS.md — a maths vector is a value type, not a subsystem.
+# glm is PUBLIC, unlike pugixml under wreel_util:
+# engine/gfx/include/wreel/gfx/types.hpp names glm::vec3 in gfx::Mesh, so every
+# consumer of a Mesh needs the headers. That is the deliberate exception to
+# "wrap it, don't spread it" recorded in docs/TARGETS.md — a maths vector is a
+# value type, not a subsystem.
 target_link_libraries(wreel_gfx
     PUBLIC  wreel::util
             glm::glm
@@ -64,12 +65,13 @@ target_compile_definitions(wreel_gfx PUBLIC
 
 # No GL library is linked, deliberately. gfx/gles2/api.cc resolves every entry
 # point with SDL_GL_GetProcAddress, so nothing here gains a libGLESv2 soname
-# dependency. Three reasons, in include/gfx/gles2/api.hpp: a DT_NEEDED on GLESv2
-# would stop a 2D-only binary starting on a device with no GLES blob, since both
-# renderers live in this one library; handheld firmwares put their vendor blobs
-# where only SDL_GL_LoadLibrary knows to look; and Debian's aarch64 sysroot has no
-# libGLESv2.so at all, so linking would break the cross compile-check that is the
-# only verification available before hardware.
+# dependency. Three reasons, in engine/gfx/include/wreel/gfx/gles2/api.hpp: a
+# DT_NEEDED on GLESv2 would stop a 2D-only binary starting on a device with no
+# GLES blob, since both renderers live in this one library; handheld firmwares
+# put their vendor blobs where only SDL_GL_LoadLibrary knows to look; and
+# Debian's aarch64 sysroot has no libGLESv2.so at all, so linking would break
+# the cross compile-check that is the only verification available before
+# hardware.
 if(WREEL_ENABLE_GLES2)
     target_compile_definitions(wreel_gfx PUBLIC WREEL_GFX_GLES2=1)
 endif()

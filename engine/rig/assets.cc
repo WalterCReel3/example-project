@@ -1,4 +1,4 @@
-#include <rig/assets.hpp>
+#include <wreel/rig/assets.hpp>
 
 #include <SDL.h>
 
@@ -6,7 +6,7 @@
 
 #include <cstdlib>
 
-#include <util/logging.hpp>
+#include <wreel/util/logging.hpp>
 
 namespace rig
 {
@@ -31,7 +31,8 @@ bool is_directory(const std::string& path)
     // Plain ::stat rather than posix::wrap(): a missing directory is the
     // expected outcome of probing for one, not an exceptional condition, and
     // the typed-exception machinery would turn ordinary control flow into a
-    // throw. That is the distinction include/posix/errors.hpp draws.
+    // throw. That is the distinction
+    // engine/posix/include/wreel/posix/errors.hpp draws.
     struct stat info;
     if (::stat(path.c_str(), &info) != 0) {
         return false;

@@ -1,7 +1,7 @@
-#include <gfx/gles2/api.hpp>
+#include <wreel/gfx/gles2/api.hpp>
 
-#include <util/format.hpp>
-#include <util/logging.hpp>
+#include <wreel/util/format.hpp>
+#include <wreel/util/logging.hpp>
 
 #include <SDL.h>
 

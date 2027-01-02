@@ -1,4 +1,4 @@
-#include <gfx/atlas.hpp>
+#include <wreel/gfx/atlas.hpp>
 
 #include <SDL.h>
 
@@ -7,7 +7,7 @@
 #include <stdexcept>
 #include <string>
 
-#include <util/algorithm.hpp>
+#include <wreel/util/algorithm.hpp>
 
 namespace gfx
 {

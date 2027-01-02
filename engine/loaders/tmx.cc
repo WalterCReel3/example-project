@@ -1,10 +1,10 @@
-#include <loaders/tmx.hpp>
+#include <wreel/loaders/tmx.hpp>
 
-#include <util/ascii.hpp>
-#include <util/algorithm.hpp>
-#include <util/format.hpp>
-#include <util/number.hpp>
-#include <util/xml.hpp>
+#include <wreel/util/ascii.hpp>
+#include <wreel/util/algorithm.hpp>
+#include <wreel/util/format.hpp>
+#include <wreel/util/number.hpp>
+#include <wreel/util/xml.hpp>
 
 #include <cstdlib>
 

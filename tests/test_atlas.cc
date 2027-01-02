@@ -25,10 +25,10 @@
 
 #include "temp_path.hpp"
 
-#include <gfx/atlas.hpp>
-#include <gfx/system.hpp>
-#include <loaders/image.hpp>
-#include <loaders/sparrow.hpp>
+#include <wreel/gfx/atlas.hpp>
+#include <wreel/gfx/system.hpp>
+#include <wreel/loaders/image.hpp>
+#include <wreel/loaders/sparrow.hpp>
 
 #include <SDL.h>
 

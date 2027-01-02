@@ -1,4 +1,4 @@
-#include <audio/device.hpp>
+#include <wreel/audio/device.hpp>
 
 #include <SDL.h>
 #include <SDL_mixer.h>
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include <util/logging.hpp>
+#include <wreel/util/logging.hpp>
 
 namespace audio
 {

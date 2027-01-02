@@ -1,6 +1,6 @@
 #pragma once
 
-#include <game/collide.hpp>
+#include <wreel/game/collide.hpp>
 
 //============================================================================
 //

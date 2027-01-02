@@ -1,10 +1,10 @@
-#include <loaders/obj.hpp>
+#include <wreel/loaders/obj.hpp>
 
-#include <util/file.hpp>
-#include <util/format.hpp>
-#include <util/io.hpp>
-#include <util/number.hpp>
-#include <util/string.hpp>
+#include <wreel/util/file.hpp>
+#include <wreel/util/format.hpp>
+#include <wreel/util/io.hpp>
+#include <wreel/util/number.hpp>
+#include <wreel/util/string.hpp>
 
 #include <string>
 #include <vector>

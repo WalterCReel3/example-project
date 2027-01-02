@@ -28,7 +28,7 @@
 #include <algorithm>
 #include <cstdlib>
 
-#include <util/format.hpp>
+#include <wreel/util/format.hpp>
 
 namespace diag
 {

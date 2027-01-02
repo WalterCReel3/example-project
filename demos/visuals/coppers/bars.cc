@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include <gfx/renderer/layer.hpp>
+#include <wreel/gfx/renderer/layer.hpp>
 
 namespace coppers
 {

@@ -69,11 +69,16 @@ include(Dependencies)
 # ---------------------------------------------------------------------------
 # Components
 #
-# Flat module directories, one static library each, public headers hoisted into
-# include/<module>/. Dependencies run one way:
-#     demo -> loaders -> util -> posix
-#          -> rig     -> util
-#          -> game    -> gfx  -> util
+# One static library per engine module in engine/<module>/, each exporting only
+# its own headers from engine/<module>/include/wreel/<module>/, so a target sees
+# the headers of what it links and no more. demos/ holds the programs built on
+# the engine and devices/ the per-device probes, toolchains and packaging.
+# Dependencies run one way:
+#     posix <- util <- rig
+#                   <- audio
+#                   <- gfx <- loaders
+#                          <- game
+#     demos link any of the above
 # ---------------------------------------------------------------------------
 
 add_subdirectory(engine/posix)

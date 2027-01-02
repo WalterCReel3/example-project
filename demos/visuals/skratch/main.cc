@@ -12,8 +12,8 @@
 
 #include <SDL.h>
 
-#include <rig/assets.hpp>
-#include <util/logging.hpp>
+#include <wreel/rig/assets.hpp>
+#include <wreel/util/logging.hpp>
 
 #include <cstdio>
 #include <exception>

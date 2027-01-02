@@ -2,13 +2,13 @@
 
 #include <SDL.h>
 
-#include <loaders/animations.hpp>
-#include <loaders/image.hpp>
-#include <loaders/sparrow.hpp>
-#include <loaders/tmx.hpp>
-#include <rig/assets.hpp>
-#include <util/format.hpp>
-#include <util/logging.hpp>
+#include <wreel/loaders/animations.hpp>
+#include <wreel/loaders/image.hpp>
+#include <wreel/loaders/sparrow.hpp>
+#include <wreel/loaders/tmx.hpp>
+#include <wreel/rig/assets.hpp>
+#include <wreel/util/format.hpp>
+#include <wreel/util/logging.hpp>
 
 #include <algorithm>
 #include <cstdio>

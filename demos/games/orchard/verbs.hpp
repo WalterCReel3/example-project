@@ -1,6 +1,6 @@
 #pragma once
 
-#include <rig/input.hpp>
+#include <wreel/rig/input.hpp>
 
 //============================================================================
 //

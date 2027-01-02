@@ -1,11 +1,11 @@
 #include "application.hpp"
 
-#include <gfx/gles2/texture.hpp>
-#include <gfx/types.hpp>
-#include <loaders/obj.hpp>
-#include <rig/assets.hpp>
-#include <util/format.hpp>
-#include <util/logging.hpp>
+#include <wreel/gfx/gles2/texture.hpp>
+#include <wreel/gfx/types.hpp>
+#include <wreel/loaders/obj.hpp>
+#include <wreel/rig/assets.hpp>
+#include <wreel/util/format.hpp>
+#include <wreel/util/logging.hpp>
 
 #include <glm/gtc/matrix_transform.hpp>
 

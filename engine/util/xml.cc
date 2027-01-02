@@ -1,8 +1,8 @@
-#include <util/xml.hpp>
+#include <wreel/util/xml.hpp>
 
-#include <util/format.hpp>
-#include <util/io.hpp>
-#include <util/number.hpp>
+#include <wreel/util/format.hpp>
+#include <wreel/util/io.hpp>
+#include <wreel/util/number.hpp>
 
 #include <pugixml.hpp>
 

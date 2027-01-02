@@ -12,20 +12,20 @@
 #include <SDL.h>
 #include <SDL_ttf.h>
 
-#include <audio/device.hpp>
-#include <audio/music.hpp>
-#include <gfx/gles2/context.hpp>
-#include <gfx/gles2/mesh_buffer.hpp>
-#include <gfx/gles2/program.hpp>
-#include <gfx/gles2/sprite_renderer.hpp>
-#include <gfx/gles2/texture.hpp>
-#include <gfx/system.hpp>
-#include <gfx/types.hpp>
-#include <rig/assets.hpp>
-#include <rig/input.hpp>
-#include <rig/timing.hpp>
-#include <util/logging.hpp>
-#include <util/number.hpp>
+#include <wreel/audio/device.hpp>
+#include <wreel/audio/music.hpp>
+#include <wreel/gfx/gles2/context.hpp>
+#include <wreel/gfx/gles2/mesh_buffer.hpp>
+#include <wreel/gfx/gles2/program.hpp>
+#include <wreel/gfx/gles2/sprite_renderer.hpp>
+#include <wreel/gfx/gles2/texture.hpp>
+#include <wreel/gfx/system.hpp>
+#include <wreel/gfx/types.hpp>
+#include <wreel/rig/assets.hpp>
+#include <wreel/rig/input.hpp>
+#include <wreel/rig/timing.hpp>
+#include <wreel/util/logging.hpp>
+#include <wreel/util/number.hpp>
 
 #include <glm/vec4.hpp>
 

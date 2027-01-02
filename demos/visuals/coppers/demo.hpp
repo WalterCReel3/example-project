@@ -5,11 +5,11 @@
 
 #include <SDL_ttf.h>
 
-#include <gfx/renderer/context.hpp>
-#include <gfx/renderer/layer.hpp>
-#include <gfx/system.hpp>
-#include <rig/input.hpp>
-#include <rig/timing.hpp>
+#include <wreel/gfx/renderer/context.hpp>
+#include <wreel/gfx/renderer/layer.hpp>
+#include <wreel/gfx/system.hpp>
+#include <wreel/rig/input.hpp>
+#include <wreel/rig/timing.hpp>
 
 #include "bars.hpp"
 #include "glyphs.hpp"

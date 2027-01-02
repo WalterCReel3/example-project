@@ -14,7 +14,7 @@ add_library(wreel::audio ALIAS wreel_audio)
 wreel_set_target_defaults(wreel_audio)
 
 target_include_directories(wreel_audio PUBLIC
-    "$<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/include>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 
 # SDL2_mixer is PRIVATE: the facade exists precisely so Mix_* does not leak into

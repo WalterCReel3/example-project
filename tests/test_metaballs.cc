@@ -14,10 +14,10 @@
 
 #include "gles2_fixture.hpp"
 
-#include <gfx/gles2/api.hpp>
-#include <gfx/gles2/mesh_buffer.hpp>
-#include <gfx/gles2/program.hpp>
-#include <gfx/types.hpp>
+#include <wreel/gfx/gles2/api.hpp>
+#include <wreel/gfx/gles2/mesh_buffer.hpp>
+#include <wreel/gfx/gles2/program.hpp>
+#include <wreel/gfx/types.hpp>
 
 #include <glm/vec4.hpp>
 

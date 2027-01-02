@@ -9,12 +9,12 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <game/collide.hpp>
-#include <game/entities.hpp>
-#include <gfx/animation.hpp>
-#include <gfx/atlas.hpp>
-#include <gfx/system.hpp>
-#include <gfx/tilemap.hpp>
+#include <wreel/game/collide.hpp>
+#include <wreel/game/entities.hpp>
+#include <wreel/gfx/animation.hpp>
+#include <wreel/gfx/atlas.hpp>
+#include <wreel/gfx/system.hpp>
+#include <wreel/gfx/tilemap.hpp>
 
 #include <SDL.h>
 

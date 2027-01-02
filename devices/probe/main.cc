@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-#include <audio/device.hpp>
+#include <wreel/audio/device.hpp>
 
 #include "input.hpp"
 

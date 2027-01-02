@@ -1,5 +1,5 @@
-#include <util/logging.hpp>
-#include <loaders/image.hpp>
+#include <wreel/util/logging.hpp>
+#include <wreel/loaders/image.hpp>
 #include <cstdio>
 #include <string>
 #include <stdexcept>

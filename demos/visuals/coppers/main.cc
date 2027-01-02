@@ -11,9 +11,9 @@
 #include <exception>
 #include <string>
 
-#include <rig/assets.hpp>
-#include <util/logging.hpp>
-#include <util/number.hpp>
+#include <wreel/rig/assets.hpp>
+#include <wreel/util/logging.hpp>
+#include <wreel/util/number.hpp>
 
 #include "demo.hpp"
 

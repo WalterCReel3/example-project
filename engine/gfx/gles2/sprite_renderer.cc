@@ -1,8 +1,8 @@
-#include <gfx/gles2/sprite_renderer.hpp>
+#include <wreel/gfx/gles2/sprite_renderer.hpp>
 
-#include <gfx/gles2/api.hpp>
-#include <gfx/gles2/program.hpp>
-#include <gfx/gles2/texture.hpp>
+#include <wreel/gfx/gles2/api.hpp>
+#include <wreel/gfx/gles2/program.hpp>
+#include <wreel/gfx/gles2/texture.hpp>
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/mat4x4.hpp>

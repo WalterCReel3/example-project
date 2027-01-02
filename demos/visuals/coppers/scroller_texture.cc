@@ -2,9 +2,9 @@
 
 #include <cmath>
 
-#include <gfx/renderer/context.hpp>
-#include <gfx/renderer/texture.hpp>
-#include <rig/timing.hpp>
+#include <wreel/gfx/renderer/context.hpp>
+#include <wreel/gfx/renderer/texture.hpp>
+#include <wreel/rig/timing.hpp>
 
 #include "scroller.hpp"
 

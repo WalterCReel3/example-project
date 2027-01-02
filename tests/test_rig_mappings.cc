@@ -26,9 +26,9 @@
 #include <string>
 #include <vector>
 
-#include <rig/input.hpp>
-#include <rig/mappings.hpp>
-#include <util/logging.hpp>
+#include <wreel/rig/input.hpp>
+#include <wreel/rig/mappings.hpp>
+#include <wreel/util/logging.hpp>
 
 namespace
 {

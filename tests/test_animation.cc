@@ -28,12 +28,12 @@
 
 #include "temp_path.hpp"
 
-#include <gfx/animation.hpp>
-#include <gfx/system.hpp>
-#include <loaders/animations.hpp>
-#include <loaders/image.hpp>
-#include <loaders/sparrow.hpp>
-#include <posix/errors.hpp>
+#include <wreel/gfx/animation.hpp>
+#include <wreel/gfx/system.hpp>
+#include <wreel/loaders/animations.hpp>
+#include <wreel/loaders/image.hpp>
+#include <wreel/loaders/sparrow.hpp>
+#include <wreel/posix/errors.hpp>
 
 #include <SDL.h>
 

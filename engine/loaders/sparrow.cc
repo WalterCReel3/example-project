@@ -1,7 +1,7 @@
-#include <loaders/sparrow.hpp>
+#include <wreel/loaders/sparrow.hpp>
 
-#include <util/format.hpp>
-#include <util/xml.hpp>
+#include <wreel/util/format.hpp>
+#include <wreel/util/xml.hpp>
 
 #include <utility>
 

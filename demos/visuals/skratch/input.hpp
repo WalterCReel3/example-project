@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <vector>
 #include <SDL.h>
-#include <util/nocopy.hpp>
+#include <wreel/util/nocopy.hpp>
 
 class InputState
 {

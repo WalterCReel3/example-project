@@ -29,13 +29,13 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <game/collide.hpp>
-#include <game/level.hpp>
-#include <gfx/system.hpp>
-#include <gfx/tilemap.hpp>
-#include <loaders/image.hpp>
-#include <loaders/tmx.hpp>
-#include <posix/errors.hpp>
+#include <wreel/game/collide.hpp>
+#include <wreel/game/level.hpp>
+#include <wreel/gfx/system.hpp>
+#include <wreel/gfx/tilemap.hpp>
+#include <wreel/loaders/image.hpp>
+#include <wreel/loaders/tmx.hpp>
+#include <wreel/posix/errors.hpp>
 
 #include <SDL.h>
 

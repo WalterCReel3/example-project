@@ -1,4 +1,4 @@
-#include <game/entities.hpp>
+#include <wreel/game/entities.hpp>
 
 #include <algorithm>
 #include <cmath>

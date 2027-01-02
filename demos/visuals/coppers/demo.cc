@@ -8,9 +8,9 @@
 #include <stdexcept>
 #include <vector>
 
-#include <rig/assets.hpp>
-#include <util/format.hpp>
-#include <util/logging.hpp>
+#include <wreel/rig/assets.hpp>
+#include <wreel/util/format.hpp>
+#include <wreel/util/logging.hpp>
 
 #include "greetz.hpp"
 

@@ -35,7 +35,7 @@ add_library(wreel::game ALIAS wreel_game)
 wreel_set_target_defaults(wreel_game)
 
 target_include_directories(wreel_game PUBLIC
-    "$<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/include>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 
 # gfx is PUBLIC because it is in this module's interface, not merely its

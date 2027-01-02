@@ -4,9 +4,9 @@
 
 #include <string>
 
-#include <audio/device.hpp>
-#include <gfx/renderer/context.hpp>
-#include <util/format.hpp>
+#include <wreel/audio/device.hpp>
+#include <wreel/gfx/renderer/context.hpp>
+#include <wreel/util/format.hpp>
 
 namespace coppers
 {

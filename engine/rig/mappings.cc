@@ -1,4 +1,4 @@
-#include <rig/mappings.hpp>
+#include <wreel/rig/mappings.hpp>
 
 #include <SDL.h>
 
@@ -9,8 +9,8 @@
 #include <utility>
 #include <vector>
 
-#include <rig/assets.hpp>
-#include <util/logging.hpp>
+#include <wreel/rig/assets.hpp>
+#include <wreel/util/logging.hpp>
 
 namespace rig
 {

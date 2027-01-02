@@ -1,4 +1,4 @@
-#include <rig/mappings.hpp>
+#include <wreel/rig/mappings.hpp>
 
 // The table for every target that has no file of its own in this directory:
 // empty, so rig::apply_mappings() adds nothing from it and the SDL database,

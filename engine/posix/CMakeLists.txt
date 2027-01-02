@@ -9,7 +9,7 @@ add_library(wreel::posix ALIAS wreel_posix)
 wreel_set_target_defaults(wreel_posix)
 
 target_include_directories(wreel_posix PUBLIC
-    "$<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/include>"
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 
 set_target_properties(wreel_posix PROPERTIES

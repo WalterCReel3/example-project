@@ -16,9 +16,9 @@
 
 #include "audio_driver.hpp"
 
-#include <audio/device.hpp>
-#include <audio/music.hpp>
-#include <audio/sound.hpp>
+#include <wreel/audio/device.hpp>
+#include <wreel/audio/music.hpp>
+#include <wreel/audio/sound.hpp>
 
 #include <algorithm>
 #include <cmath>

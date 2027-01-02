@@ -13,8 +13,8 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <gfx/renderer/types.hpp>
-#include <util/algorithm.hpp>
+#include <wreel/gfx/renderer/types.hpp>
+#include <wreel/util/algorithm.hpp>
 
 #include <string>
 #include <vector>

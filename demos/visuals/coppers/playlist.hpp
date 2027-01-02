@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 
-#include <audio/device.hpp>
-#include <audio/music.hpp>
+#include <wreel/audio/device.hpp>
+#include <wreel/audio/music.hpp>
 
 //============================================================================
 //

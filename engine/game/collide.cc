@@ -1,6 +1,6 @@
-#include <game/collide.hpp>
+#include <wreel/game/collide.hpp>
 
-#include <util/integer.hpp>
+#include <wreel/util/integer.hpp>
 
 #include <cmath>
 

@@ -29,10 +29,10 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <game/collide.hpp>
-#include <game/level.hpp>
-#include <loaders/tmx.hpp>
-#include <rig/assets.hpp>
+#include <wreel/game/collide.hpp>
+#include <wreel/game/level.hpp>
+#include <wreel/loaders/tmx.hpp>
+#include <wreel/rig/assets.hpp>
 
 #include "../demos/games/orchard/actors.hpp"
 #include "../demos/games/orchard/cues.hpp"

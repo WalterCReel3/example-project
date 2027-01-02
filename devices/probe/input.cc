@@ -25,8 +25,8 @@
 #include <utility>
 #include <vector>
 
-#include <rig/mappings.hpp>
-#include <util/logging.hpp>
+#include <wreel/rig/mappings.hpp>
+#include <wreel/util/logging.hpp>
 
 namespace
 {

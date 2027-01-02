@@ -1,4 +1,4 @@
-// include/util/string.hpp — tokenizers and line iteration.
+// engine/util/include/wreel/util/string.hpp — tokenizers and line iteration.
 //
 // This is the highest-value test file in the tree. string.hpp is 688 lines, a
 // fifth of the codebase, and it MUST change for C++17: it is built on
@@ -15,7 +15,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <util/string.hpp>
+#include <wreel/util/string.hpp>
 
 #include <string>
 #include <vector>
