@@ -110,10 +110,14 @@ if [[ -d $cache ]]; then
     echo "dependency cache: $cache (mounted read-only)"
     # The comparison cmake/Dependencies.cmake makes at configure, with the
     # extraction scripts/fetch-deps-cache.sh uses, so a stale cache fails here
-    # in seconds and not after the image build.
+    # in seconds and not after the image build. As there, the project prefix of
+    # a name (`AGNUS_PIN_`, or the `WREEL_PIN_` of a cache stamped before the
+    # rename) is dropped from both sides: the dependency set and the tags must
+    # match, the prefix need not.
+    strip_pin_prefix() { sed -E 's/^[A-Z0-9]+_PIN_//' | sort; }
     pins_want=$(sed -n 's/^set(\(AGNUS_PIN_[A-Z0-9_]*\)[[:space:]]*"\([^"]*\)").*/\1=\2/p' \
-        cmake/Dependencies.cmake | sort)
-    pins_have=$(sort "$cache/PINS" 2>/dev/null || true)
+        cmake/Dependencies.cmake | strip_pin_prefix)
+    pins_have=$(strip_pin_prefix 2>/dev/null <"$cache/PINS" || true)
     if [[ $pins_want != "$pins_have" ]]; then
         echo "the dependency cache $cache is missing, incomplete, or was populated for other pins than cmake/Dependencies.cmake names." >&2
         echo "refresh it on the host, with network, and run this again:" >&2
