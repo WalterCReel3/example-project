@@ -853,7 +853,7 @@ further than `gfx` itself:
 | engine tests (a demo's tests follow the demo) | built | built |
 
 `skratch`, `metaballs` and `marchingcubes` are the only things here that need `gles2`. Until
-2026-07-27 `skratch`'s requirement was expressed as `AGNUS_BUILD_DEMOS=OFF` — which switched off *all*
+2026-07-27 `skratch`'s requirement was expressed as `WREEL_BUILD_DEMOS=OFF` — which switched off *all*
 demos on exactly the targets where a `gfx::renderer` demo is most wanted. The
 requirement now sits on `AGNUS_BUILD_SKRATCH`, and `AGNUS_BUILD_DEMOS` is the
 umbrella. `metaballs` and `marchingcubes` have their own `AGNUS_BUILD_METABALLS`
