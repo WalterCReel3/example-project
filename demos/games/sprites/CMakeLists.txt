@@ -16,6 +16,7 @@ add_executable(sprites
 wreel_set_target_defaults(sprites)
 
 target_link_libraries(sprites PRIVATE
+    wreel::app
     wreel::game
     wreel::loaders
     wreel::gfx

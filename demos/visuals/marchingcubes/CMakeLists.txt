@@ -4,6 +4,9 @@
 # leaves WREEL_BUILD_MARCHINGCUBES off on a target with no GPU and the Miyoo
 # Mini never configures this directory at all.
 #
+# The window, labels, music and command line are wreel::app_gles2's; main.cc is
+# the camera, the extraction and the frame.
+#
 # mc.cc and shaders.cc are separate files so that tests/CMakeLists.txt can
 # compile the same extraction code and shader text into test_marchingcubes; the
 # demo is an executable and its sources are not a library, the same arrangement
@@ -20,11 +23,9 @@ add_executable(marchingcubes
 wreel_set_target_defaults(marchingcubes)
 
 target_link_libraries(marchingcubes PRIVATE
+    wreel::app_gles2
     wreel::gfx
-    wreel::rig
-    wreel::audio
-    wreel::util
-    wreel::posix)
+    wreel::util)
 
 set_target_properties(marchingcubes PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${WREEL_RUNTIME_OUTPUT_DIRECTORY}")

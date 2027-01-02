@@ -8,17 +8,18 @@
 
 #include <cstdio>
 #include <cstdlib>
-#include <exception>
 #include <string>
 
-#include <wreel/rig/assets.hpp>
-#include <wreel/util/logging.hpp>
-#include <wreel/util/number.hpp>
+#include <wreel/app/cli.hpp>
+#include <wreel/app/guard.hpp>
+#include <wreel/app/log.hpp>
 
 #include "demo.hpp"
 
 namespace
 {
+
+const char* const program = "coppers";
 
 void usage()
 {
@@ -39,27 +40,6 @@ void usage()
         "keys: A palette, Y hud, Esc/Q quit\n");
 }
 
-// Reports the offending argument rather than silently taking a default, because
-// a mistyped --layer-height that quietly became 0 would look like the option
-// having no effect.
-bool parse_int(const char* text, int& out, const char* option)
-{
-    if (!util::from_string(text, out)) {
-        std::printf("coppers: %s expects an integer, got '%s'\n", option, text);
-        return false;
-    }
-    return true;
-}
-
-std::string log_path()
-{
-    const std::string pref = rig::pref_path("coppers");
-    if (pref.empty()) {
-        return std::string();
-    }
-    return pref + "coppers.log";
-}
-
 } // namespace
 
 int main(int argc, char** argv)
@@ -76,21 +56,22 @@ int main(int argc, char** argv)
         } else if (arg == "--cpu-scroller") {
             options.cpu_scroller = true;
         } else if (arg == "--layer-height" && i + 1 < argc) {
-            if (!parse_int(argv[++i], options.layer_height, "--layer-height")) {
+            if (!app::parse_int(program, "--layer-height", argv[++i],
+                                options.layer_height)) {
                 return 2;
             }
         } else if (arg == "--fps" && i + 1 < argc) {
-            if (!parse_int(argv[++i], options.target_fps, "--fps")) {
+            if (!app::parse_int(program, "--fps", argv[++i],
+                                options.target_fps)) {
                 return 2;
             }
         } else if (arg == "--seconds" && i + 1 < argc) {
-            if (!util::from_string(argv[++i], options.seconds)) {
-                std::printf("coppers: --seconds expects a number, got '%s'\n",
-                            argv[i]);
+            if (!app::parse_seconds(program, argv[++i], options.seconds)) {
                 return 2;
             }
         } else if (arg == "--frames" && i + 1 < argc) {
-            if (!parse_int(argv[++i], options.screenshot_frames, "--frames")) {
+            if (!app::parse_int(program, "--frames", argv[++i],
+                                options.screenshot_frames)) {
                 return 2;
             }
         } else if (arg == "--screenshot" && i + 1 < argc) {
@@ -99,7 +80,7 @@ int main(int argc, char** argv)
             usage();
             return 0;
         } else {
-            std::printf("coppers: unrecognised argument '%s'\n", arg.c_str());
+            app::report_unrecognised(program, arg.c_str());
             usage();
             return 2;
         }
@@ -113,26 +94,15 @@ int main(int argc, char** argv)
 
     // Before SDL_Init: pref_path needs no video subsystem, and a failure during
     // construction should already have somewhere to be logged.
-    const std::string path = log_path();
-    if (!path.empty()) {
-        util::log_open_file(path.c_str());
-    }
-    util::log_set_level(util::LogInfo);
+    const app::LogSession log(program);
 
-    int status = 0;
-    try {
+    return app::run_guarded(program, [&] {
         coppers::Demo demo(options);
         if (options.screenshot.empty()) {
             demo.run();
-        } else if (!demo.render_to_file(options.screenshot,
-                                        options.screenshot_frames)) {
-            status = 1;
+            return true;
         }
-    } catch (const std::exception& e) {
-        util::log_error("coppers: %s", e.what());
-        status = 1;
-    }
-
-    util::log_close_file();
-    return status;
+        return demo.render_to_file(options.screenshot,
+                                   options.screenshot_frames);
+    });
 }

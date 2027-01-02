@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include <wreel/app/events.hpp>
 #include <wreel/rig/assets.hpp>
 #include <wreel/util/format.hpp>
 #include <wreel/util/logging.hpp>
@@ -119,12 +120,7 @@ Demo::~Demo()
 
 void Demo::handle_events()
 {
-    _pad.begin_frame();
-
-    SDL_Event event;
-    while (SDL_PollEvent(&event)) {
-        _pad.handle_event(event);
-    }
+    app::pump_events(_pad);
 
     if (_pad.quit_requested() || _pad.pressed(rig::Button::Start)) {
         _exit = true;

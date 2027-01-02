@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include <wreel/app/frame_stats.hpp>
 #include <wreel/game/camera.hpp>
 #include <wreel/game/entities.hpp>
 #include <wreel/game/level.hpp>
@@ -257,16 +258,11 @@ private:
     // one-frame press would be a deliberate short hop.
     int _scripted_jump = 0;
 
-    // Tiles blitted on the most recent frame and the running total, so a timed
-    // run reports work done and not only frames per second.
-    int _tiles_drawn = 0;
-    long long _tiles_total = 0;
-
-    // The extremes behind the mean. A tile count that never moves is a count
-    // that does not depend on where the camera is, and reporting only the
-    // average hides which of the two a run was.
-    int _tiles_min = -1;
-    int _tiles_max = -1;
+    // Tiles blitted per frame, with the extremes behind the mean, so a timed
+    // run reports work done and not only frames per second. A tile count that
+    // never moves is a count that does not depend on where the camera is, and
+    // reporting only the average hides which of the two a run was.
+    app::TileStats _tiles;
 
     // Wall-clock seconds spent inside TileMap::draw over the whole run. The
     // per-tile cost divides by this and not by the frame: a frame here also

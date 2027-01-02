@@ -3,6 +3,9 @@
 #include <SDL.h>
 #include <SDL_ttf.h>
 
+#include <wreel/app/events.hpp>
+#include <wreel/app/frame_stats.hpp>
+#include <wreel/app/render.hpp>
 #include <wreel/loaders/animations.hpp>
 #include <wreel/loaders/image.hpp>
 #include <wreel/loaders/sparrow.hpp>
@@ -27,21 +30,6 @@ namespace orchard
 
 namespace
 {
-
-// Mean milliseconds per frame over a whole run.
-//
-// FrameClock::elapsed() accumulates the clamped deltas, and there is one delta
-// per frame *boundary*: the first advance() establishes the origin and
-// contributes zero, so N frames carry N-1 measured intervals. Dividing by
-// frames() instead would report a cost that is too low by 1/N, which is
-// invisible over a long run and wrong over a short one.
-double mean_frame_ms(const rig::FrameClock& clock)
-{
-    if (clock.frames() < 2) {
-        return 0.0;
-    }
-    return 1000.0 * clock.elapsed() / static_cast<double>(clock.frames() - 1);
-}
 
 // Decision 4's sky: one fill, and no backdrop layer to blit over.
 const gfx::renderer::Color sky = {104, 168, 208, 255};
@@ -94,12 +82,6 @@ void centre_box_on_sprite(game::Entity& actor)
     if (frame_height > 0.0) {
         actor.box.y = (frame_height - actor.box.height) / 2.0;
     }
-}
-
-gfx::renderer::Driver driver_for(const Options& options)
-{
-    return options.software ? gfx::renderer::Driver::Software
-                            : gfx::renderer::Driver::PreferAccelerated;
 }
 
 // Uploads a sheet named by a document, resolving it beside the other assets
@@ -171,7 +153,7 @@ Demo::Demo(const Options& options)
     : _options(options)
     , _system()
     , _context("orchard", options.width, options.height, options.fullscreen,
-               driver_for(options))
+               app::driver_for(options.software))
     , _pad()
     // Placeholders so the members exist before the loaders replace them. Atlas
     // has no default constructor by design — it owns a Texture, and a Texture
@@ -779,15 +761,12 @@ void Demo::draw()
     // draws `ground` and `canopy` and costs nothing for the third.
     const double tilemap_start = rig::FrameClock::now();
     _clear_seconds += tilemap_start - clear_start;
-    _tiles_drawn = _map->draw(_context, _camera.x(), _camera.y());
+    const int drawn = _map->draw(_context, _camera.x(), _camera.y());
     _context.flush();
     const double entities_start = rig::FrameClock::now();
     _tilemap_seconds += entities_start - tilemap_start;
 
-    _tiles_total += _tiles_drawn;
-    _tiles_min =
-        _tiles_min < 0 ? _tiles_drawn : std::min(_tiles_min, _tiles_drawn);
-    _tiles_max = std::max(_tiles_max, _tiles_drawn);
+    _tiles.add(drawn);
 
     _entities.draw(_context, _camera.x(), _camera.y());
     _context.flush();
@@ -856,12 +835,7 @@ void Demo::run()
         }
         previous_frame = frame_start;
 
-        _pad.begin_frame();
-
-        SDL_Event event;
-        while (SDL_PollEvent(&event) != 0) {
-            _pad.handle_event(event);
-        }
+        app::pump_events(_pad);
 
         const Controls controls(_pad);
         for (std::size_t i = 0; i < presses.size(); ++i) {
@@ -925,32 +899,18 @@ void Demo::run()
     // frame, so it describes the last handful of frames and not the run. The
     // mean below is what a fill-rate figure has to be divided by, and the two
     // differ by more than the effects this instrument is used to measure.
-    const double mean_ms = mean_frame_ms(clock);
-
-    util::log_info("orchard: %llu frames, %.1f fps mean, %.1f fps recent",
-                   static_cast<unsigned long long>(clock.frames()),
-                   mean_ms > 0.0 ? 1000.0 / mean_ms : 0.0, clock.fps());
+    app::log_frame_summary("orchard", clock);
 
     if (clock.frames() > 0) {
-        const double per_frame = static_cast<double>(_tiles_total) /
-                                 static_cast<double>(clock.frames());
-        const double ms = mean_ms;
-
         // us/tile is the tilemap's cost per tile, so it divides the tilemap's
         // own time. Dividing the frame's would fold in the clear, the entities
         // and a HUD string that is rasterised and uploaded every frame — which
         // is most of this demo's frame and none of its fill rate.
-        const double tilemap_ms =
-            1000.0 * _tilemap_seconds / static_cast<double>(clock.frames());
-        const double us_per_tile =
-            per_frame > 0.0 ? tilemap_ms * 1000.0 / per_frame : 0.0;
-        util::log_info(
-            "orchard: tilemap %d layers, %.0f tiles/frame (min %d, max %d "
-            "over a %dx%d target), %.3f ms/frame of which %.3f ms is the "
-            "tilemap, %.2f us/tile",
-            static_cast<int>(_map->layers().size()), per_frame, _tiles_min,
-            _tiles_max, _context.width(), _context.height(), ms, tilemap_ms,
-            us_per_tile);
+        const app::TilemapCost cost =
+            app::tilemap_cost(_tiles, _tilemap_seconds, clock);
+        app::log_tilemap_summary("orchard", cost, _tiles,
+                                 static_cast<int>(_map->layers().size()),
+                                 _context.width(), _context.height());
 
         const double per_frame_ms =
             1000.0 / static_cast<double>(clock.frames());
@@ -959,7 +919,7 @@ void Demo::run()
             "entities %.3f, hud %.3f, present %.3f; longest frame %.1f ms, "
             "%d clamped",
             _step_seconds * per_frame_ms, _clear_seconds * per_frame_ms,
-            tilemap_ms, _entities_seconds * per_frame_ms,
+            cost.tilemap_ms, _entities_seconds * per_frame_ms,
             _hud_seconds * per_frame_ms, _present_seconds * per_frame_ms,
             longest_frame * 1000.0, clamped_frames);
         // The voice fields are appended rather than woven in, so the four
@@ -977,10 +937,10 @@ void Demo::run()
         std::printf("tiles/frame %.0f  ms/frame %.3f  fps %.1f  us/tile %.2f  "
                     "voices %d  peak %d  dropped %d  view %dx%d  tiles/frame "
                     "min %d max %d  tilemap ms/frame %.3f\n",
-                    per_frame, ms, ms > 0.0 ? 1000.0 / ms : 0.0, us_per_tile,
+                    cost.per_frame, cost.frame_ms, cost.fps, cost.us_per_tile,
                     _cues.voices(), _cues.peak_voices(), _cues.dropped(),
-                    _context.width(), _context.height(), _tiles_min, _tiles_max,
-                    tilemap_ms);
+                    _context.width(), _context.height(), _tiles.min, _tiles.max,
+                    cost.tilemap_ms);
     }
 }
 
@@ -992,24 +952,14 @@ bool Demo::render_to_file(const std::string& path, int frames)
     // trim offset shows up as a sprite bobbing against its own baseline, and a
     // long enough --frames walks into the level rather than photographing the
     // spawn.
-    const double delta = 1.0 / 60.0;
-
-    for (int i = 0; i < frames; ++i) {
-        step(scripted_intent(), delta);
-        draw();
-
-        // Before present(): SDL does not guarantee the back buffer survives the
-        // swap, so reading after presenting can return undefined pixels.
-        if (i + 1 == frames) {
-            if (!_context.save_screenshot(path)) {
-                util::log_error("orchard: could not write %s", path.c_str());
-                return false;
-            }
-        }
-        _context.present();
+    const bool written =
+        app::render_frames("orchard", _context, path, frames, [this](int) {
+            step(scripted_intent(), 1.0 / 60.0);
+            draw();
+        });
+    if (!written) {
+        return false;
     }
-
-    util::log_info("orchard: wrote %s after %d frames", path.c_str(), frames);
 
     // The same summary run() prints. A screenshot run is the only path that
     // drives the rules without a human, so it is the one most likely to be the

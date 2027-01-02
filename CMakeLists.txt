@@ -78,6 +78,7 @@ include(Dependencies)
 #                   <- audio
 #                   <- gfx <- loaders
 #                          <- game
+#     app  <- rig, gfx
 #     demos link any of the above
 # ---------------------------------------------------------------------------
 
@@ -88,6 +89,7 @@ add_subdirectory(engine/audio)
 add_subdirectory(engine/gfx)
 add_subdirectory(engine/loaders)
 add_subdirectory(engine/game)
+add_subdirectory(engine/app)
 
 if(WREEL_BUILD_PROBE)
     add_subdirectory(devices/probe)

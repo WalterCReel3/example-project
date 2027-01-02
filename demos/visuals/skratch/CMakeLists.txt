@@ -15,6 +15,7 @@ add_executable(skratch
 wreel_set_target_defaults(skratch)
 
 target_link_libraries(skratch PRIVATE
+    wreel::app
     wreel::loaders
     wreel::gfx
     wreel::rig

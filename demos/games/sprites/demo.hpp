@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include <wreel/app/frame_stats.hpp>
 #include <wreel/game/entities.hpp>
 #include <wreel/gfx/animation.hpp>
 #include <wreel/gfx/atlas.hpp>
@@ -103,16 +104,12 @@ private:
     double _camera = 0.0;
     int _camera_direction = 1;
 
-    // Tiles blitted on the most recent frame, and the running total, so a
-    // measured run reports work done rather than only frames per second.
-    int _tiles_drawn = 0;
-    long long _tiles_total = 0;
-
-    // The extremes behind the mean. This demo scrolls its camera the whole
-    // time, so min and max differing is the visible proof that the count
-    // follows what is on screen rather than what is in the map.
-    int _tiles_min = -1;
-    int _tiles_max = -1;
+    // Tiles blitted per frame, with the extremes behind the mean, so a measured
+    // run reports work done rather than only frames per second. This demo
+    // scrolls its camera the whole time, so min and max differing is the
+    // visible proof that the count follows what is on screen rather than what
+    // is in the map.
+    app::TileStats _tiles;
 
     // Wall-clock seconds spent inside TileMap::draw over the whole run, so the
     // per-tile cost divides the tilemap's own time rather than the frame's.

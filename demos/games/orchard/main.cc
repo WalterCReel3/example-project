@@ -5,19 +5,21 @@
 // rather than an oversight. --windowed is the dev-box mode.
 
 #include <cstdio>
-#include <exception>
 #include <string>
 
 #include <SDL.h>
 
-#include <wreel/rig/assets.hpp>
+#include <wreel/app/cli.hpp>
+#include <wreel/app/guard.hpp>
+#include <wreel/app/log.hpp>
 #include <wreel/util/logging.hpp>
-#include <wreel/util/number.hpp>
 
 #include "demo.hpp"
 
 namespace
 {
+
+const char* const program = "orchard";
 
 void usage()
 {
@@ -36,26 +38,6 @@ void usage()
         "  -h, --help                this text\n"
         "\n"
         "keys: Left/Right walk, A jumps, Start or Esc quits\n");
-}
-
-// Names the offending argument rather than silently taking a default: a
-// mistyped --fps that quietly became 0 looks like the option having no effect.
-bool parse_int(const char* text, int& out, const char* option)
-{
-    if (!util::from_string(text, out)) {
-        std::printf("orchard: %s expects an integer, got '%s'\n", option, text);
-        return false;
-    }
-    return true;
-}
-
-std::string log_path()
-{
-    const std::string pref = rig::pref_path("orchard");
-    if (pref.empty()) {
-        return std::string();
-    }
-    return pref + "orchard.log";
 }
 
 } // namespace
@@ -77,22 +59,22 @@ int main(int argc, char** argv)
         } else if (arg == "--verbose") {
             verbose = true;
         } else if (arg == "--size" && i + 2 < argc) {
-            if (!parse_int(argv[++i], options.width, "--size") ||
-                !parse_int(argv[++i], options.height, "--size")) {
+            if (!app::parse_int(program, "--size", argv[++i], options.width) ||
+                !app::parse_int(program, "--size", argv[++i], options.height)) {
                 return 2;
             }
         } else if (arg == "--fps" && i + 1 < argc) {
-            if (!parse_int(argv[++i], options.target_fps, "--fps")) {
+            if (!app::parse_int(program, "--fps", argv[++i],
+                                options.target_fps)) {
                 return 2;
             }
         } else if (arg == "--frames" && i + 1 < argc) {
-            if (!parse_int(argv[++i], options.screenshot_frames, "--frames")) {
+            if (!app::parse_int(program, "--frames", argv[++i],
+                                options.screenshot_frames)) {
                 return 2;
             }
         } else if (arg == "--seconds" && i + 1 < argc) {
-            if (!util::from_string(argv[++i], options.seconds)) {
-                std::printf("orchard: --seconds expects a number, got '%s'\n",
-                            argv[i]);
+            if (!app::parse_seconds(program, argv[++i], options.seconds)) {
                 return 2;
             }
         } else if (arg == "--screenshot" && i + 1 < argc) {
@@ -101,7 +83,7 @@ int main(int argc, char** argv)
             usage();
             return 0;
         } else {
-            std::printf("orchard: unrecognised argument '%s'\n", arg.c_str());
+            app::report_unrecognised(program, arg.c_str());
             usage();
             return 2;
         }
@@ -113,11 +95,8 @@ int main(int argc, char** argv)
         options.fullscreen = false;
     }
 
-    const std::string path = log_path();
-    if (!path.empty()) {
-        util::log_open_file(path.c_str());
-    }
-    util::log_set_level(verbose ? util::LogDebug : util::LogInfo);
+    const app::LogSession log(program,
+                              verbose ? util::LogDebug : util::LogInfo);
 
     // A log pulled off an SD card has to say which build wrote it, and which
     // SDL2 the loader actually found beside it.
@@ -131,21 +110,16 @@ int main(int argc, char** argv)
                    compiled.minor, compiled.patch, linked.major, linked.minor,
                    linked.patch);
 
-    int status = 0;
-    try {
-        orchard::Demo demo(options);
-        if (options.screenshot.empty()) {
-            demo.run();
-        } else if (!demo.render_to_file(options.screenshot,
-                                        options.screenshot_frames)) {
-            status = 1;
-        }
-    } catch (const std::exception& e) {
-        util::log_error("orchard: %s", e.what());
-        std::printf("orchard: %s\n", e.what());
-        status = 1;
-    }
-
-    util::log_close_file();
-    return status;
+    return app::run_guarded(
+        program,
+        [&] {
+            orchard::Demo demo(options);
+            if (options.screenshot.empty()) {
+                demo.run();
+                return true;
+            }
+            return demo.render_to_file(options.screenshot,
+                                       options.screenshot_frames);
+        },
+        app::Echo::LogAndPrint);
 }

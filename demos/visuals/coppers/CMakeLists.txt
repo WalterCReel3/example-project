@@ -49,6 +49,7 @@ wreel_set_target_defaults(coppers)
 # greetz report the granted mixer spec — the demo asks the device rather than
 # reciting a constant.
 target_link_libraries(coppers PRIVATE
+    wreel::app
     wreel::loaders
     wreel::gfx
     wreel::rig

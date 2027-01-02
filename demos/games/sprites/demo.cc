@@ -2,6 +2,9 @@
 
 #include <SDL.h>
 
+#include <wreel/app/events.hpp>
+#include <wreel/app/frame_stats.hpp>
+#include <wreel/app/render.hpp>
 #include <wreel/loaders/animations.hpp>
 #include <wreel/loaders/image.hpp>
 #include <wreel/loaders/sparrow.hpp>
@@ -10,7 +13,6 @@
 #include <wreel/util/format.hpp>
 #include <wreel/util/logging.hpp>
 
-#include <algorithm>
 #include <cstdio>
 #include <memory>
 #include <stdexcept>
@@ -22,28 +24,7 @@ namespace sprites
 namespace
 {
 
-// Mean milliseconds per frame over a whole run.
-//
-// FrameClock::elapsed() accumulates the clamped deltas, and there is one delta
-// per frame *boundary*: the first advance() establishes the origin and
-// contributes zero, so N frames carry N-1 measured intervals. fps() is an
-// exponential moving average instead, which describes the last handful of
-// frames rather than the run, and is not what a per-tile cost divides by.
-double mean_frame_ms(const rig::FrameClock& clock)
-{
-    if (clock.frames() < 2) {
-        return 0.0;
-    }
-    return 1000.0 * clock.elapsed() / static_cast<double>(clock.frames() - 1);
-}
-
 const gfx::renderer::Color background = {40, 48, 72, 255};
-
-gfx::renderer::Driver driver_for(const Options& options)
-{
-    return options.software ? gfx::renderer::Driver::Software
-                            : gfx::renderer::Driver::PreferAccelerated;
-}
 
 // Uploads a sheet named by a Sparrow document, resolving it beside the other
 // assets rather than relative to the document — the flat data/ layout makes
@@ -71,7 +52,7 @@ Demo::Demo(const Options& options)
     : _options(options)
     , _system()
     , _context("sprites", options.width, options.height, options.fullscreen,
-               driver_for(options))
+               app::driver_for(options.software))
     , _pad()
     // A placeholder so the member is constructed before load() replaces it.
     // Atlas has no default constructor by design — it owns a Texture, and a
@@ -253,15 +234,12 @@ void Demo::draw()
         // and neither the clear queued before it nor only the queueing.
         _context.flush();
         const double tilemap_start = rig::FrameClock::now();
-        _tiles_drawn = _map->draw(_context, static_cast<int>(_camera), 0,
-                                  _options.tile_scale);
+        const int drawn = _map->draw(_context, static_cast<int>(_camera), 0,
+                                     _options.tile_scale);
         _context.flush();
         _tilemap_seconds += rig::FrameClock::now() - tilemap_start;
 
-        _tiles_total += _tiles_drawn;
-        _tiles_min =
-            _tiles_min < 0 ? _tiles_drawn : std::min(_tiles_min, _tiles_drawn);
-        _tiles_max = std::max(_tiles_max, _tiles_drawn);
+        _tiles.add(drawn);
     }
 
     // Camera 0 for the entities: the grid and the hero are laid out in screen
@@ -275,12 +253,7 @@ void Demo::run()
 
     bool running = true;
     while (running) {
-        _pad.begin_frame();
-
-        SDL_Event event;
-        while (SDL_PollEvent(&event) != 0) {
-            _pad.handle_event(event);
-        }
+        app::pump_events(_pad);
 
         if (_pad.quit_requested() || _pad.pressed(rig::Button::Start)) {
             running = false;
@@ -296,40 +269,23 @@ void Demo::run()
         }
     }
 
-    const double mean_ms = mean_frame_ms(clock);
-
-    util::log_info("sprites: %llu frames, %.1f fps mean, %.1f fps recent",
-                   static_cast<unsigned long long>(clock.frames()),
-                   mean_ms > 0.0 ? 1000.0 / mean_ms : 0.0, clock.fps());
+    app::log_frame_summary("sprites", clock);
 
     if (_map && clock.frames() > 0) {
-        const double per_frame = static_cast<double>(_tiles_total) /
-                                 static_cast<double>(clock.frames());
-        const double ms = mean_ms;
-
-        // us/tile divides the tilemap's own time, not the frame's: the sprite
-        // grid over the top is not fill rate and charging it to the tiles is
-        // what made this demo and orchard incomparable.
-        const double tilemap_ms =
-            1000.0 * _tilemap_seconds / static_cast<double>(clock.frames());
-        const double us_per_tile =
-            per_frame > 0.0 ? tilemap_ms * 1000.0 / per_frame : 0.0;
-        util::log_info(
-            "sprites: tilemap %d layers, %.0f tiles/frame (min %d, max %d over "
-            "a %dx%d target), %.3f ms/frame of which %.3f ms is the tilemap, "
-            "%.2f us/tile",
-            static_cast<int>(_map->layers().size()), per_frame, _tiles_min,
-            _tiles_max, _context.width(), _context.height(), ms, tilemap_ms,
-            us_per_tile);
+        const app::TilemapCost cost =
+            app::tilemap_cost(_tiles, _tilemap_seconds, clock);
+        app::log_tilemap_summary("sprites", cost, _tiles,
+                                 static_cast<int>(_map->layers().size()),
+                                 _context.width(), _context.height());
         // Appended, not woven in, so the four figures results.md reads stay in
         // their columns. A tile count only means something against the target
         // it was drawn into, which is what `view` records.
         std::printf("tiles/frame %.0f  ms/frame %.3f  fps %.1f  us/tile %.2f  "
                     "view %dx%d  tiles/frame min %d max %d  tilemap ms/frame "
                     "%.3f\n",
-                    per_frame, ms, ms > 0.0 ? 1000.0 / ms : 0.0, us_per_tile,
-                    _context.width(), _context.height(), _tiles_min, _tiles_max,
-                    tilemap_ms);
+                    cost.per_frame, cost.frame_ms, cost.fps, cost.us_per_tile,
+                    _context.width(), _context.height(), _tiles.min, _tiles.max,
+                    cost.tilemap_ms);
     }
 }
 
@@ -338,25 +294,10 @@ bool Demo::render_to_file(const std::string& path, int frames)
     // A fixed delta rather than a real clock: a screenshot taken over SSH
     // should show the same frame every time, and a wall clock would make it
     // depend on how loaded the machine was.
-    const double delta = 1.0 / 60.0;
-
-    for (int i = 0; i < frames; ++i) {
-        step(delta);
+    return app::render_frames("sprites", _context, path, frames, [this](int) {
+        step(1.0 / 60.0);
         draw();
-
-        // Before present(): SDL does not guarantee the back buffer survives the
-        // swap, so reading after presenting can return undefined pixels.
-        if (i + 1 == frames) {
-            if (!_context.save_screenshot(path)) {
-                util::log_error("sprites: could not write %s", path.c_str());
-                return false;
-            }
-        }
-        _context.present();
-    }
-
-    util::log_info("sprites: wrote %s after %d frames", path.c_str(), frames);
-    return true;
+    });
 }
 
 } // namespace sprites

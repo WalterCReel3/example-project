@@ -26,6 +26,7 @@ wreel_set_target_defaults(orchard)
 # demo's and not the shared layer's: `game/`'s charter excludes anything that
 # makes sound, and its dependency line reads `game -> gfx -> util -> posix`.
 target_link_libraries(orchard PRIVATE
+    wreel::app
     wreel::game
     wreel::loaders
     wreel::gfx

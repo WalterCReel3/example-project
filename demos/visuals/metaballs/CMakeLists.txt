@@ -3,6 +3,9 @@
 # so cmake/ProjectOptions.cmake leaves WREEL_BUILD_METABALLS off on a target
 # with no GPU and the Miyoo Mini never configures this directory at all.
 #
+# The window, labels, music and command line are wreel::app_gles2's; main.cc is
+# the ball paths and the frame.
+#
 # shaders.cc is a separate file so that tests/CMakeLists.txt can compile the
 # same shader text into test_metaballs; the demo is an executable and its
 # sources are not a library, the same arrangement test_bars has with coppers.
@@ -17,11 +20,9 @@ add_executable(metaballs
 wreel_set_target_defaults(metaballs)
 
 target_link_libraries(metaballs PRIVATE
+    wreel::app_gles2
     wreel::gfx
-    wreel::rig
-    wreel::audio
-    wreel::util
-    wreel::posix)
+    wreel::util)
 
 set_target_properties(metaballs PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${WREEL_RUNTIME_OUTPUT_DIRECTORY}")

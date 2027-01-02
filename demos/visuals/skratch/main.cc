@@ -12,11 +12,12 @@
 
 #include <SDL.h>
 
-#include <wreel/rig/assets.hpp>
+#include <wreel/app/cli.hpp>
+#include <wreel/app/guard.hpp>
+#include <wreel/app/log.hpp>
 #include <wreel/util/logging.hpp>
 
 #include <cstdio>
-#include <exception>
 #include <string>
 
 #include "application.hpp"
@@ -24,16 +25,7 @@
 namespace
 {
 
-// Returns the log path, and an empty string if there is no writable directory —
-// in which case logging stays on stderr rather than failing.
-std::string log_path()
-{
-    const std::string pref = rig::pref_path("skratch");
-    if (pref.empty()) {
-        return std::string();
-    }
-    return pref + "skratch.log";
-}
+const char* const program = "skratch";
 
 } // namespace
 
@@ -52,36 +44,25 @@ int main(int argc, char** argv)
             std::printf("usage: skratch [--screenshot <path.bmp>]\n");
             return 0;
         } else {
-            std::printf("skratch: unrecognised argument '%s'\n", arg.c_str());
+            app::report_unrecognised(program, arg.c_str());
             return 2;
         }
     }
 
     // Before SDL_Init: SDL_GetPrefPath does not need the video subsystem, and a
     // failure during construction should already be logged somewhere.
-    const std::string path = log_path();
-    if (!path.empty()) {
-        util::log_open_file(path.c_str());
-    }
-    util::log_set_level(util::LogInfo);
+    const app::LogSession log(program);
 
-    if (!path.empty()) {
-        util::log_info("skratch starting; log at %s", path.c_str());
+    if (!log.path().empty()) {
+        util::log_info("skratch starting; log at %s", log.path().c_str());
     }
 
-    int status = 0;
-    try {
-        Application app;
+    return app::run_guarded(program, [&] {
+        Application application;
         if (screenshot.empty()) {
-            app.game_loop();
-        } else if (!app.render_to_file(screenshot)) {
-            status = 1;
+            application.game_loop();
+            return true;
         }
-    } catch (const std::exception& e) {
-        util::log_error("skratch: %s", e.what());
-        status = 1;
-    }
-
-    util::log_close_file();
-    return status;
+        return application.render_to_file(screenshot);
+    });
 }

@@ -5,17 +5,18 @@
 // an oversight. --windowed is the dev-box mode.
 
 #include <cstdio>
-#include <exception>
 #include <string>
 
-#include <wreel/rig/assets.hpp>
-#include <wreel/util/logging.hpp>
-#include <wreel/util/number.hpp>
+#include <wreel/app/cli.hpp>
+#include <wreel/app/guard.hpp>
+#include <wreel/app/log.hpp>
 
 #include "demo.hpp"
 
 namespace
 {
+
+const char* const program = "sprites";
 
 void usage()
 {
@@ -39,26 +40,6 @@ void usage()
         "      Start or Esc quit\n");
 }
 
-// Names the offending argument rather than silently taking a default: a
-// mistyped --fps that quietly became 0 looks like the option having no effect.
-bool parse_int(const char* text, int& out, const char* option)
-{
-    if (!util::from_string(text, out)) {
-        std::printf("sprites: %s expects an integer, got '%s'\n", option, text);
-        return false;
-    }
-    return true;
-}
-
-std::string log_path()
-{
-    const std::string pref = rig::pref_path("sprites");
-    if (pref.empty()) {
-        return std::string();
-    }
-    return pref + "sprites.log";
-}
-
 } // namespace
 
 int main(int argc, char** argv)
@@ -77,26 +58,27 @@ int main(int argc, char** argv)
         } else if (arg == "--no-scroll") {
             options.scroll = false;
         } else if (arg == "--tile-scale" && i + 1 < argc) {
-            if (!parse_int(argv[++i], options.tile_scale, "--tile-scale")) {
+            if (!app::parse_int(program, "--tile-scale", argv[++i],
+                                options.tile_scale)) {
                 return 2;
             }
         } else if (arg == "--size" && i + 2 < argc) {
-            if (!parse_int(argv[++i], options.width, "--size") ||
-                !parse_int(argv[++i], options.height, "--size")) {
+            if (!app::parse_int(program, "--size", argv[++i], options.width) ||
+                !app::parse_int(program, "--size", argv[++i], options.height)) {
                 return 2;
             }
         } else if (arg == "--fps" && i + 1 < argc) {
-            if (!parse_int(argv[++i], options.target_fps, "--fps")) {
+            if (!app::parse_int(program, "--fps", argv[++i],
+                                options.target_fps)) {
                 return 2;
             }
         } else if (arg == "--frames" && i + 1 < argc) {
-            if (!parse_int(argv[++i], options.screenshot_frames, "--frames")) {
+            if (!app::parse_int(program, "--frames", argv[++i],
+                                options.screenshot_frames)) {
                 return 2;
             }
         } else if (arg == "--seconds" && i + 1 < argc) {
-            if (!util::from_string(argv[++i], options.seconds)) {
-                std::printf("sprites: --seconds expects a number, got '%s'\n",
-                            argv[i]);
+            if (!app::parse_seconds(program, argv[++i], options.seconds)) {
                 return 2;
             }
         } else if (arg == "--screenshot" && i + 1 < argc) {
@@ -105,7 +87,7 @@ int main(int argc, char** argv)
             usage();
             return 0;
         } else {
-            std::printf("sprites: unrecognised argument '%s'\n", arg.c_str());
+            app::report_unrecognised(program, arg.c_str());
             usage();
             return 2;
         }
@@ -117,27 +99,18 @@ int main(int argc, char** argv)
         options.fullscreen = false;
     }
 
-    const std::string path = log_path();
-    if (!path.empty()) {
-        util::log_open_file(path.c_str());
-    }
-    util::log_set_level(util::LogInfo);
+    const app::LogSession log(program);
 
-    int status = 0;
-    try {
-        sprites::Demo demo(options);
-        if (options.screenshot.empty()) {
-            demo.run();
-        } else if (!demo.render_to_file(options.screenshot,
-                                        options.screenshot_frames)) {
-            status = 1;
-        }
-    } catch (const std::exception& e) {
-        util::log_error("sprites: %s", e.what());
-        std::printf("sprites: %s\n", e.what());
-        status = 1;
-    }
-
-    util::log_close_file();
-    return status;
+    return app::run_guarded(
+        program,
+        [&] {
+            sprites::Demo demo(options);
+            if (options.screenshot.empty()) {
+                demo.run();
+                return true;
+            }
+            return demo.render_to_file(options.screenshot,
+                                       options.screenshot_frames);
+        },
+        app::Echo::LogAndPrint);
 }

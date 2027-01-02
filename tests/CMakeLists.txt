@@ -45,6 +45,12 @@ wreel_add_test(test_rig_input LIBS wreel::rig)
 # driver the cases that need one return early.
 wreel_add_test(test_rig_mappings LIBS wreel::rig)
 
+# The demo harness: option parsing, the log session, the exception guard and the
+# frame figures. Needs no video device — the render helper is exercised against a
+# stand-in context, and the log session only writes a file under a scratch
+# XDG_DATA_HOME.
+wreel_add_test(test_app     LIBS wreel::app)
+
 # Free functions over a TileLayer and two rectangles, so despite linking
 # wreel::game — and through it wreel::gfx — it opens no window, loads no
 # texture and reads no fixture. The layers are built in the test.
