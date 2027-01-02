@@ -28,12 +28,12 @@
 
 #include "temp_path.hpp"
 
-#include <gfx/animation.hpp>
-#include <gfx/system.hpp>
-#include <loaders/animations.hpp>
-#include <loaders/image.hpp>
-#include <loaders/sparrow.hpp>
-#include <posix/errors.hpp>
+#include <agnus/gfx/animation.hpp>
+#include <agnus/gfx/system.hpp>
+#include <agnus/loaders/animations.hpp>
+#include <agnus/loaders/image.hpp>
+#include <agnus/loaders/sparrow.hpp>
+#include <agnus/posix/errors.hpp>
 
 #include <SDL.h>
 
@@ -479,7 +479,7 @@ namespace
 // BMP does not carry alpha, which is the allowance tests/test_atlas.cc makes.
 std::vector<std::uint32_t> read_back(const gfx::renderer::Context& context)
 {
-    const std::string path = test::temp_path("wreel-test-animation.bmp");
+    const std::string path = test::temp_path("agnus-test-animation.bmp");
     REQUIRE(context.save_screenshot(path));
 
     SDL_Surface* loaded = SDL_LoadBMP(path.c_str());

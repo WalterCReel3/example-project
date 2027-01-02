@@ -10,9 +10,9 @@
 
 #include "gles2_fixture.hpp"
 
-#include <gfx/gles2/api.hpp>
-#include <gfx/gles2/program.hpp>
-#include <gfx/gles2/triangle_stream.hpp>
+#include <agnus/gfx/gles2/api.hpp>
+#include <agnus/gfx/gles2/program.hpp>
+#include <agnus/gfx/gles2/triangle_stream.hpp>
 
 #include <glm/vec3.hpp>
 #include <glm/vec4.hpp>

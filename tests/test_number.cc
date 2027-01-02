@@ -7,7 +7,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <util/number.hpp>
+#include <agnus/util/number.hpp>
 
 #include <climits>
 #include <string>

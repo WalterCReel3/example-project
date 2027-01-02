@@ -88,13 +88,13 @@ No display path, and no ALSA either — audio comes out as `OSS`, `PULSEAUDIO`,
 that has not changed.
 
 What changed on 2026-08-01 is the answer to it. This section used to conclude
-that `WREEL_USE_SYSTEM_SDL2=ON` is mandatory — link a library someone else
+that `AGNUS_USE_SYSTEM_SDL2=ON` is mandatory — link a library someone else
 ported. The project now compiles the vendor drivers into the same pinned
-upstream SDL2 every other target gets: `WREEL_MINI_SDL2`, defaulted ON by the
+upstream SDL2 every other target gets: `AGNUS_MINI_SDL2`, defaulted ON by the
 miyoomini toolchain file. The `SDL_config.h` above is what upstream produces
 *without* those drivers; with them it also carries `SDL_VIDEO_DRIVER_MINI`,
 `SDL_VIDEO_RENDER_MINI` and `SDL_AUDIO_DRIVER_MINI`. See §3 and
-[platform/miyoomini/sdl2/](../platform/miyoomini/sdl2/).
+[devices/platform/miyoomini/sdl2/](../devices/platform/miyoomini/sdl2/).
 
 ---
 
@@ -107,7 +107,7 @@ Three builds of `libSDL2-2.0.so.0` for this device have been examined:
 | Onion `parasyte` | ships in OnionOS at `/mnt/SDCARD/.tmp_update/lib/parasyte/` | `mmiyoo` | `software`, plus its own | Mesa/X11/libdrm dependency cascade, own loader and libc |
 | steward-fu prebuilt | [steward-fu/sdl2](https://github.com/steward-fu/sdl2) `prebuilt/640x480/` | `mini` | `Miyoo Mini` | Self-contained. What this project vendored until 2026-08-01 |
 | XK9274 fork | [XK9274/sdl2_miyoo](https://github.com/XK9274/sdl2_miyoo) | `mmiyoo` | `MMIYOO` | Actively maintained; 800px textures, threaded present |
-| **ours** | pinned upstream **2.32.10** + steward-fu's drivers, [platform/miyoomini/sdl2/](../platform/miyoomini/sdl2/) | `Mini` | `Miyoo Mini` | **What this project ships since 2026-08-01.** Built from source, no EGL, no GLESv2, no json-c |
+| **ours** | pinned upstream **2.32.10** + steward-fu's drivers, [devices/platform/miyoomini/sdl2/](../devices/platform/miyoomini/sdl2/) | `Mini` | `Miyoo Mini` | **What this project ships since 2026-08-01.** Built from source, no EGL, no GLESv2, no json-c |
 
 The first three are **SDL 2.0.20**. Ours is 2.32.10 carrying the same driver
 sources, which is why it registers the same names and why `coppers` could not
@@ -335,7 +335,7 @@ backend spends 11–13 ms, and a black panel. **The only route to the display is
 
 > **Still true, and no longer permanent — 2026-08-01.** That last sentence was
 > written about a library we did not build. We build it now
-> ([platform/miyoomini/sdl2/](../platform/miyoomini/sdl2/)), so this is a
+> ([devices/platform/miyoomini/sdl2/](../devices/platform/miyoomini/sdl2/)), so this is a
 > function we own that returns 0, not a property of the device.
 >
 > Filling it in is roughly ten lines — `GFX_Copy` the window surface, then
@@ -404,7 +404,7 @@ Removing it does not break EGL. `libEGL.so` does not list the GL library as
 `libGLESv2_swiftshader`, and opens one of them on demand. Dropping the entry
 defers the GL library to the moment something asks for a GL context rather than
 removing the possibility — and on this target nothing can ask, because
-`gfx::gles2` is not compiled and `WREEL_ENABLE_GLES2` is rejected for a device
+`gfx::gles2` is not compiled and `AGNUS_ENABLE_GLES2` is rejected for a device
 with no GPU. Should something ask anyway, the `dlopen` fails at that point, which
 is loud.
 
@@ -445,7 +445,7 @@ this chip. Everything above this section was inferred from the ports; this is th
 header.
 
 ```sh
-docker run --rm wreel-miyoomini \
+docker run --rm agnus-miyoomini \
   cat /opt/miyoomini-toolchain/arm-linux-gnueabihf/libc/usr/include/mi_gfx.h
 ```
 
@@ -819,7 +819,7 @@ Consequences carried into the codebase:
   **Removed 2026-08-08**: the backend blends and honours source rectangles, so
   the driver-name override and the CPU HUD it selected are gone. The CPU
   scroller remains the only one *built* for this target, which is a build
-  option — see `coppers/CMakeLists.txt`.
+  option — see `demos/visuals/coppers/CMakeLists.txt`.
 - `Layer::set_readback()` exists because it is the only way to capture a frame
   where `SDL_RenderReadPixels` is unsupported.
 - `Context` probes four sources for its output size and refuses to run with
@@ -921,7 +921,7 @@ nm -D --undefined-only build/gcc83-sdl2/bin/coppers | awk '{print $2}' | grep -E
 
 # §3.1 and §4.6: what MI_GFX offers against what the shipped SDL2 asks of it
 SYS=/opt/miyoomini-toolchain/arm-linux-gnueabihf/libc/usr
-docker run --rm wreel-miyoomini sh -c \
+docker run --rm agnus-miyoomini sh -c \
   "readelf --dyn-syms -W $SYS/lib/libmi_gfx.so | awk '\$7!=\"UND\"{print \$8}'" \
   | grep ^MI_GFX | sort -u
 readelf --dyn-syms -W lib/libSDL2-2.0.so.0 | awk '$7=="UND"{print $8}' | grep ^MI_GFX

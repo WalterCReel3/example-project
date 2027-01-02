@@ -28,7 +28,7 @@ Transparent margins are cropped by default and recorded as Sparrow's
 frameX/frameY/frameWidth/frameHeight, which is what a real packer does and what
 makes the sheet smaller. Note the sign convention: Sparrow states the offset
 from the *cropped* image back to the original's origin, so it is negative, and
-the frame size is the size before cropping. include/gfx/atlas.hpp negates it on
+the frame size is the size before cropping. agnus/gfx/atlas.hpp negates it on
 load so that consumers add rather than subtract.
 
 `--no-trim` keeps every frame at its authored size. Useful for a sheet destined
@@ -130,7 +130,7 @@ def build_xml(animations, image_name):
             }
             if frame.frame_width:
                 # Negated back into Sparrow's own sense on the way out, the
-                # inverse of what loaders/sparrow.cc does on the way in.
+                # inverse of what engine/loaders/sparrow.cc does on the way in.
                 attributes.update(
                     {
                         "frameX": str(-frame.trim_x),

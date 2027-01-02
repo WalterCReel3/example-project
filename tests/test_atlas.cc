@@ -25,10 +25,10 @@
 
 #include "temp_path.hpp"
 
-#include <gfx/atlas.hpp>
-#include <gfx/system.hpp>
-#include <loaders/image.hpp>
-#include <loaders/sparrow.hpp>
+#include <agnus/gfx/atlas.hpp>
+#include <agnus/gfx/system.hpp>
+#include <agnus/loaders/image.hpp>
+#include <agnus/loaders/sparrow.hpp>
 
 #include <SDL.h>
 
@@ -108,7 +108,7 @@ class Screenshot
 {
 public:
     explicit Screenshot(const gfx::renderer::Context& context)
-        : path_(test::temp_path("wreel-test-atlas.bmp"))
+        : path_(test::temp_path("agnus-test-atlas.bmp"))
         , surface_(nullptr)
     {
         // Before present(): the back buffer's contents are not guaranteed to

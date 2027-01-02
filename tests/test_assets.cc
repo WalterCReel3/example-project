@@ -1,6 +1,6 @@
 // rig::asset_path — where assets are read from.
 //
-// What is covered here is rule 1 (the WREEL_DATA_DIR override), the caching,
+// What is covered here is rule 1 (the AGNUS_DATA_DIR override), the caching,
 // and the separator handling, because those are reachable from a test process.
 //
 // What is NOT covered is rule 2, "data/ beside the executable". A test binary
@@ -14,7 +14,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <rig/assets.hpp>
+#include <agnus/rig/assets.hpp>
 
 #include <cstdlib>
 #include <string>
@@ -22,7 +22,7 @@
 namespace
 {
 
-// cmake/Testing.cmake sets WREEL_DATA_DIR for every test, so each case here has
+// cmake/Testing.cmake sets AGNUS_DATA_DIR for every test, so each case here has
 // to put it back or it changes the meaning of the next one.
 class ScopedDataDir
 {
@@ -31,7 +31,7 @@ public:
         : saved_()
         , was_set_(false)
     {
-        const char* previous = std::getenv("WREEL_DATA_DIR");
+        const char* previous = std::getenv("AGNUS_DATA_DIR");
         if (previous) {
             saved_ = previous;
             was_set_ = true;
@@ -52,9 +52,9 @@ private:
     static void apply(const char* value)
     {
         if (value) {
-            ::setenv("WREEL_DATA_DIR", value, 1);
+            ::setenv("AGNUS_DATA_DIR", value, 1);
         } else {
-            ::unsetenv("WREEL_DATA_DIR");
+            ::unsetenv("AGNUS_DATA_DIR");
         }
         rig::reset_asset_root();
     }
@@ -65,33 +65,33 @@ private:
 
 } // namespace
 
-TEST_CASE("WREEL_DATA_DIR wins, and gains a trailing separator")
+TEST_CASE("AGNUS_DATA_DIR wins, and gains a trailing separator")
 {
-    const ScopedDataDir guard("/tmp/wreel-assets");
+    const ScopedDataDir guard("/tmp/agnus-assets");
 
-    CHECK(rig::asset_root() == "/tmp/wreel-assets/");
+    CHECK(rig::asset_root() == "/tmp/agnus-assets/");
 }
 
 TEST_CASE("an existing trailing separator is not doubled")
 {
-    const ScopedDataDir guard("/tmp/wreel-assets/");
+    const ScopedDataDir guard("/tmp/agnus-assets/");
 
-    CHECK(rig::asset_root() == "/tmp/wreel-assets/");
+    CHECK(rig::asset_root() == "/tmp/agnus-assets/");
 }
 
 TEST_CASE("asset_path joins the root and the name")
 {
-    const ScopedDataDir guard("/tmp/wreel-assets");
+    const ScopedDataDir guard("/tmp/agnus-assets");
 
-    CHECK(rig::asset_path("Speedy.fon") == "/tmp/wreel-assets/Speedy.fon");
+    CHECK(rig::asset_path("Speedy.fon") == "/tmp/agnus-assets/Speedy.fon");
 
     // Names are relative to the root and do not carry "data/" themselves; the
     // directory is part of the layout being resolved, not part of the name.
     CHECK(rig::asset_path("her bloody weekend.mod") ==
-          "/tmp/wreel-assets/her bloody weekend.mod");
+          "/tmp/agnus-assets/her bloody weekend.mod");
 }
 
-TEST_CASE("an empty WREEL_DATA_DIR is ignored rather than yielding \"/\"")
+TEST_CASE("an empty AGNUS_DATA_DIR is ignored rather than yielding \"/\"")
 {
     const ScopedDataDir guard("");
 
@@ -103,18 +103,18 @@ TEST_CASE("an empty WREEL_DATA_DIR is ignored rather than yielding \"/\"")
 
 TEST_CASE("the root is resolved once and cached")
 {
-    const ScopedDataDir guard("/tmp/wreel-first");
-    REQUIRE(rig::asset_root() == "/tmp/wreel-first/");
+    const ScopedDataDir guard("/tmp/agnus-first");
+    REQUIRE(rig::asset_root() == "/tmp/agnus-first/");
 
     // Changing the environment behind its back must not change the answer: the
     // root is fixed for the run, so a mid-run change cannot leave some assets
     // loaded from one tree and some from another.
-    ::setenv("WREEL_DATA_DIR", "/tmp/wreel-second", 1);
-    CHECK(rig::asset_root() == "/tmp/wreel-first/");
+    ::setenv("AGNUS_DATA_DIR", "/tmp/agnus-second", 1);
+    CHECK(rig::asset_root() == "/tmp/agnus-first/");
 
     // And the test hook does re-resolve, which is the only reason it exists.
     rig::reset_asset_root();
-    CHECK(rig::asset_root() == "/tmp/wreel-second/");
+    CHECK(rig::asset_root() == "/tmp/agnus-second/");
 }
 
 TEST_CASE("the root always ends in a separator, whichever rule won")

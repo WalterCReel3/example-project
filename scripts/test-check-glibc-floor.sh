@@ -96,7 +96,7 @@ fixture withsdl libc.so.6 libSDL2-2.0.so.0
 printf '\177ELF' >"$work/broken"
 
 # shellcheck disable=SC2317  # called through expect
-run() { FIXTURES=$fixtures WREEL_TOOLCHAIN_PREFIX="$work/" "$script" "$@"; }
+run() { FIXTURES=$fixtures AGNUS_TOOLCHAIN_PREFIX="$work/" "$script" "$@"; }
 
 expect 'a binary at the floor passes' 0 'GLIBC_2\.31 <= 2\.31 ok' -- \
     run "$work/ok31"
@@ -113,7 +113,7 @@ expect 'a readelf that fails is named' 2 'broken: .*failed' -- \
     run "$work/broken"
 expect 'a translated locale does not hide a 2.36 binary' 1 'FAIL' -- \
     env LC_ALL=fr_FR.UTF-8 LANG=fr_FR.UTF-8 FIXTURES="$fixtures" \
-        WREEL_TOOLCHAIN_PREFIX="$work/" "$script" "$work/new36"
+        AGNUS_TOOLCHAIN_PREFIX="$work/" "$script" "$work/new36"
 expect 'non-glibc NEEDED entries are listed' 0 'also NEEDED.*libSDL2' -- \
     run "$work/withsdl"
 expect 'a non-ELF file is refused' 2 'not an ELF' -- run "$here/$(basename "$0")"

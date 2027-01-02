@@ -12,8 +12,8 @@
 /_deps/
 
 # Toolchain container workspace mounts
-/docker/*/workspace/
-/docker/.build-*
+/devices/docker/*/workspace/
+/devices/docker/.build-*
 
 # Editor / tooling
 /.vscode/
@@ -35,10 +35,10 @@ cscope.*
 runlog.txt
 *.log
 
-# Per-device launcher overrides. cmake/templates/onion/launch.sh.in sources
-# local.env beside the binary on the SD card; it is deliberately not generated
-# and not part of the bundle, so a copy pulled back for inspection must not be
-# committed either.
+# Per-device launcher overrides. devices/packaging/templates/onion/launch.sh.in
+# sources local.env beside the binary on the SD card; it is deliberately not
+# generated and not part of the bundle, so a copy pulled back for inspection
+# must not be committed either.
 local.env
 
 # Per-machine working notes: where the SDL2 runtime tree happens to sit, the

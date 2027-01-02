@@ -7,8 +7,8 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <posix/errors.hpp>
-#include <util/xml.hpp>
+#include <agnus/posix/errors.hpp>
+#include <agnus/util/xml.hpp>
 
 #include <algorithm>
 #include <iterator>

@@ -8,6 +8,16 @@ forward.
 Start with [README.md](README.md), then [docs/TARGETS.md](docs/TARGETS.md) for the
 constraints that drive every decision here.
 
+Layout: `engine/<module>/` is one static library per module (posix, util, rig,
+audio, gfx, loaders, game, app), each exporting only its own headers from
+`engine/<module>/include/agnus/<module>/`; `demos/games/` and `demos/visuals/`
+hold the programs, each with its tests in `tests/` beside it; `devices/` holds the
+toolchains, Docker files, packaging, Miyoo Mini SDL2 drivers, probe and diag;
+`tools/` the Python asset generators. `data/`, `cmake/`, `scripts/`, `docs/` and
+`planning/` stay at the top level, and engine tests in `tests/`. The engine also
+installs as a CMake package, `find_package(agnus)`, opt-in through
+`AGNUS_INSTALL_PACKAGE`.
+
 ---
 
 ## Who you are working with
@@ -93,7 +103,7 @@ names change. A fresh read of the actual source, header, or upstream docs is wor
 more than a confident recollection.
 
 - Read the header before calling the API. The `TTF_Font` forward declaration in
-  `include/gfx/renderer/context.hpp` was wrong because it was written from memory
+  `engine/gfx/include/agnus/gfx/renderer/context.hpp` was wrong because it was written from memory
   of an older SDL_ttf; SDL_ttf 2.24 uses a different struct tag.
 - Verify package names against `apt-cache policy`, not from memory.
 - Verify upstream versions against the actual tags, not from memory.
@@ -149,7 +159,7 @@ the **library** has holes:
 | `std::from_chars`/`to_chars` for float | GCC 11 | `strtod`/`strtof`/`snprintf` |
 | `std::span` | C++20 | pointer + length |
 | Ranges, real `concept` declarations, `<=>` | C++20 | see below |
-| `std::filesystem` without `-lstdc++fs` | GCC 10 | already linked by `wreel::options` |
+| `std::filesystem` without `-lstdc++fs` | GCC 10 | already linked by `agnus::options` |
 
 **On "concept interfaces":** there is no `concept` keyword available. Compile-time
 interface constraints are expressed the C++17 way — traits classes, SFINAE /
@@ -182,7 +192,7 @@ above its ceiling where one can be written.
 The SSD202D has no 3D block at all — no GL, no GLES, no EGL. `gfx::renderer` is
 the only option there (SDL's `Miyoo Mini` driver by default, `software` when
 forced; `orchard` ships forced), which makes it the baseline everywhere
-rather than a fallback, and `WREEL_ENABLE_GLES2` is rejected outright for this
+rather than a fallback, and `AGNUS_ENABLE_GLES2` is rejected outright for this
 target. 128 MB RAM total, shared with the OS.
 
 Note that "software" is the *driver*, not the renderer: the same `gfx::renderer`
@@ -196,9 +206,8 @@ reason.
 
 Standard good hygiene, stated because it's cheaper than re-deriving it:
 
-- **Ownership is explicit.** No raw owning pointers in new code. The legacy tree
-  has `new`/`delete` pairs and one leaked singleton (`gfx::System`); don't add
-  more. `unique_ptr` by default.
+- **Ownership is explicit.** No raw owning pointers in new code, no `new`/`delete`
+  pairs and no singletons. `unique_ptr` by default.
 - **Rule of zero** first. Rule of three/five only when you're actually managing a
   resource, and then completely. The legacy `DISALLOW_COPY_AND_ASSIGN` macro
   predates deleted functions — new code uses `= delete`.
@@ -206,8 +215,9 @@ Standard good hygiene, stated because it's cheaper than re-deriving it:
   `const&` for read-only, return by value and let elision work. Don't `std::move`
   a return value.
 - **`const`-correctness** on members, locals, and parameters.
-- **No `using namespace` in headers.** `include/util/string.hpp` does this inside
-  `namespace util` and it's a tracked defect (D5).
+- **No `using namespace` in headers.** `engine/util/include/agnus/util/string.hpp`
+  used to do this inside `namespace util` (D5, fixed); every standard name in it is
+  spelled `std::`, and new code follows.
 - **Include what you use.** Forward-declare in headers where it's enough — but
   match the upstream declaration *exactly* (see the `TTF_Font` lesson above).
 - **Prefer standard algorithms** to hand-rolled loops where they read better. This
@@ -221,7 +231,7 @@ Standard good hygiene, stated because it's cheaper than re-deriving it:
   `gfx::renderer` and `gfx::gles2` coexist and each executable picks one. Applying
   the pattern where the things being selected are genuinely different jobs was the
   mistake there.
-- **Errors are types.** `include/posix/errors.hpp` macro-generates an exception
+- **Errors are types.** `engine/posix/include/agnus/posix/errors.hpp` macro-generates an exception
   per errno value and `posix::wrap()` throws the matching one. Follow that rather
   than returning error codes.
 - **No iostreams in shipped code.** `<iostream>`, `<fstream>`, `<sstream>` and
@@ -248,7 +258,7 @@ moving toward the current standard idiom. Where the two conflict, take the moder
 one — this is a modernization project, and matching a 2016 habit in new code just
 extends its life.
 
-Concretely: `#pragma once` rather than the `WREEL_<PATH>_HPP` guards the other
+Concretely: `#pragma once` rather than the `AGNUS_<PATH>_HPP` guards the other
 authored headers happen to use; `buffer.data()` rather than `&buffer[0]` now that
 it is non-const; `= delete` rather than `DISALLOW_COPY_AND_ASSIGN`.
 
@@ -296,14 +306,14 @@ tree's own `window_width` / `bytes_per_sample` and the standard library's own
 lowercase `npos`. Types are `CamelCase`, members carry a leading underscore in the
 2016 classes (`_window`) or a trailing one in `util` (`quote_marker_`); match the
 file you are in. `SCREAMING_SNAKE` appears only for the class-scope constants in
-`skratch/input.cc` and is not a pattern to extend.
+`demos/visuals/skratch/input.cc` and is not a pattern to extend.
 
 ---
 
 ## Build and test
 
 ```sh
-# The Miyoo Mini configuration, natively: WREEL_TARGET_HAS_GPU=OFF, so SDL is
+# The Miyoo Mini configuration, natively: AGNUS_TARGET_HAS_GPU=OFF, so SDL is
 # built without GL and gfx::renderer gets its software driver. Same code path as
 # the device with `software` forced (not its default `Miyoo Mini` driver), no
 # cross-compiler needed.
@@ -324,7 +334,7 @@ First configure of any preset fetches and builds eight pinned dependencies —
 a couple of minutes. Later configures are ~2 seconds. `ccache` is used
 automatically when present.
 
-`WREEL_WERROR` is **ON**. The tree was at zero warnings on all five presets
+`AGNUS_WERROR` is **ON**. The tree was at zero warnings on all five presets
 configured on 2026-07-27. Against the current tree, `desktop-software` and
 `desktop-debug` are clean under `-Werror` (2026-10-16); the GCC 8.3 `miyoomini`
 build the same day failed on two test-file casts (D34, since fixed). A fresh
@@ -347,12 +357,10 @@ Inventory with severity in
 The ones most likely to surprise you:
 
 - ~~Assets are opened by **relative path**~~ — **fixed 2026-07-27.** Asset paths
-  resolve through `rig::asset_path()`, which prefers `$WREEL_DATA_DIR`, then
+  resolve through `rig::asset_path()`, which prefers `$AGNUS_DATA_DIR`, then
   `data/` beside the executable, then the old working-directory behaviour. Proven
   against an installed bundle launched from `/tmp`. Anything new that opens an
   asset goes through it rather than a literal `"data/..."`.
-- `util/string.hpp` still has `using namespace std;` inside `namespace util` (D5),
-  which is why the rest of that header qualifies everything explicitly.
 
 Two long-standing ones are gone rather than fixed, both by deletion in the renderer
 rework: `math::Vector3::operator+` mutating its left operand (D7 — glm replaced the

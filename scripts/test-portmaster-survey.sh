@@ -1,15 +1,16 @@
 #!/bin/sh
 #
-# Runs the generated survey launcher (cmake/templates/portmaster/survey.sh.in)
-# against the generated program launchers and stand-in programs: one that exits
-# 0 and writes a screenshot, one that crashes, one that hangs (and ignores TERM).
-# Each also writes the program's own log, as the real ones do. No device, no
-# qemu, no build of the programs: only the configure that generates the scripts.
+# Runs the generated survey launcher
+# (devices/packaging/templates/portmaster/survey.sh.in) against the generated
+# program launchers and stand-in programs: one that exits 0 and writes a
+# screenshot, one that crashes, one that hangs (and ignores TERM). Each also
+# writes the program's own log, as the real ones do. No device, no qemu, no
+# build of the programs: only the configure that generates the scripts.
 #
 #   scripts/test-portmaster-survey.sh <build>/portmaster-gen
 #
 # LAUNCH_SHELL picks the shell that runs the survey and, through
-# WREEL_SURVEY_SHELL, every launcher (default sh); run it with dash, bash and a
+# AGNUS_SURVEY_SHELL, every launcher (default sh); run it with dash, bash and a
 # busybox wrapper where they exist. Each run covers six situations: GNU's
 # timeout(1), busybox's, none, one without -k (which the survey does not use),
 # no readlink either, and SIGTERM ignored on entry (the last three use the
@@ -45,9 +46,9 @@ if [ -z "$programs" ]; then
     exit 2
 fi
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/wreel-survey-test.XXXXXX") || exit 2
+work=$(mktemp -d "${TMPDIR:-/tmp}/agnus-survey-test.XXXXXX") || exit 2
 # Outside $work, because the before and after listings are of $work.
-keep=$(mktemp -d "${TMPDIR:-/tmp}/wreel-survey-keep.XXXXXX") || exit 2
+keep=$(mktemp -d "${TMPDIR:-/tmp}/agnus-survey-keep.XXXXXX") || exit 2
 trap 'rm -rf "$work" "$keep"' EXIT
 mkdir -p "$work/tmp" "$work/home" "$work/pm"
 
@@ -71,7 +72,7 @@ cat >"$work/fake.c" <<'EOF'
 #include <sys/stat.h>
 #include <unistd.h>
 
-/* $XDG_DATA_HOME/wreel/<name>/<name>.log, <name> being argv[0] without the
+/* $XDG_DATA_HOME/agnus/<name>/<name>.log, <name> being argv[0] without the
    directory and the .aarch64 suffix: where the real programs log. */
 static void program_log(const char* argv0, const char* mode)
 {
@@ -86,7 +87,7 @@ static void program_log(const char* argv0, const char* mode)
     }
     *dot = '\0';
     char path[1024];
-    snprintf(path, sizeof path, "%s/wreel/%s/%s.log", xdg, name, name);
+    snprintf(path, sizeof path, "%s/agnus/%s/%s.log", xdg, name, name);
     for (char* slash = strchr(path + 1, '/'); slash;
          slash = strchr(slash + 1, '/')) {
         *slash = '\0';
@@ -134,10 +135,10 @@ int main(int argc, char** argv)
         }
         fflush(stdout);
     }
-    const char* sdl = getenv("WREEL_SDL");
+    const char* sdl = getenv("AGNUS_SDL");
     FILE* a = fopen("args.out", "a");
     if (a) {
-        fprintf(a, "WREEL_SDL=%s ARGS=[", sdl ? sdl : "<unset>");
+        fprintf(a, "AGNUS_SDL=%s ARGS=[", sdl ? sdl : "<unset>");
         for (int i = 1; i < argc; ++i) {
             fprintf(a, i > 1 ? " %s" : "%s", argv[i]);
         }
@@ -272,8 +273,8 @@ run_survey() {
         fi
         cd "$work/home" &&
         env HOME="$work/home" TMPDIR="$work/tmp" PATH="$pathvar" \
-            WREEL_SURVEY_LIMIT=2 WREEL_SURVEY_SECONDS=1 \
-            WREEL_SURVEY_SHELL="$shell" WREEL_PORTMASTER_DIR="$work/pm" \
+            AGNUS_SURVEY_LIMIT=2 AGNUS_SURVEY_SECONDS=1 \
+            AGNUS_SURVEY_SHELL="$shell" AGNUS_PORTMASTER_DIR="$work/pm" \
             "$@" "$shell" "$survey" >/dev/null 2>&1
     )
 }
@@ -356,11 +357,11 @@ for tm in gnu busybox none plain noreadlink ign; do
     mode_of orchard crash
     mode_of sprites hang-ignore-term
     mode_of coppers layer
-    printf 'SPRITES_ARGS="--mine"\nWREEL_SDL=firmware\n' >"$ports/sprites/local.env"
+    printf 'SPRITES_ARGS="--mine"\nAGNUS_SDL=firmware\n' >"$ports/sprites/local.env"
     # A local.env that sets neither variable the survey sets, in the ways a
     # careless grep would count: a comment, a longer name, a prefix, an
     # unrelated setting.
-    printf '# WREEL_SDL=bundled\nORCHARD_ARGS_NOT=1\nMY_WREEL_SDL=x\nSDL_AUDIODRIVER=dummy\n' >"$ports/orchard/local.env"
+    printf '# AGNUS_SDL=bundled\nORCHARD_ARGS_NOT=1\nMY_AGNUS_SDL=x\nSDL_AUDIODRIVER=dummy\n' >"$ports/orchard/local.env"
     before=$keep/before.txt
     after=$keep/after.txt
     snapshot >"$before"
@@ -399,7 +400,7 @@ for tm in gnu busybox none plain noreadlink ign; do
     want "$txt" "Start+Select is not a combination of" "$tm: header does not promise Start+Select"
     refuse "$txt" "Not Start+Select" "$tm: header's old Start+Select wording"
     want "$txt" "No quit control was added" "$tm: header says none was added"
-    want "$txt" "needs no quit button" "$tm: header covers wreel-probe"
+    want "$txt" "needs no quit button" "$tm: header covers agnus-probe"
     want "$txt" "coppers still reads input every frame" "$tm: header says coppers' screenshot run polls input"
     refuse "$txt" "they poll no input" "$tm: header's old screenshot wording"
     want "$txt" "Press no buttons" "$tm: header says to press no buttons in a screenshot run"
@@ -413,8 +414,8 @@ for tm in gnu busybox none plain noreadlink ign; do
     check_row coppers bundled screenshot 0 no
     check_row coppers firmware live 0 no
     check_row coppers bundled live 0 no
-    check_row wreel-probe firmware probe 0 no
-    check_row wreel-probe bundled probe 0 no
+    check_row agnus-probe firmware probe 0 no
+    check_row agnus-probe bundled probe 0 no
     bytes=$(col 6 "$(row coppers firmware screenshot)")
     [ "${bytes:-0}" -ge 1000 ] 2>/dev/null || fail "$tm: coppers screenshot is '$bytes' bytes"
     [ -f "$ports/$survey_folder/coppers-firmware.bmp" ] || fail "$tm: no screenshot file"
@@ -448,20 +449,20 @@ for tm in gnu busybox none plain noreadlink ign; do
     check_no_orphans
 
     # what each program was handed
-    want "$ports/sprites/args.out" "WREEL_SDL=firmware ARGS=[--mine]" "$tm: local.env's arguments win"
+    want "$ports/sprites/args.out" "AGNUS_SDL=firmware ARGS=[--mine]" "$tm: local.env's arguments win"
     refuse "$ports/sprites/args.out" "--seconds" "$tm: survey arguments beat local.env"
-    want "$ports/orchard/args.out" "WREEL_SDL=bundled ARGS=[--verbose --frames 30 --screenshot ../$survey_folder/orchard-bundled.bmp]" \
+    want "$ports/orchard/args.out" "AGNUS_SDL=bundled ARGS=[--verbose --frames 30 --screenshot ../$survey_folder/orchard-bundled.bmp]" \
         "$tm: bundled screenshot arguments"
-    want "$ports/orchard/args.out" "WREEL_SDL=firmware ARGS=[--verbose --seconds 1]" \
+    want "$ports/orchard/args.out" "AGNUS_SDL=firmware ARGS=[--verbose --seconds 1]" \
         "$tm: live arguments"
-    want "$ports/wreel-probe/args.out" "WREEL_SDL=bundled ARGS=[]" "$tm: probe is run bare"
+    want "$ports/agnus-probe/args.out" "AGNUS_SDL=bundled ARGS=[]" "$tm: probe is run bare"
 
     # logs and notes
     want "$ports/$survey_folder/coppers-firmware-screenshot.log" "=== Coppers launch ===" \
         "$tm: copy of log.txt"
     r=$(row sprites firmware screenshot)
     case $r in
-        *"local.env sets WREEL_SDL"*"local.env sets SPRITES_ARGS"*) ;;
+        *"local.env sets AGNUS_SDL"*"local.env sets SPRITES_ARGS"*) ;;
         *) fail "$tm: local.env's two settings are not both named: '$r'" ;;
     esac
     for m in screenshot live; do
@@ -494,7 +495,7 @@ for tm in gnu busybox none plain noreadlink ign; do
         "$tm: the program log of a crashed run"
     want "$txt" "(not in log.txt: the launcher did not get to fold it in)" "$tm: survey.txt shows an unfolded program log"
     want "$txt" "(already in log.txt above)" "$tm: survey.txt does not repeat a folded program log"
-    [ ! -e "$ports/$survey_folder/wreel-probe-firmware-probe.program.log" ] ||
+    [ ! -e "$ports/$survey_folder/agnus-probe-firmware-probe.program.log" ] ||
         fail "$tm: a program log was copied for the probe, which has none"
     want "$txt" "SDL2 linked in" "$tm: static SDL2 noted"
 
@@ -513,7 +514,7 @@ done
 # Run one: every program there. Run two: sprites gone, orchard exiting before it
 # writes a program log, coppers filling log.txt past the survey's 300 lines. What
 # the first run left under the names the second would use must not survive it.
-fresh "0 WREEL Survey.sh"
+fresh "0 AGNUS Survey.sh"
 tm=none
 run_survey none
 cp "$ports/$survey_folder/survey.txt" "$keep/first-run.txt" 2>/dev/null
@@ -570,7 +571,7 @@ changed=$(diff "$keep/before.txt" "$keep/after.txt" | sed -n 's/^[<>] //p' | sed
 
 # --- a re-run that is cut short: nothing is left of the runs it never reached ----
 # Run one: every program there. Run two: TERM sent to the survey once it has
-# finished wreel-probe, while coppers (which hangs) holds it. The first run's
+# finished agnus-probe, while coppers (which hangs) holds it. The first run's
 # files for orchard and sprites, which run two never gets to, must be gone.
 fresh
 tm=none
@@ -583,8 +584,8 @@ for stale in orchard-firmware-screenshot.log orchard-bundled-live.program.log \
     [ -f "$sv/$stale" ] || fail "cut-short set-up: the first run left no $stale"
 done
 mode_of coppers hang
-# What marks that run two got past wreel-probe must not be run one's.
-rm -f "$sv/wreel-probe-bundled-probe.log"
+# What marks that run two got past agnus-probe must not be run one's.
+rm -f "$sv/agnus-probe-bundled-probe.log"
 sv_phys=$(cd "$sv" && pwd -P)
 run_survey none &
 bg=$!
@@ -593,7 +594,7 @@ tries=0
 while [ -z "$survey_pid" ] && [ "$tries" -lt 40 ]; do
     sleep 1
     tries=$((tries + 1))
-    [ -f "$sv/wreel-probe-bundled-probe.log" ] || continue
+    [ -f "$sv/agnus-probe-bundled-probe.log" ] || continue
     # The survey itself, not a child or the shell that started it: its working
     # directory is the survey folder and its command line names the script. A
     # forked child has a larger pid.
@@ -607,7 +608,7 @@ while [ -z "$survey_pid" ] && [ "$tries" -lt 40 ]; do
     )
 done
 if [ -z "$survey_pid" ]; then
-    fail "cut short: the survey was not found past wreel-probe"
+    fail "cut short: the survey was not found past agnus-probe"
 else
     kill -TERM "$survey_pid" 2>/dev/null
 fi
@@ -622,8 +623,8 @@ txt=$sv/survey.txt
 if [ -f "$txt" ]; then
     want "$txt" "=== summary ===" "cut short: the summary is written on an early exit"
     want "$txt" "finished:" "cut short: the survey ended through finish"
-    r=$(row wreel-probe bundled probe)
-    [ -n "$r" ] || fail "cut short: no wreel-probe row"
+    r=$(row agnus-probe bundled probe)
+    [ -n "$r" ] || fail "cut short: no agnus-probe row"
     r=$(row orchard firmware screenshot)
     [ -z "$r" ] || fail "cut short: orchard was reached ($r), so the case proves nothing"
 else
@@ -673,7 +674,7 @@ for odd in "$work/odd/empty" "$work/tmp"; do
     mkdir -p "$odd"
     cp "$survey_src" "$odd/$survey_name"
     find "$work" -print 2>/dev/null | sort >"$keep/odd-before.txt"
-    if ( cd "$work/home" && WREEL_SURVEY_SHELL="$shell" "$shell" "$odd/$survey_name" ) 2>"$work/err.txt" >/dev/null; then
+    if ( cd "$work/home" && AGNUS_SURVEY_SHELL="$shell" "$shell" "$odd/$survey_name" ) 2>"$work/err.txt" >/dev/null; then
         fail "a survey with no launcher beside it exited 0 ($odd)"
     fi
     want "$work/err.txt" "is not the bundle's folder; nothing was written" "no launcher beside it ($odd)"
@@ -687,7 +688,7 @@ done
 if [ "$(id -u)" -ne 0 ]; then
     fresh
     chmod a-w "$ports"
-    if ( cd "$work/home" && WREEL_SURVEY_SHELL="$shell" "$shell" "$survey" ) 2>"$work/err.txt"; then
+    if ( cd "$work/home" && AGNUS_SURVEY_SHELL="$shell" "$shell" "$survey" ) 2>"$work/err.txt"; then
         fail "a survey that cannot write its folder exited 0"
     fi
     want "$work/err.txt" "cannot write" "read-only card message"

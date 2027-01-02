@@ -5,9 +5,9 @@
 #   check-glibc-floor.sh [--max 2.31] FILE...
 #
 # The floor defaults to 2.31, the glibc of the Debian 11 sysroot the shippable
-# h700 build links against (docker/h700.Dockerfile), and PortMaster's documented
-# minimum. A binary needing GLIBC_2.32 or later will not load on a firmware whose
-# libc is older:
+# h700 build links against (devices/docker/h700.Dockerfile), and PortMaster's
+# documented minimum. A binary needing GLIBC_2.32 or later will not load on a
+# firmware whose libc is older:
 #
 #   ./game: /lib/libc.so.6: version `GLIBC_2.36' not found
 #
@@ -55,7 +55,7 @@ done
 [[ $max =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] ||
     { echo "error: --max wants a version like 2.31, not '$max'" >&2; exit 2; }
 
-readelf=${WREEL_TOOLCHAIN_PREFIX:-aarch64-linux-gnu-}readelf
+readelf=${AGNUS_TOOLCHAIN_PREFIX:-aarch64-linux-gnu-}readelf
 command -v "$readelf" >/dev/null 2>&1 || readelf=readelf
 command -v "$readelf" >/dev/null 2>&1 ||
     { echo "error: no readelf on PATH (apt install binutils-aarch64-linux-gnu)" >&2; exit 2; }

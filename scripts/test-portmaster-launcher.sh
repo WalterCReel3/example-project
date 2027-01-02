@@ -1,9 +1,10 @@
 #!/bin/sh
 #
-# Runs a generated PortMaster launcher (cmake/templates/portmaster/launch.sh.in)
-# against a stand-in program and a stand-in PortMaster, and checks what the
-# program is handed and what log.txt says. No device, no qemu, no build of the
-# program: only the configure that generates the launcher.
+# Runs a generated PortMaster launcher
+# (devices/packaging/templates/portmaster/launch.sh.in) against a stand-in
+# program and a stand-in PortMaster, and checks what the program is handed and
+# what log.txt says. No device, no qemu, no build of the program: only the
+# configure that generates the launcher.
 #
 #   scripts/test-portmaster-launcher.sh <build>/portmaster-gen/coppers/Coppers.sh
 #
@@ -35,7 +36,7 @@ if [ -z "$folder" ] || [ -z "$binary" ] || [ -z "$envname" ]; then
     exit 2
 fi
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/wreel-launcher-test.XXXXXX") || exit 2
+work=$(mktemp -d "${TMPDIR:-/tmp}/agnus-launcher-test.XXXXXX") || exit 2
 trap 'rm -rf "$work"' EXIT
 
 # The stand-in program. It is a static binary because the launcher asks the
@@ -98,7 +99,7 @@ launch() {
     (
         cd "$work/home" &&
         HOME=$work/home FAKE_TRACE='	libc.so.6 => /lib/libc.so.6 (0x0)' \
-        WREEL_PORTMASTER_DIR=$work/pm \
+        AGNUS_PORTMASTER_DIR=$work/pm \
         env -u SDL_GAMECONTROLLERCONFIG -u SDL_GAMECONTROLLERCONFIG_FILE \
             "$@"
     )
@@ -170,7 +171,7 @@ refuse "$log" "CRLF" "log blames line endings that are not there"
 [ -f "$ports/$folder/.local.env.lf" ] && fail "temporary copy left behind (BOM)"
 fresh
 echo 'get_controls() { :; }' >"$work/pm/control.txt"
-printf '\357\273\277%s_ARGS="--both 8"\r\nWREEL_SDL=firmware\r\n' "$envname" \
+printf '\357\273\277%s_ARGS="--both 8"\r\nAGNUS_SDL=firmware\r\n' "$envname" \
     >"$ports/$folder/local.env"
 launch "$shell" "$ports/$script_name"
 want "$out" "ARGS=[--both 8]" "byte order mark and CRLF together"

@@ -13,9 +13,9 @@ to install, so `python3` is enough and the tools virtualenv is optional.
 Output format
 -------------
 22050 Hz, mono, signed 16-bit. That is the handheld mixer profile exactly (see
-include/audio/device.hpp: 22050 / 2048 / 8 voices on a handheld, 44100 / 1024 /
-16 on desktop), so the target that can least afford resampling does none; the
-desktop's upsample happens once inside Mix_LoadWAV.
+engine/audio/include/agnus/audio/device.hpp: 22050 / 2048 / 8 voices on a
+handheld, 44100 / 1024 / 16 on desktop), so the target that can least afford
+resampling does none; the desktop's upsample happens once inside Mix_LoadWAV.
 
 `--rate` can override it, and the committed assets are the default. The rate is
 deliberately a command-line option rather than an attribute in the description:

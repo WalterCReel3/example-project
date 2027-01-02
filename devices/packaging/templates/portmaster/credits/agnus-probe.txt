@@ -1,0 +1,17 @@
+CREDITS — agnus-probe
+=====================================================================
+
+This file lists where each data file in data/ came from and what is known
+about its licence, as recorded in the project's data/PROVENANCE.md. Libraries
+compiled into the program are in licenses/ (start at licenses/NOTICES.txt).
+
+The program's own source code: the repository it was built from carries no
+LICENSE file, so no licence for it is stated in this bundle. That is an open
+item, recorded rather than decided.
+
+DATA FILES
+----------
+
+None are shipped. data/ is empty. In its default mode agnus-probe opens no
+files from it; with --input it reads data/gamecontrollerdb.txt if the person
+running it has put one there, and that file is theirs, not part of this bundle.

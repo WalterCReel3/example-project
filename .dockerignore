@@ -1,5 +1,5 @@
-# Docker build context for docker/h700.Dockerfile and docker/miyoomini.Dockerfile
-# (`docker build -f docker/<name>.Dockerfile .`). Neither COPYs anything: the
+# Docker build context for devices/docker/h700.Dockerfile and devices/docker/miyoomini.Dockerfile
+# (`docker build -f devices/docker/<name>.Dockerfile .`). Neither COPYs anything: the
 # worktree is bind-mounted at /src when a container runs. The context is sent to
 # the daemon anyway, so keep out what is large or does not belong in one.
 #

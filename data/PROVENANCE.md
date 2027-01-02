@@ -222,7 +222,7 @@ and `Noise Type 1 (Long)` — recorded here because sample-level origin is not
 something a module-level licence speaks to, and this document exists so that the
 question is asked once per file rather than never.
 
-**No codec cost.** `WREEL_AUDIO_CODECS=minimal` is already WAV + tracker
+**No codec cost.** `AGNUS_AUDIO_CODECS=minimal` is already WAV + tracker
 (MOD/XM/IT), so XM adds nothing to any target. What it does add is mixing load:
 24 channels where every module previously in this tree is a 4-channel `M.K.`,
 against a handheld mixer profile of 22050 Hz / 2048 samples / 8 voices on two
@@ -236,7 +236,7 @@ The mixer's own cost is still not isolated: no `--mute` run has been made to
 compare against.
 
 **Where it is used.** `orchard` (music, and it is in that demo's
-`WREEL_BUNDLE_ASSETS`, so any Onion package carries it), `metaballs` and
+`AGNUS_BUNDLE_ASSETS`, so any Onion package carries it), `metaballs` and
 `marchingcubes` (both 2026-11-30; desktop demos, not bundled, so only the desktop
 install carries it, which installs all of `data/`). Not `coppers`, which plays the
 `.mod` files below. `metaballs` and `marchingcubes` each credit malmen at runtime:
@@ -274,8 +274,8 @@ license-clear pixel font — a CC0 or OFL sheet, or one authored for the project
 a data change and not a code change, provided it is done before something depends
 on this specific grid.
 
-It is already in the `coppers` bundle (`coppers/CMakeLists.txt`,
-`WREEL_BUNDLE_ASSETS`), so any Onion package built from this tree carries it.
+It is already in the `coppers` bundle (`demos/visuals/coppers/CMakeLists.txt`,
+`AGNUS_BUNDLE_ASSETS`), so any Onion package built from this tree carries it.
 
 ## Unknown
 
@@ -284,7 +284,7 @@ assumed, and so the shipping question is asked once per file rather than never.
 
 | File | Notes |
 |---|---|
-| `Speedy.fon` | Windows 3.x NE font DLL. Loads via SDL_ttf's FreeType `winfnt` driver; used for the HUD. **Ships**: it is in the `coppers` and `orchard` bundles (`WREEL_BUNDLE_ASSETS` in each `CMakeLists.txt`). Also loaded by the desktop-only `skratch`, `metaballs` and `marchingcubes`, which are not bundled |
+| `Speedy.fon` | Windows 3.x NE font DLL. Loads via SDL_ttf's FreeType `winfnt` driver; used for the HUD. **Ships**: it is in the `coppers` and `orchard` bundles (`AGNUS_BUNDLE_ASSETS` in each `CMakeLists.txt`). Also loaded by the desktop-only `skratch`, `metaballs` and `marchingcubes`, which are not bundled |
 | `FreebooterUpdated.ttf` | TrueType. Unused so far |
 | `complications.mod`, `complications ii.mod`, `her bloody weekend.mod` | Tracker modules. **Tracker authors are normally named and retain rights**, so these are a clearer attribution question than the anonymous glyph sheet, not a vaguer one. Two of the three were untracked until 2026-07-27. All three ship in the `coppers` bundle |
 | `cavernes.png`, `darknes.png`, `test-pattern.jpg` | Images |

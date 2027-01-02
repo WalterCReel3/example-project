@@ -1,0 +1,6 @@
+{
+	"label":	"@AGNUS_BUNDLE_LABEL@",
+	"icon":	"@AGNUS_BUNDLE_ICON@",
+	"launch":	"launch.sh",
+	"description":	"@AGNUS_BUNDLE_DESCRIPTION@"
+}

@@ -12,7 +12,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <rig/timing.hpp>
+#include <agnus/rig/timing.hpp>
 
 TEST_CASE("the first frame has no predecessor, so its delta is zero")
 {

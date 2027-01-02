@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
-# The shippable Anbernic H700 build, in Docker: builds docker/h700.Dockerfile
-# (bullseye, GCC 10, glibc 2.31), then inside it configures the `h700-sysroot`
-# preset, builds, runs ctest (including glibc_floor), builds the PortMaster
-# bundle and prints the evidence. Run from anywhere; it works on this worktree.
+# The shippable Anbernic H700 build, in Docker: builds
+# devices/docker/h700.Dockerfile (bullseye, GCC 10, glibc 2.31), then inside it
+# configures the `h700-sysroot` preset, builds, runs ctest (including
+# glibc_floor), builds the PortMaster bundle and prints the evidence. Run from
+# anywhere; it works on this worktree.
 #
 #   scripts/h700-docker.sh            build and test, log to .cache/h700-docker/log.txt
 #   scripts/h700-docker.sh --clean    undo it
 #
-# Writes: the `wreel-h700` image, and the layers its build caches, in Docker's
+# Writes: the `agnus-h700` image, and the layers its build caches, in Docker's
 # storage; the base image the Dockerfile names, if it was not already there;
-# .cache/h700-docker/ (build tree and log); pkg/wreel-<version>-h700-portmaster.zip.
+# .cache/h700-docker/ (build tree and log); pkg/agnus-<version>-h700-portmaster.zip.
 # The container runs as your user, so nothing it writes is root-owned. The first
 # run is slow: it downloads the base image and every package, then builds SDL2
 # and its siblings.
 #
-# --clean removes the `wreel-h700` image, .cache/h700-docker/ and the zip, and
+# --clean removes the `agnus-h700` image, .cache/h700-docker/ and the zip, and
 # the .cache/ and pkg/ directories if that leaves them empty. It leaves the base
 # image and, where BuildKit built the image, its build cache (the classic
 # builder, docker.io 20.10's default, has none: its layers go with the image).
@@ -27,16 +28,16 @@
 
 set -euo pipefail
 
-image=wreel-h700
+image=agnus-h700
 state=.cache/h700-docker
 # Absolute, and before the cd: it is run again below, from the worktree root.
 self=$(readlink -f -- "${BASH_SOURCE[0]}")
 cd -- "$(dirname -- "$self")/.."
 
 if [[ ${1:-} == --clean ]]; then
-    rm -rf "$state" pkg/wreel-*-h700-portmaster.zip
+    rm -rf "$state" pkg/agnus-*-h700-portmaster.zip
     rmdir .cache pkg 2>/dev/null || true
-    echo "removed $state and pkg/wreel-*-h700-portmaster.zip (and .cache/ and pkg/ if empty)"
+    echo "removed $state and pkg/agnus-*-h700-portmaster.zip (and .cache/ and pkg/ if empty)"
     command -v docker >/dev/null || {
         echo "docker is not installed, or is not on PATH: the image $image, if any, is still there" >&2
         exit 1
@@ -64,9 +65,9 @@ fi
 # Everything below goes to the terminal and the log. The exit status is the
 # real one: the pipeline's first command, not tee's. tee ignores SIGINT (-i), so
 # that the log still has what the script says after Ctrl-C.
-if [[ -z ${WREEL_H700_DOCKER_LOGGING:-} ]]; then
+if [[ -z ${AGNUS_H700_DOCKER_LOGGING:-} ]]; then
     mkdir -p "$state"
-    export WREEL_H700_DOCKER_LOGGING=1
+    export AGNUS_H700_DOCKER_LOGGING=1
     set +e
     "$self" 2>&1 | tee -i "$state/log.txt"
     exit "${PIPESTATUS[0]}"
@@ -103,29 +104,33 @@ if security=$(docker info --format '{{range .SecurityOptions}}{{println .}}{{end
 else
     echo "warning: 'docker info --format' failed (an old docker CLI?), so a rootless or userns-remap engine, which this run cannot use, was not checked for" >&2
 fi
-cache=${WREEL_DEP_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/wreel-deps}
+cache=${AGNUS_DEP_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/agnus-deps}
 cache_args=()
 if [[ -d $cache ]]; then
     echo "dependency cache: $cache (mounted read-only)"
     # The comparison cmake/Dependencies.cmake makes at configure, with the
     # extraction scripts/fetch-deps-cache.sh uses, so a stale cache fails here
-    # in seconds and not after the image build.
-    pins_want=$(sed -n 's/^set(\(WREEL_PIN_[A-Z0-9_]*\)[[:space:]]*"\([^"]*\)").*/\1=\2/p' \
-        cmake/Dependencies.cmake | sort)
-    pins_have=$(sort "$cache/PINS" 2>/dev/null || true)
+    # in seconds and not after the image build. As there, the project prefix of
+    # a name (`AGNUS_PIN_`, or the `WREEL_PIN_` of a cache stamped before the
+    # rename) is dropped from both sides: the dependency set and the tags must
+    # match, the prefix need not.
+    strip_pin_prefix() { sed -E 's/^[A-Z0-9]+_PIN_//' | sort; }
+    pins_want=$(sed -n 's/^set(\(AGNUS_PIN_[A-Z0-9_]*\)[[:space:]]*"\([^"]*\)").*/\1=\2/p' \
+        cmake/Dependencies.cmake | strip_pin_prefix)
+    pins_have=$(strip_pin_prefix 2>/dev/null <"$cache/PINS" || true)
     if [[ $pins_want != "$pins_have" ]]; then
         echo "the dependency cache $cache is missing, incomplete, or was populated for other pins than cmake/Dependencies.cmake names." >&2
         echo "refresh it on the host, with network, and run this again:" >&2
         echo "    $PWD/scripts/fetch-deps-cache.sh --cache $cache" >&2
         exit 1
     fi
-    cache_args=(-v "$cache":/cache:ro -e WREEL_DEP_CACHE=/cache)
+    cache_args=(-v "$cache":/cache:ro -e AGNUS_DEP_CACHE=/cache)
 else
     echo "dependency cache: none at $cache; FetchContent will need the network (scripts/fetch-deps-cache.sh makes one)"
 fi
 
 begin "docker build (the first run is slow)"
-docker build -f docker/h700.Dockerfile -t "$image" .
+docker build -f devices/docker/h700.Dockerfile -t "$image" .
 
 # The container's script. It is an argument to `bash -c`, not stdin: a child
 # that read stdin would swallow the rest of a script fed to `bash -s`, and bash
@@ -162,7 +167,7 @@ fi
 fail=0
 
 begin "1/5 cmake --preset h700-sysroot"
-cmake --preset h700-sysroot -B "$b" -DWREEL_TARGET_FIRMWARE=portmaster
+cmake --preset h700-sysroot -B "$b" -DAGNUS_TARGET_FIRMWARE=portmaster
 begin "2/5 cmake --build"
 # -k 0: a failed compile does not stop ninja, so one run reports every error
 # (GCC 10 has not compiled this tree before).
@@ -181,12 +186,12 @@ mapfile -t files < <(find "$b/bundle/portmaster/ports" -type f \
 echo "NEEDED, per shipped binary:"
 for f in "${files[@]}"; do
     echo "  ${f#"$b"/bundle/portmaster/}"
-    "${WREEL_H700_TOOLCHAIN}readelf" -d "$f" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/      \1/p'
+    "${AGNUS_H700_TOOLCHAIN}readelf" -d "$f" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/      \1/p'
 done
 echo "highest GLIBC_ version, per shipped binary (floor 2.31):"
-WREEL_TOOLCHAIN_PREFIX=$WREEL_H700_TOOLCHAIN scripts/check-glibc-floor.sh --max 2.31 "${files[@]}" ||
+AGNUS_TOOLCHAIN_PREFIX=$AGNUS_H700_TOOLCHAIN scripts/check-glibc-floor.sh --max 2.31 "${files[@]}" ||
     fail=$?
-zip=$(ls -t pkg/wreel-*-h700-portmaster.zip | head -n 1)
+zip=$(ls -t pkg/agnus-*-h700-portmaster.zip | head -n 1)
 echo "bundle: $zip"
 sha256sum "$zip"
 if [[ $fail -ne 0 ]]; then
@@ -217,7 +222,7 @@ begin "docker run: configure, build, ctest, bundle"
 # that hangs instead of answering blocks the handler, and with INT and TERM
 # ignored only Ctrl-\ or a dockerd restart ends it. SIGHUP is not trapped, so
 # run this in tmux or screen when the terminal may go away.
-name=wreel-h700-run-$$
+name=agnus-h700-run-$$
 echo "container: $name (Ctrl-C stops it; so does: docker kill $name)"
 run_pid=
 interrupted() {

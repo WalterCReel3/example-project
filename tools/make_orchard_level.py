@@ -221,8 +221,8 @@ BRANCHES = ((14, 30), (19, 27), (24, 24),
 
 # Spawns, as (type, column, row or None for the ground surface). `type` is the
 # demo's vocabulary and decision 3's carrier; decision 8 keeps it out of
-# game/, so it stays a string here and is mapped to orchard's own enum at the
-# spawn site. There is no `name` attribute on any of these — a second copy of
+# engine/game/, so it stays a string here and is mapped to orchard's own enum at
+# the spawn site. There is no `name` attribute on any of these — a second copy of
 # the role would be a second thing to keep in step.
 #
 # One player, three animals to route around, and pickups spread far enough
@@ -259,7 +259,7 @@ SPAWNS = (
 FLIERS = ("eagle",)
 
 # The box each spawn is written with, in pixels. Under the spawn idiom
-# include/game/entities.hpp documents — `entity.box = {0, 0, object.width,
+# agnus/game/entities.hpp documents — `entity.box = {0, 0, object.width,
 # object.height}` — this rectangle *is* the entity's collision box, which is
 # also the rectangle game::Level bounds-checks. So these are collision boxes and
 # not the art's frame size: the art is bigger in every case, and cherry's 21x21
@@ -496,7 +496,7 @@ def check_layout(rects):
 def check_level_contract(layers, rects):
     """The half of game::Level's refusal list this file can get wrong.
 
-    include/game/level.hpp is authoritative and this is a copy of its rule, kept
+    agnus/game/level.hpp is authoritative and this is a copy of its rule, kept
     here so a bad map is caught where it is written rather than in a test that
     may not exist yet. The two that cannot be got wrong from here are left out:
     a draw offset, which is never written, and a non-positive dimension.

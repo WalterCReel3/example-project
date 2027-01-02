@@ -12,8 +12,8 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
 
-#include <loaders/obj.hpp>
-#include <posix/errors.hpp>
+#include <agnus/loaders/obj.hpp>
+#include <agnus/posix/errors.hpp>
 
 #include <cstdio>
 #include <string>

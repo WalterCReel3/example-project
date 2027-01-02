@@ -102,7 +102,7 @@ if [ -s "$work/common" ]; then
     sed 's/^/    /' "$work/common" >&2
     echo >&2
     echo "  This dependency is real for this runtime, so the bundle must carry" >&2
-    echo "  the library. Turn the step off with -DWREEL_ONION_DROP_GLES=OFF and" >&2
+    echo "  the library. Turn the step off with -DAGNUS_ONION_DROP_GLES=OFF and" >&2
     echo "  see planning/2026-07-29-gles-free-runtime/." >&2
     exit 1
 fi
