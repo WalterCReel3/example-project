@@ -14,11 +14,12 @@ target_include_directories(wreel_loaders_image PUBLIC
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 
 # SDL2 is PUBLIC because load_image returns an SDL_Surface* the caller frees with
-# SDL_FreeSurface. SDL2_image is an implementation detail.
+# SDL_FreeSurface. SDL2_image and util (image.cc logs) are implementation
+# details.
 target_link_libraries(wreel_loaders_image
     PUBLIC  ${WREEL_SDL2_TARGET}
-            wreel::util
-    PRIVATE ${WREEL_SDL2_IMAGE_TARGET})
+    PRIVATE ${WREEL_SDL2_IMAGE_TARGET}
+            wreel::util)
 
 set_target_properties(wreel_loaders_image PROPERTIES
     OUTPUT_NAME wreel_loaders_image

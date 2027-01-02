@@ -39,17 +39,11 @@ option(WREEL_BUILD_PROBE  "Build the wreel-probe device tool"    ON)
 # Installs the engine libraries, their headers and a CMake package
 # (find_package(wreel CONFIG)) in the `development` install component, and turns
 # on the install rules of the pinned dependencies the package's targets link, so
-# that a prefix holds everything a consumer needs. Off on handhelds: nothing
-# there consumes the engine as a library, and their SDL2 is a customised build
-# whose install rules have never been exercised.
-if(WREEL_TARGET_IS_HANDHELD)
-    set(_wreel_install_package_default OFF)
-else()
-    set(_wreel_install_package_default ON)
-endif()
-option(WREEL_INSTALL_PACKAGE
-       "Install the engine as a CMake package (development component)"
-       ${_wreel_install_package_default})
+# that a prefix holds everything a consumer needs. Off by default on every
+# target: a plain install stays the runtime tree, and the consumer test in
+# tests/consumer registers only when this is ON. Not available with
+# WREEL_MINI_SDL2.
+option(WREEL_INSTALL_PACKAGE "Install the engine as a CMake package" OFF)
 
 option(WREEL_USE_SYSTEM_SDL2
        "Link the sysroot's SDL2 instead of building a pinned copy" OFF)

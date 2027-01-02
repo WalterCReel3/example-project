@@ -9,7 +9,7 @@
 # stage from, is not touched.
 #
 # The dependencies' own install rules are switched on by cmake/Dependencies.cmake
-# when WREEL_INSTALL_PACKAGE is ON, and find_dependency()ed from
+# when WREEL_INSTALL_PACKAGE is ON, and searched for by
 # cmake/wreelConfig.cmake.in, because the exported targets link them. Their
 # install rules use components of their own, listed in WREEL_PACKAGE_COMPONENTS,
 # so a prefix a consumer can use is each of those installed in turn:
@@ -57,9 +57,16 @@ function(wreel_install_library target)
             EXPORT wreelTargets
             ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
                     COMPONENT development)
+    # The gles2 headers declare what only a WREEL_ENABLE_GLES2 build defines, so
+    # they are left out of a build without it.
+    set(excluded)
+    if(NOT WREEL_ENABLE_GLES2)
+        set(excluded PATTERN "gles2" EXCLUDE)
+    endif()
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/"
             DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
-            COMPONENT development)
+            COMPONENT development
+            ${excluded})
 endfunction()
 
 # Writes and installs the export file and the package's config and version
@@ -70,9 +77,9 @@ function(wreel_install_package)
     endif()
 
     # wreel::options is the one interface target the libraries link PUBLIC, and
-    # it carries real requirements: C++17, stdc++fs on old GCC, -static-libstdc++
-    # and the WREEL_DEBUG / NDEBUG definitions that change what the headers
-    # declare.
+    # it carries real requirements: C++17, stdc++fs on old GCC and
+    # -static-libstdc++. It also carries the WREEL_DEBUG / NDEBUG definitions,
+    # which no header reads.
     install(TARGETS wreel_options
             EXPORT wreelTargets
             COMPONENT development)
@@ -86,12 +93,19 @@ function(wreel_install_package)
     set(config_out "${PROJECT_BINARY_DIR}/wreelConfig.cmake")
     set(version_out "${PROJECT_BINARY_DIR}/wreelConfigVersion.cmake")
 
+    # The oldest release each dependency may be found at: the one pinned in
+    # cmake/Dependencies.cmake, without its tag prefix.
+    foreach(dep IN ITEMS SDL2 SDL2_IMAGE SDL2_TTF SDL2_MIXER GLM JSON PUGIXML)
+        string(REGEX REPLACE "^(release-|v)" "" WREEL_PACKAGE_MIN_${dep}
+               "${WREEL_PIN_${dep}}")
+    endforeach()
+
     configure_package_config_file("${config_in}" "${config_out}"
         INSTALL_DESTINATION "${WREEL_INSTALL_CMAKEDIR}")
 
     write_basic_package_version_file("${version_out}"
         VERSION "${PROJECT_VERSION}"
-        COMPATIBILITY SameMajorVersion)
+        COMPATIBILITY SameMinorVersion)  # major is 0: a minor bump may break
 
     install(FILES "${config_out}" "${version_out}"
             DESTINATION "${WREEL_INSTALL_CMAKEDIR}"

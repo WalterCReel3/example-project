@@ -13,7 +13,7 @@ include(FetchContent)
 # Whether the dependencies' own install rules are on. The engine's exported
 # targets link SDL2, its satellites, glm, nlohmann_json and pugixml, and CMake
 # refuses to export a target whose link interface names one that is in no export
-# set; an installed wreelConfig.cmake then find_dependency()s each of them. None
+# set; an installed wreelConfig.cmake then find_package()s each of them. None
 # of these projects is installed from a system package on any target (every one
 # is pinned and built from source), so installing the pinned copies beside the
 # engine is what makes the package usable. Their rules use components of their
@@ -23,7 +23,7 @@ include(FetchContent)
 #
 # The Miyoo Mini branch below keeps SDL2's install off whatever this says, and
 # the satellites cannot be installed against an SDL2 that is not, so
-# WREEL_INSTALL_PACKAGE is not available there (it defaults OFF on handhelds).
+# WREEL_INSTALL_PACKAGE is not available there.
 if(WREEL_INSTALL_PACKAGE)
     set(_wreel_dep_install ON)
     set(_wreel_dep_install_off OFF)

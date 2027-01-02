@@ -24,10 +24,8 @@ target_include_directories(wreel_loaders PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 
-target_link_libraries(wreel_loaders
-    PUBLIC  wreel::util
-            wreel::gfx
-    PRIVATE wreel::posix)
+# No parser header includes a util or posix header, and gfx exports util.
+target_link_libraries(wreel_loaders PUBLIC wreel::gfx)
 
 set_target_properties(wreel_loaders PROPERTIES
     OUTPUT_NAME wreel_loaders

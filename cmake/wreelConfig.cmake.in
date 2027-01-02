@@ -3,24 +3,63 @@
 # wreel engine libraries, static. Targets: wreel::posix, util, rig, audio, gfx,
 # loaders, loaders_image, game, app and, where built, app_gles2.
 
-include(CMakeFindDependencyMacro)
-
 # The pinned dependencies are installed beside this package, in the same prefix,
-# and nowhere a default search would look. Restored afterwards so a consumer's own
-# search path is not widened for the rest of its configure.
+# and nowhere a default search would look, so the prefix is put on
+# CMAKE_PREFIX_PATH for the searches below (the satellites' own configs search
+# for SDL2 in turn). It is restored before this file is left, whether or not
+# every dependency was found, so a consumer's own search path is not widened for
+# the rest of its configure. That is why find_dependency() is not used: it
+# return()s from this file on a failure, past the restore.
+#
+# Each one must be at least the release the engine is built against: a consumer
+# that has already found an older copy would otherwise be handed that one, and
+# an older SDL2_ttf declares TTF_Font under a different tag than
+# wreel/gfx/renderer/context.hpp does.
 set(_wreel_saved_prefix_path "${CMAKE_PREFIX_PATH}")
 list(PREPEND CMAKE_PREFIX_PATH "${PACKAGE_PREFIX_DIR}")
 
-find_dependency(SDL2 CONFIG)
-find_dependency(SDL2_image CONFIG)
-find_dependency(SDL2_ttf CONFIG)
-find_dependency(SDL2_mixer CONFIG)
-find_dependency(glm CONFIG)
-find_dependency(nlohmann_json CONFIG)
-find_dependency(pugixml CONFIG)
+set(_wreel_dependencies
+    "SDL2 @WREEL_PACKAGE_MIN_SDL2@"
+    "SDL2_image @WREEL_PACKAGE_MIN_SDL2_IMAGE@"
+    "SDL2_ttf @WREEL_PACKAGE_MIN_SDL2_TTF@"
+    "SDL2_mixer @WREEL_PACKAGE_MIN_SDL2_MIXER@"
+    "glm @WREEL_PACKAGE_MIN_GLM@"
+    "nlohmann_json @WREEL_PACKAGE_MIN_JSON@"
+    "pugixml @WREEL_PACKAGE_MIN_PUGIXML@")
+
+set(_wreel_quiet)
+if(wreel_FIND_QUIETLY)
+    set(_wreel_quiet QUIET)
+endif()
+
+set(_wreel_found TRUE)
+foreach(_wreel_dependency IN LISTS _wreel_dependencies)
+    separate_arguments(_wreel_dependency)
+    list(GET _wreel_dependency 0 _wreel_name)
+    list(GET _wreel_dependency 1 _wreel_version)
+    find_package("${_wreel_name}" "${_wreel_version}" CONFIG ${_wreel_quiet})
+    if(NOT ${_wreel_name}_FOUND)
+        set(_wreel_found FALSE)
+        set(wreel_FOUND FALSE)
+        set(wreel_NOT_FOUND_MESSAGE
+            "wreel needs ${_wreel_name} ${_wreel_version} or newer, installed beside it in ${PACKAGE_PREFIX_DIR}, and it was not found.")
+        break()
+    endif()
+endforeach()
 
 set(CMAKE_PREFIX_PATH "${_wreel_saved_prefix_path}")
 unset(_wreel_saved_prefix_path)
+unset(_wreel_dependencies)
+unset(_wreel_dependency)
+unset(_wreel_name)
+unset(_wreel_version)
+unset(_wreel_quiet)
+
+if(NOT _wreel_found)
+    unset(_wreel_found)
+    return()
+endif()
+unset(_wreel_found)
 
 include("${CMAKE_CURRENT_LIST_DIR}/wreelTargets.cmake")
 
