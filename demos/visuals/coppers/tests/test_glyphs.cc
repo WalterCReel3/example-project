@@ -15,7 +15,7 @@
 
 #include <wreel/rig/assets.hpp>
 
-#include "../demos/visuals/coppers/glyphs.hpp"
+#include "../glyphs.hpp"
 
 namespace
 {

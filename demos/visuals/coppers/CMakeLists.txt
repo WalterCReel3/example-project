@@ -6,8 +6,8 @@
 # targets exist for, and the old gating switched it off precisely there.
 #
 # It links wreel::gfx for the renderer and the layer, and wreel::rig for asset
-# paths and frame timing. No wreel::loaders yet — that arrives with the glyph
-# sheet in stage 2.
+# paths and frame timing. Of the loaders it takes only wreel::loaders_image, for
+# the glyph sheet; it parses no map, atlas or model.
 #
 # See planning/2026-07-26-coppers-cracktro/.
 
@@ -45,12 +45,12 @@ add_executable(coppers ${_coppers_sources})
 
 wreel_set_target_defaults(coppers)
 
-# wreel::loaders arrives with the glyph sheet, and wreel::audio because the
+# wreel::loaders_image is the glyph sheet, and wreel::audio is there because the
 # greetz report the granted mixer spec — the demo asks the device rather than
 # reciting a constant.
 target_link_libraries(coppers PRIVATE
     wreel::app
-    wreel::loaders
+    wreel::loaders_image
     wreel::gfx
     wreel::rig
     wreel::audio
@@ -83,3 +83,7 @@ set_property(TARGET coppers PROPERTY WREEL_BUNDLE_ASSETS
 install(TARGETS coppers
         RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
         COMPONENT runtime)
+
+if(WREEL_BUILD_TESTS)
+    add_subdirectory(tests)
+endif()

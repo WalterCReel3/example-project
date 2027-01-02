@@ -66,6 +66,13 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 include(ProjectOptions)
 include(Dependencies)
 
+# Before any add_subdirectory below: a demo registers its own tests from a
+# tests/ directory of its own, and wreel_add_test() has to exist by then.
+if(WREEL_BUILD_TESTS)
+    enable_testing()
+    include(Testing)
+endif()
+
 # ---------------------------------------------------------------------------
 # Components
 #
@@ -120,8 +127,6 @@ if(WREEL_BUILD_DEMOS)
 endif()
 
 if(WREEL_BUILD_TESTS)
-    enable_testing()
-    include(Testing)
     add_subdirectory(tests)
 endif()
 

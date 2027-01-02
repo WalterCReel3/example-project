@@ -34,10 +34,10 @@
 #include <wreel/loaders/tmx.hpp>
 #include <wreel/rig/assets.hpp>
 
-#include "../demos/games/orchard/actors.hpp"
-#include "../demos/games/orchard/cues.hpp"
-#include "../demos/games/orchard/player.hpp"
-#include "../demos/games/orchard/rules.hpp"
+#include "../actors.hpp"
+#include "../cues.hpp"
+#include "../player.hpp"
+#include "../rules.hpp"
 
 #include <algorithm>
 #include <cstddef>

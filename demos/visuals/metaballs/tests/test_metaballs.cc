@@ -24,7 +24,7 @@
 #include <array>
 #include <cstdlib>
 
-#include "../demos/visuals/metaballs/shaders.hpp"
+#include "../shaders.hpp"
 
 namespace
 {

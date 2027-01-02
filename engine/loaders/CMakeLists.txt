@@ -1,14 +1,16 @@
-# libloaders — asset parsing.
+# libloaders — the asset parsers: animations, obj, sparrow and tmx.
 #
-# Every source builds on every target. obj.cc used to be gated on the GL backend
-# because it filled a gfx::ObjModel holding GLuint buffer handles, so a text parser
-# transitively included SDL_opengl.h. It produces gfx::Mesh now — plain data — and
-# GPU residency is the renderer's job, which is what removed the gate and made
-# tests/test_obj.cc possible on the GPU-less targets.
+# They are not util-only. Each one fills a gfx type (gfx::Mesh, gfx::Atlas,
+# gfx::TileLayer, gfx::AnimationSet) that its header names, so wreel::loaders
+# links wreel::gfx. Loading an image needs none of that — only SDL2 and
+# SDL2_image — and lives in image/ as wreel::loaders_image.
+#
+# Every source builds on every target. obj.cc produces gfx::Mesh — plain data —
+# and GPU residency is the renderer's job, which is why there is no GL gate and
+# tests/test_obj.cc runs on the GPU-less targets.
 
 set(WREEL_LOADERS_SOURCES
     animations.cc
-    image.cc
     obj.cc
     sparrow.cc
     tmx.cc)
@@ -30,3 +32,5 @@ target_link_libraries(wreel_loaders
 set_target_properties(wreel_loaders PROPERTIES
     OUTPUT_NAME loaders
     EXPORT_NAME loaders)
+
+add_subdirectory(image)

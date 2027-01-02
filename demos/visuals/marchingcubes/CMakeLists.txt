@@ -10,7 +10,7 @@
 # mc.cc and shaders.cc are separate files so that tests/CMakeLists.txt can
 # compile the same extraction code and shader text into test_marchingcubes; the
 # demo is an executable and its sources are not a library, the same arrangement
-# test_bars has with coppers.
+# test_bars has with coppers. That tests/ directory is this demo's own.
 #
 # No WREEL_BUNDLE_ASSETS: that property fills a *handheld* firmware bundle, and
 # this is not built for any. The desktop install carries all of data/.
@@ -33,3 +33,7 @@ set_target_properties(marchingcubes PROPERTIES
 install(TARGETS marchingcubes
         RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
         COMPONENT runtime)
+
+if(WREEL_BUILD_TESTS)
+    add_subdirectory(tests)
+endif()

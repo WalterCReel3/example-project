@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
 
-class SDL_Surface;
+struct SDL_Surface;
 
 namespace loaders
 {

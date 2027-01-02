@@ -21,10 +21,20 @@ if(CMAKE_CROSSCOMPILING AND WREEL_TEST_EMULATOR)
     message(STATUS "Tests will run under emulator: ${WREEL_TEST_EMULATOR}")
 endif()
 
+# Every test sees the shared fixtures in tests/support/ (audio_driver.hpp,
+# gles2_fixture.hpp, temp_path.hpp) as `#include "audio_driver.hpp"`, wherever
+# the test lives.
+add_library(wreel_test_support INTERFACE)
+target_include_directories(wreel_test_support INTERFACE
+    "${CMAKE_SOURCE_DIR}/tests/support")
+
 # wreel_add_test(<name> [SOURCES ...] [LIBS ...])
 #
 # Defaults to a single source file <name>.cc, matching the original macro's
-# one-file-per-test convention.
+# one-file-per-test convention. Relative SOURCES resolve against the calling
+# directory, so a demo's tests/ directory registers its own tests. The
+# executable is marked WREEL_IS_TEST, which keeps it out of the glibc-floor
+# check below.
 function(wreel_add_test name)
     cmake_parse_arguments(ARG "" "" "SOURCES;LIBS" ${ARGN})
 
@@ -37,6 +47,7 @@ function(wreel_add_test name)
 
     target_link_libraries(${name} PRIVATE
         doctest::doctest
+        wreel_test_support
         ${ARG_LIBS})
 
     # doctest supplies main() via DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN in each
@@ -44,6 +55,7 @@ function(wreel_add_test name)
     target_compile_definitions(${name} PRIVATE DOCTEST_CONFIG_SUPER_FAST_ASSERTS)
 
     set_target_properties(${name} PROPERTIES
+        WREEL_IS_TEST ON
         RUNTIME_OUTPUT_DIRECTORY "${WREEL_RUNTIME_OUTPUT_DIRECTORY}")
 
     add_test(NAME ${name}
@@ -56,7 +68,7 @@ function(wreel_add_test name)
     # miyoomini SDL2 has no dummy *audio* driver (SDL_DUMMYAUDIO is off there),
     # so on that target SDL_AUDIODRIVER=dummy names nothing and no device opens;
     # test_audio and test_playlist assert silence there rather than playback
-    # (tests/audio_driver.hpp).
+    # (tests/support/audio_driver.hpp).
     set(test_environment
         "WREEL_DATA_DIR=${WREEL_TEST_WORKING_DIRECTORY}/data"
         "SDL_VIDEODRIVER=dummy"
@@ -90,8 +102,8 @@ endfunction()
 # sysroot can say is possible and only the finished ELF shows it.
 #
 # Registered at the end of the top-level directory, because the demos and tools
-# are defined after this file is included. Test executables are not shipped and
-# are not checked.
+# are defined after this file is included. Test executables (WREEL_IS_TEST, set
+# by wreel_add_test) are not shipped and are not checked.
 set(WREEL_GLIBC_FLOOR "2.31" CACHE STRING
     "Highest GLIBC_x.y a shipped binary may need (sysroot builds)")
 
@@ -101,12 +113,11 @@ function(_wreel_collect_executables dir out)
     foreach(target IN LISTS targets)
         get_target_property(type ${target} TYPE)
         get_target_property(source_dir ${target} SOURCE_DIR)
+        get_target_property(is_test ${target} WREEL_IS_TEST)
         cmake_path(IS_PREFIX CMAKE_SOURCE_DIR "${source_dir}" NORMALIZE in_source)
         cmake_path(IS_PREFIX CMAKE_BINARY_DIR "${source_dir}" NORMALIZE in_build)
-        set(tests_dir "${CMAKE_SOURCE_DIR}/tests")
-        cmake_path(IS_PREFIX tests_dir "${source_dir}" NORMALIZE in_tests)
         if(type STREQUAL "EXECUTABLE" AND in_source AND NOT in_build
-                AND NOT in_tests)
+                AND NOT is_test)
             list(APPEND found ${target})
         endif()
     endforeach()

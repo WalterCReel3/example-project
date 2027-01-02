@@ -35,8 +35,8 @@
 #include <utility>
 #include <vector>
 
-#include "../demos/visuals/marchingcubes/mc.hpp"
-#include "../demos/visuals/marchingcubes/shaders.hpp"
+#include "../mc.hpp"
+#include "../shaders.hpp"
 
 namespace
 {

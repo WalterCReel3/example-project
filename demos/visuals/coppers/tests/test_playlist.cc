@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-#include "../demos/visuals/coppers/playlist.hpp"
+#include "../playlist.hpp"
 
 namespace
 {

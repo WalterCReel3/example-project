@@ -19,6 +19,7 @@ target_link_libraries(sprites PRIVATE
     wreel::app
     wreel::game
     wreel::loaders
+    wreel::loaders_image
     wreel::gfx
     wreel::rig
     wreel::util
