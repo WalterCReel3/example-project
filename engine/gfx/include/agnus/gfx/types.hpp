@@ -9,8 +9,8 @@
 // Renderer-neutral geometry types
 //
 // No GL, no SDL, no rendering calls. This is what a loader produces and what a
-// renderer uploads, and keeping the two apart is what lets loaders/obj.cc — a
-// text parser — stop including SDL_opengl.h.
+// renderer uploads, and keeping the two apart is what lets
+// engine/loaders/obj.cc — a text parser — stay clear of SDL_opengl.h.
 //
 // glm rather than the old math::Vector3, which is retired: its operator+ and
 // operator* mutated their left operand and returned a reference, so `a + b`

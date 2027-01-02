@@ -37,7 +37,7 @@ recorded as "whatever was in that directory". Same rule as the asset file:
 > the record of what this project shipped up to 2026-08-01, and the method in
 > *How these were identified* is the reusable part. What we build ourselves is
 > documented in
-> [platform/miyoomini/sdl2/PROVENANCE.md](platform/miyoomini/sdl2/PROVENANCE.md)
+> [devices/platform/miyoomini/sdl2/PROVENANCE.md](devices/platform/miyoomini/sdl2/PROVENANCE.md)
 > — a different obligation, since that is source we modified rather than a
 > binary we redistributed.
 

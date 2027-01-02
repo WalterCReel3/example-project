@@ -5,9 +5,9 @@
 #   check-glibc-floor.sh [--max 2.31] FILE...
 #
 # The floor defaults to 2.31, the glibc of the Debian 11 sysroot the shippable
-# h700 build links against (docker/h700.Dockerfile), and PortMaster's documented
-# minimum. A binary needing GLIBC_2.32 or later will not load on a firmware whose
-# libc is older:
+# h700 build links against (devices/docker/h700.Dockerfile), and PortMaster's
+# documented minimum. A binary needing GLIBC_2.32 or later will not load on a
+# firmware whose libc is older:
 #
 #   ./game: /lib/libc.so.6: version `GLIBC_2.36' not found
 #

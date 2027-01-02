@@ -21,7 +21,7 @@ agnus_add_test(test_json    LIBS agnus::util)
 agnus_add_test(test_number  LIBS agnus::util)
 agnus_add_test(test_integer LIBS agnus::util)
 # Header-only, but it links agnus::gfx for the Rect predicates in
-# gfx/renderer/types.hpp — which needs no renderer, only the header.
+# agnus/gfx/renderer/types.hpp — which needs no renderer, only the header.
 agnus_add_test(test_algorithm LIBS agnus::util agnus::gfx)
 agnus_add_test(test_obj     LIBS agnus::loaders agnus::posix)
 agnus_add_test(test_string  LIBS agnus::util)
@@ -120,10 +120,9 @@ endif()
 # --- Priority queue ----------------------------------------------------------
 #
 # test_string.cc above is the important one and is not yet complete.
-# include/util/string.hpp is 688 lines — a fifth of the codebase — and its
-# std::ptr_fun usage must be removed for C++17. Its only consumer is
-# loaders/obj.cc, so a broken tokenizer edge case shows up as malformed geometry
-# rather than a compile error. Cover it *before* that refactor.
+# engine/util/include/agnus/util/string.hpp holds the tokenizers, and its only
+# consumer is engine/loaders/obj.cc, so a broken tokenizer edge case shows up as
+# malformed geometry rather than a compile error.
 #
 # Still to write:
 #   test_errors   — posix::wrap() errno dispatch across the generated types

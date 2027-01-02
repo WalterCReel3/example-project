@@ -15,7 +15,7 @@ elsewhere don't have to re-derive them.
 | `miyoomini` | Miyoo Mini, Mini Plus, Mini Flip | SigmaStar SSD202D | `armv7-a` | **none** | `Miyoo Mini` (SDL's pick) or `software` (forced); no GL | `union-miyoomini-toolchain` (GCC 8.3) |
 | `rk3326` | RG351P/M/V, RG353P/M/V | Rockchip RK3326 | `aarch64` | Mali-G31 | `opengles2` | device sysroot or Debian cross |
 | `h700` | RG35XX Plus/H/SP/2024, RG40XX, RG28XX | Allwinner H700 | `aarch64` | Mali-G31 MP2 | `opengles2` | Debian cross, **compile-check only** |
-| `h700-sysroot` | same | same | `aarch64` | same | `opengles2` | bullseye's own cross GCC 10 against Debian 11's arm64 libraries (glibc 2.31), inside the `docker/h700.Dockerfile` container whose apt is pinned to one snapshot, run by `scripts/h700-docker.sh`; the shippable route, **run in the image on 2026-12-30 (never on a device)**, [below](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends) |
+| `h700-sysroot` | same | same | `aarch64` | same | `opengles2` | bullseye's own cross GCC 10 against Debian 11's arm64 libraries (glibc 2.31), inside the `devices/docker/h700.Dockerfile` container whose apt is pinned to one snapshot, run by `scripts/h700-docker.sh`; the shippable route, **run in the image on 2026-12-30 (never on a device)**, [below](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends) |
 
 Every preset builds `gfx::renderer`; the driver column is what SDL selects
 underneath it. The two Mali rows were `software` until 2026-07-26, when D18 was
@@ -70,7 +70,7 @@ driver, which exists only in the grafted SDL2
   GarlicOS 2 also exists as a bootloader for the Plus, H and SP (secondary), so
   running Garlic OS is not by itself the tell.
 - **Windows / macOS.** The 2016 tree had a Win32 file backend
-  ([util/mswin/fileimpl.cc](../util/mswin/fileimpl.cc)) and scattered `__APPLE__`
+  ([engine/util/mswin/fileimpl.cc](../engine/util/mswin/fileimpl.cc)) and scattered `__APPLE__`
   branches. Those stay in the tree because the platform-pimpl pattern is worth
   keeping, but neither is a build target and neither is tested.
 
@@ -98,7 +98,7 @@ handheld-ready demos such as coppers and orchard
 reverses the narrowing for `h700` only. **`rk3326` stays narrowed**: it is still
 a preset that cross-compiles and it has had none of this work. **Its sysroot mode
 was changed, though**: the `AGNUS_SYSROOT` branch of
-`cmake/toolchains/aarch64-handheld.cmake` is shared with `h700`, and gained a
+`devices/toolchains/aarch64-handheld.cmake` is shared with `h700`, and gained a
 check that `usr/include/stdio.h` exists, `pkg-config` confined to the sysroot
 (`PKG_CONFIG_LIBDIR`, `PKG_CONFIG_SYSROOT_DIR`, `PKG_CONFIG_PATH` unset), and
 `find_*` in `ONLY` mode where it was `BOTH`. An `rk3326` sysroot build that used
@@ -110,7 +110,7 @@ the table under [the target matrix](#target-matrix) and
 [§ 2a](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends).
 The two consequences the narrowing recorded have both moved:
 
-- the GUID-keyed mapping route is now built (`rig/mappings`, which uses no SDL
+- the GUID-keyed mapping route is now built (`engine/rig/mappings`, which uses no SDL
   API newer than 2.0.10), with an **empty**
   `h700` table, because no GUID for any H700 device exists in a public source
   that was found. The mechanism is tested on the desktop presets and under qemu,
@@ -164,14 +164,14 @@ this rules out:
 | Ranges, concepts, `<=>`, `consteval` | GCC 10+ (C++20) | — |
 | Parallel STL (`std::execution`) | needs TBB | — |
 | `std::filesystem` **without** `-lstdc++fs` | GCC 10 | link `stdc++fs` explicitly on this target |
-| `<ascii>` — ASCII character classification | C++26 ([P3688](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/p3688r6.html)) | `include/util/ascii.hpp`, which borrows P3688's names |
+| `<ascii>` — ASCII character classification | C++26 ([P3688](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/p3688r6.html)) | `engine/util/include/agnus/util/ascii.hpp`, which borrows P3688's names |
 
 Integer `std::from_chars` **is** available in GCC 8. `std::optional`,
 `std::variant`, `std::string_view`, structured bindings, `if constexpr`,
 `std::not_fn`, and fold expressions are all fine. Inline variables are available,
-which is what lets `util/ascii.hpp` expose `inline constexpr` predicate objects.
+which is what lets `agnus/util/ascii.hpp` expose `inline constexpr` predicate objects.
 
-> This is why [util/number.hpp](../include/util/number.hpp) dispatches on type:
+> This is why [util/number.hpp](../engine/util/include/agnus/util/number.hpp) dispatches on type:
 > integers go through `std::from_chars`, which GCC 8 has and which is
 > locale-independent, while floating point falls back to the `strtod` family. It is
 > the one place in the tree that has to care, and `util::from_string` is what
@@ -202,7 +202,7 @@ Measured on armv7, statically linked at `-Os`:
 
 So iostreams add **596 KB**, roughly 1.6× the entire `<cstdio>`-only C++ runtime
 floor. The real saving is larger than that in practice: removing them from
-`util/logging.hpp` took the armv7 `agnus-probe` from 3,014,624 to 2,148,792
+`agnus/util/logging.hpp` took the armv7 `agnus-probe` from 3,014,624 to 2,148,792
 bytes — **865 KB, 28%** — because the locale transliteration tables and the C++
 demangler went with them.
 
@@ -241,7 +241,7 @@ container — but never ship its output. **The `h700-sysroot` route is not an
 exception to that** ([§ 2a](#2a-the-h700-route-a-glibc-231-sysroot-and-an-sdl2-that-brings-its-own-backends)):
 it does not use Debian 12's compiler at all. It compiles with **Debian 11's own
 GCC 10 cross toolchain** against Debian 11's arm64 libraries, inside a container
-this repository defines (`docker/h700.Dockerfile`, apt pinned to one snapshot),
+this repository defines (`devices/docker/h700.Dockerfile`, apt pinned to one snapshot),
 so the glibc it asks for is 2.31 and not 2.36. That route is a decision of the
 h700 work, and the rule it meets was **ratified by the operator on 2027-01-01**
 in the short form of CLAUDE.md constraint 2, decision `dq-2aa6fea6e494`
@@ -287,11 +287,11 @@ and to pass a ceiling test where one exists. It asks **a new shippable target**
 for a container pinned as `h700`'s is and a ceiling test where one can be
 written. The targets differ in how far they meet that:
 
-- `h700` (`docker/h700.Dockerfile`, `scripts/h700-docker.sh`): pinned (base image
+- `h700` (`devices/docker/h700.Dockerfile`, `scripts/h700-docker.sh`): pinned (base image
   by digest, apt by one `snapshot.debian.org` state, CMake and patchelf by
   SHA-256), **compiler-guarded** (a shippable h700 configure refuses GCC 11 or
   newer) and **ceiling-tested** (`glibc_floor`, ceiling 2.31, label `shippable`).
-- `miyoomini` (`docker/miyoomini.Dockerfile`, GCC 8.3 against glibc 2.28): **not
+- `miyoomini` (`devices/docker/miyoomini.Dockerfile`, GCC 8.3 against glibc 2.28): **not
   pinned**. Its base image is built locally from an unpinned `git clone` of
   `union-miyoomini-toolchain`, and its CMake, Ninja and patchelf are fixed by
   version but downloaded with no checksum. It has **no** automated glibc ceiling
@@ -321,7 +321,7 @@ same day: from the host's GCC 12 to bullseye's GCC 10, and then from a custom
 sysroot downloader to a pinned bullseye container (below). This is the record of
 what was chosen and pinned, and of what was and was not verified. The shippable build
 is the `h700-sysroot` preset, run by `scripts/h700-docker.sh` inside the
-container `docker/h700.Dockerfile` defines; its commands are in
+container `devices/docker/h700.Dockerfile` defines; its commands are in
 [DEVELOPMENT.md § Anbernic H700](DEVELOPMENT.md#anbernic-h700). **The operator ran that
 script three times on 2026-12-30, and the third exited 0**
 (`cmd-20261230T191916Z-1bb290c75d4f`, exit 128: the container's git found the
@@ -375,7 +375,7 @@ SHA-256 and locked them, and `scripts/h700-sysroot.sh` unpacked and relocated
 them into the cache. **The operator refused that downloader** (decision
 `dq-34cdbe5e32e4`, raised in the coordinator's session; relayed, not seen here)
 and chose Docker, and the repository already uses Docker for `miyoomini`
-([docker/miyoomini.Dockerfile](../docker/miyoomini.Dockerfile)). The scripts, the
+([devices/docker/miyoomini.Dockerfile](../devices/docker/miyoomini.Dockerfile)). The scripts, the
 package lists and the locks are gone. The compiler stays bullseye's GCC 10 and the
 floor stays glibc 2.31; what changed is where they come from. Rejected, one line
 each:
@@ -408,7 +408,7 @@ files, not run:
 | Archive state | apt's only sources are the three suites the base image's own `sources.list` names, each at `20240915T000000Z`, each `[check-valid-until=no]`: `snapshot.debian.org/archive/debian/` `bullseye main` and `bullseye-updates main`, and `snapshot.debian.org/archive/debian-security/` `bullseye-security main` | Reproducibility: a rebuild resolves the same package versions. All three suites, because the image holds packages from all three, and apt cannot install a package whose dependency (`perl-base (= ...)`, or the `Multi-Arch: same` `libc6`) is at a version the sources do not offer. The date is on or after the base image's build (2024-09-04), and after bullseye's last point release, 11.11 (the `bullseye` `Release` at that timestamp reads `Version: 11.11`, `Date: Sat, 31 Aug 2024`, read through WebFetch by two agents earlier the same day). The `bullseye-security` and `bullseye-updates` `Release` files at that timestamp exist, dated 2024-09-14 (**read**, raw, 2026-12-30), and the security archive has a `main/` directory (its `Release` says `Components: updates/main`, and `updates` there is a link to `.`; the usual `bullseye-security main` line is the one used). Glibc stays 2.31 and GCC 10.x in all three: bullseye never leaves 2.31 and 10.2.1, and the image's last step still fails the build otherwise. `check-valid-until=no` because a snapshot's `Release` expired long ago; http transport because the base image has no CA certificates yet, so what vouches for the packages is the signed `Release`, checked by apt against the base image's keyring. **It verified: run 1's `docker build` succeeded** |
 | Compiler | bullseye's `gcc-aarch64-linux-gnu`, `g++-aarch64-linux-gnu` and `binutils-aarch64-linux-gnu`, 4:10.2.1 | Bullseye's own GCC 10, whose runtime was built against glibc 2.31. The image's last step fails the build unless `g++` reports 10.x |
 | glibc | `libc6:arm64` and `libc6-dev:arm64`, required to be 2.31-* | The floor. The same step fails the build otherwise, and `ctest`'s `glibc_floor` measures the result |
-| CMake | 3.31.6, Kitware's x86_64 release binary, SHA-256 `5a1133ff103c71eb5120e2cc3de922733e7d8a26a98ae716397e8676adb367bf` | The presets need 3.21 and bullseye has 3.18. The release binary is what `docker/miyoomini.Dockerfile` takes too. The digest is from Kitware's `cmake-3.31.6-SHA-256.txt`, compared against the raw bytes of that file (**run**) |
+| CMake | 3.31.6, Kitware's x86_64 release binary, SHA-256 `5a1133ff103c71eb5120e2cc3de922733e7d8a26a98ae716397e8676adb367bf` | The presets need 3.21 and bullseye has 3.18. The release binary is what `devices/docker/miyoomini.Dockerfile` takes too. The digest is from Kitware's `cmake-3.31.6-SHA-256.txt`, compared against the raw bytes of that file (**run**) |
 | patchelf | 0.19.1, x86_64 release, SHA-256 `a6818fef80128fb354423234ecacdcca3e993913d774e5d8346bc63f70fed4cf` | `bundle-portmaster` uses it to drop unused `NEEDED` entries and clear RUNPATH, and skips both without it. The release publishes no checksum file; this is the digest GitHub's API records for the asset, relayed through WebFetch's summariser (**relayed**). A mismatch fails `sha256sum -c` in the build |
 | Ninja | bullseye's `ninja-build` 1.10.1, from apt | Ninja publishes no checksum for its release binaries, and apt's signed index is a stronger check than none. CMake 3.31 needs 1.10 |
 | Git | bullseye's 2.30.2 | Two things. It ignores the `GIT_CONFIG_COUNT`/`KEY`/`VALUE` variables `cmake/Dependencies.cmake` uses to point FetchContent at the read-only dependency cache: they are in git 2.31's `git-config` documentation and not in 2.30.2's (**read**, both raw). And it refuses the file transport for submodules: Debian's `1:2.30.2-1+deb11u1` onward backports CVE-2022-39253 (the Debian security tracker's bullseye row, **read**), whose patch removes `file` from the always-allowed transports (the patch's `transport.c` hunk, **read**), so `protocol.file.allow` defaults to `user`, and `git submodule` sets `GIT_PROTOCOL_FROM_USER=0` (v2.30.2's `git-submodule.sh`, **read**). FreeType (under SDL2_ttf) and libxmp (under SDL2_mixer) are submodules cloned from `file:///cache`. The container script therefore writes `url.insteadOf` for the cache, `protocol.file.allow always` and `safe.directory '*'` into its own global git config, and the `Dependencies.cmake` pair for `protocol.file.allow` does nothing under 2.30. **Run 2's configure cloned the dependencies from `/cache` under 2.30 (relayed)** |
@@ -439,7 +439,7 @@ under the floor of 2.31.
 only through bullseye's GCC 10, and **the `h700-sysroot` preset is the documented
 route to it.** Because `cmake --preset h700 -DAGNUS_SYSROOT=...` is also
 labelled shippable by the build (a sysroot sets the label) and would otherwise
-have found Debian's GCC 12 on `PATH`, `cmake/toolchains/h700.cmake` and
+have found Debian's GCC 12 on `PATH`, `devices/toolchains/h700.cmake` and
 `cmake/ProjectOptions.cmake` apply the rule to every h700 configure that has a
 sysroot, whichever way it was reached:
 
@@ -531,7 +531,7 @@ drive (inferred, not tried). The launcher defaults to the **firmware's**
 ([H700.md § 5](H700.md#5-switching-sdl)). The cost is that the programs and
 their statically linked satellites are built against 2.32 headers, so a
 firmware SDL2 older than the newest function called fails to resolve it. The
-input route is not one of the places this can bite: every SDL symbol `librig.a`
+input route is not one of the places this can bite: every SDL symbol `libagnus_rig.a`
 references is documented as available since SDL 2.0.10 or earlier (the newest
 are `SDL_LoadFile`, 2.0.10, and `SDL_GameControllerMappingForDeviceIndex`,
 2.0.9), because the GUID's CRC and version are decoded locally in
@@ -737,7 +737,8 @@ easiest to get wrong:
 | `rig` | what a realtime program needs from its surroundings: asset and preference paths, frame timing, input mapping | yes |
 | `audio` | sound and music over SDL2_mixer | yes, and hides it |
 | `gfx` | `renderer` always, `gles2` where there is a GPU | yes |
-| `loaders` | asset formats to plain data | yes |
+| `loaders` | the parsers: animations, OBJ, Sparrow, TMX; each fills a `gfx` type | through `gfx` |
+| `loaders_image` | image decoding over SDL2_image; needs no `gfx` | yes, and hides SDL2_image |
 | `game` | entity store, collision, camera, level spawn tables; one game's own rules stay in its executable | through `gfx`, which is in its interface |
 
 **Why `rig` exists rather than putting this in `util`.** `util` is generic to any
@@ -746,8 +747,41 @@ application on any platform and links no SDL. Asset resolution wants
 have put the tokenizer and number tests downstream of a windowing toolkit for the
 sake of two functions. The split is by what code is *for*, not by how generic it
 looks: `rig` is realtime-application services, and its charter — including what
-does **not** belong in it — is stated in [rig/CMakeLists.txt](../rig/CMakeLists.txt),
+does **not** belong in it — is stated in [engine/rig/CMakeLists.txt](../engine/rig/CMakeLists.txt),
 because a name that broad invites a dumping ground.
+
+`agnus::app` sits above `rig` and `gfx`: the scaffolding a demo's `main()`
+repeats (command-line values, the log session, the exception guard, frame
+figures, the event pump). `app/gles2` is the harness for the GLES2 demos, a
+separate library so that `app` itself builds on targets without `gfx::gles2`.
+
+### Repository layout and the name `agnus`
+
+Two decisions taken together on 2027-01-02, reasoning in
+[planning/2027-01-02-restructure-agnus/](../planning/2027-01-02-restructure-agnus/).
+
+- **The engine is named `agnus`** (dq-3af3d9fce1ca), replacing its former name:
+  namespace `agnus::`, targets `agnus_<mod>` with aliases `agnus::<mod>`, options and cache
+  variables `AGNUS_*`, `agnus-probe`. Git history keeps the old name. The
+  dependency cache's default directory follows the variable
+  (`AGNUS_DEP_CACHE`), with no fallback to the old directory name.
+- **The tree is split along its seams**: `engine/` (one static library per
+  module, each exporting only its own headers from
+  `engine/<mod>/include/agnus/<mod>/`), `demos/games/` and `demos/visuals/`
+  (each demo with its tests), and `devices/` (toolchains, Docker files,
+  packaging, the Miyoo Mini SDL2 drivers, `agnus-probe`, diag). `data/`, `cmake/`,
+  `scripts/`, `docs/`, `planning/` and the engine tests stay at the top level.
+- **`data/` stays one asset root** rather than moving next to each demo: the
+  assets are shared between demos and engine tests, the generators in `tools/`
+  write only into `data/`, and a per-demo split would change the asset lookup of
+  every program. A demo's asset manifest lives in its own `CMakeLists.txt`.
+- **The loaders split is by dependency, not into util-only parsers.** The parsers
+  fill `gfx` value types, so `agnus::loaders` links `agnus::gfx`; the image loader
+  needs SDL2_image and no `gfx`, so it is `agnus::loaders_image`. Making the
+  parsers util-only would be a `gfx` data-model change, left as separate work.
+- **The package is opt-in**: `find_package(agnus)` works against an install made
+  with `AGNUS_INSTALL_PACKAGE=ON`. Its archives are `libagnus_<mod>.a`, because a
+  bare `libutil.a` would clash with glibc's `libutil` in a shared `lib/`.
 
 ## Graphics renderers
 
@@ -805,17 +839,18 @@ example of that difference. A `gl33` renderer, if Steam ever needs something
 
 ### What actually gets built
 
-The gates are in [gfx/CMakeLists.txt](../gfx/CMakeLists.txt), and they reach
+The gates are in [engine/gfx/CMakeLists.txt](../engine/gfx/CMakeLists.txt), and they reach
 further than `gfx` itself:
 
 | | always | `+ AGNUS_ENABLE_GLES2` |
 |---|---|---|
 | `gfx` | `animation.cc`, `atlas.cc`, `tilemap.cc`, `system.cc`, `renderer/` | plus `gles2/` |
-| `loaders` | `animations.cc`, `image.cc`, `obj.cc`, `sparrow.cc`, `tmx.cc` | — |
-| `rig` | `assets.cc`, `input.cc`, `timing.cc` | — |
+| `loaders` | `animations.cc`, `obj.cc`, `sparrow.cc`, `tmx.cc` | — |
+| `loaders_image` | `image.cc` | — |
+| `rig` | `assets.cc`, `input.cc`, `mappings.cc`, `timing.cc` | — |
 | `skratch`, `metaballs` and `marchingcubes` demos | **not built** | built |
 | `agnus-probe` | built | built |
-| tests | built | built |
+| engine tests (a demo's tests follow the demo) | built | built |
 
 `skratch`, `metaballs` and `marchingcubes` are the only things here that need `gles2`. Until
 2026-07-27 `skratch`'s requirement was expressed as `AGNUS_BUILD_DEMOS=OFF` — which switched off *all*
@@ -1021,15 +1056,15 @@ JSON, so the project stays on one format and one library.
 
 **Wrap it, don't spread it.** JSON access goes behind a `util::json` facade
 rather than letting `nlohmann::json` into module signatures — the same pattern
-[`util::File`](../include/util/file.hpp) uses over POSIX `open`/`read` and
-[`posix::wrap`](../include/posix/errors.hpp) uses over `errno`. That keeps a
+[`util::File`](../engine/util/include/agnus/util/file.hpp) uses over POSIX `open`/`read` and
+[`posix::wrap`](../engine/posix/include/agnus/posix/errors.hpp) uses over `errno`. That keeps a
 future swap contained and matches how the rest of the tree is built.
 
 **What this unlocks.** JSON remains the format for configuration and for the MIDI
 controller mapping files.
 
 > **Superseded, 2026-07-25.** This section used to argue that converting the
-> Sparrow atlases to JSON would revive `loaders/sparrow.cc` "without needing an
+> Sparrow atlases to JSON would revive `engine/loaders/sparrow.cc` "without needing an
 > XML parser at all, avoiding a second dependency decision". That is no longer the
 > direction: XML is supported natively and JSON support is unaffected. See
 > *XML: why pugixml* below.
@@ -1041,8 +1076,8 @@ Two asset formats in the 2D pipeline are XML and are not ours to redefine:
 `data/jetpackdude.xml` already is) and **Tiled TMX** maps. Supporting them as
 authored means reading XML rather than asking artists to convert on the way in.
 
-[loaders/sparrow.cc](../loaders/sparrow.cc) is entirely commented out today,
-blocked on a `util/xml.hpp` that was never written.
+[engine/loaders/sparrow.cc](../engine/loaders/sparrow.cc) reads them through
+`util::xml`.
 
 **Why not hand-roll it.** Sparrow's subset is trivially regular — a tag name and
 quoted attributes — and could be read in under 200 lines over the existing
@@ -1070,10 +1105,10 @@ codebase already leans into, and its named-child ranges read better than
 would otherwise put its headers in this project's bundles.
 
 **Wrapped, like JSON.** Access goes behind the
-[`util::xml`](../include/util/xml.hpp) facade for the same reason
+[`util::xml`](../engine/util/include/agnus/util/xml.hpp) facade for the same reason
 `nlohmann::json` does — see *Wrap it, don't spread it*. `pugi::xml_node` does not
 belong in a `loaders::` signature. Containment is verified rather than intended:
-`util/xml.cc` is the only translation unit compiled with pugixml's include path,
+`engine/util/xml.cc` is the only translation unit compiled with pugixml's include path,
 which is asserted by pugixml being a `PRIVATE` link dependency of `agnus_util`.
 The header names `pugi` exactly once, forward-declaring `xml_node_struct` so a
 `Node` can hold the internal handle without pulling in `pugixml.hpp`.
@@ -1085,7 +1120,7 @@ against v1.16 the default applies only when the attribute is **absent** — a
 present but non-numeric value yields `0`, and `"12px"` yields `12`. For an asset
 that is the worst possible answer, because a broken dimension becomes a
 plausible-looking sprite. `util::xml` therefore converts through
-[`util::from_string`](../include/util/number.hpp), so malformed and absent both
+[`util::from_string`](../engine/util/include/agnus/util/number.hpp), so malformed and absent both
 mean "fallback", and offers `require_attribute_*` forms that throw instead.
 Recorded as part of D17.
 
@@ -1120,16 +1155,16 @@ Debian packages `doctest-dev` (2.4.9), which lags `v2.5.3`; the pin above is
 fetched so all targets agree.
 
 **Where the test surface actually is.** This matters more than the framework
-choice: [include/util/string.hpp](../include/util/string.hpp) is 688 lines of
+choice: [util/string.hpp](../engine/util/include/agnus/util/string.hpp) is 688 lines of
 tokenizers, escape handling, and line iteration — the most intricate code in the
 repo, one fifth of the entire codebase, and the piece that *must* change (its
 `std::ptr_fun` usage is removed in C++17). Refactoring it without tests is how
 the OBJ loader breaks silently, because
-[loaders/obj.cc](../loaders/obj.cc) is its only consumer.
+[loaders/obj.cc](../engine/loaders/obj.cc) is its only consumer.
 
 Test priority, in order:
 
-1. `util/string.hpp` tokenizers — **before** the `ptr_fun` removal, not after
+1. `agnus/util/string.hpp` tokenizers — **before** the `ptr_fun` removal, not after
 2. OBJ parsing against the existing `data/*.obj` fixtures
 3. `util::File` POSIX/Win32 backends
 4. `posix::wrap` errno → exception dispatch
@@ -1143,7 +1178,7 @@ directly on the dev box via `qemu-user-static` — see
 
 ### `agnus-probe`: the device capability tool
 
-`project1/` — a "Lesson 0" SDL/GLEW smoke test — is replaced by `probe/`,
+`project1/` — a "Lesson 0" SDL/GLEW smoke test — is replaced by `devices/probe/`,
 building **`agnus-probe`**.
 
 The original was abandoned tutorial scaffolding rather than unfinished work: it
@@ -1214,7 +1249,7 @@ What runs there is an SDL2 ported to the vendor APIs, driving `libmi_gfx` and
 > `src/{video,render,audio}/mini` into the FetchContent'd tree and applies a
 > 42-line additive patch registering them. Provenance and the complete list of
 > our modifications are in
-> [platform/miyoomini/sdl2/PROVENANCE.md](../platform/miyoomini/sdl2/PROVENANCE.md);
+> [devices/platform/miyoomini/sdl2/PROVENANCE.md](../devices/platform/miyoomini/sdl2/PROVENANCE.md);
 > the decision is § 5 of
 > [planning/2026-07-31-miyoo-sdl2-fork](../planning/2026-07-31-miyoo-sdl2-fork/),
 > and it passed its device gate — `coppers` ran 859 frames at 59.7 fps against

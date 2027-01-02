@@ -52,42 +52,74 @@ The short version of those constraints:
 
 ## Layout
 
-Flat top-level module directories, each producing one static library, with all
-public headers hoisted into a single `include/<module>/` tree. Dependencies run
-one way: `loaders` and `game` → `gfx`; `gfx`, `rig` and `audio` → `util` →
-`posix`; executables on top. Module charters in
+One static library per engine module under `engine/`, each exporting only its
+own headers from `engine/<module>/include/agnus/<module>/`, so a target sees the
+headers of what it links and no more. Programs built on the engine are in
+`demos/`, and everything specific to a device (toolchains, containers, packaging,
+the probe and diagnostic tools) is in `devices/`. Each library is the CMake
+target `agnus::<module>` (`agnus_<module>` underneath) and the archive
+`libagnus_<module>.a`. Dependencies run one way: `loaders` and `game` → `gfx`;
+`gfx`, `rig` and `audio` → `util` → `posix`; `app` → `rig` and `gfx`;
+`loaders_image` → SDL2 and SDL2_image only; executables on top. Module charters in
 [docs/TARGETS.md § Modules](docs/TARGETS.md#modules).
 
 | Directory | Output | Role |
 |---|---|---|
-| [posix/](posix/) | `libposix` | errno → typed C++ exceptions |
-| [util/](util/) | `libutil` | file I/O, logging, string/tokenizing, XML; links no SDL |
-| [rig/](rig/) | `librig` | asset paths, frame timing, input mapping |
-| [audio/](audio/) | `libaudio` | sound effects and music — SDL2_mixer |
-| [gfx/](gfx/) | `libgfx` | `gfx::renderer` (SDL_Renderer), `gfx::gles2`, atlases, animation, tilemaps |
-| [loaders/](loaders/) | `libloaders` | OBJ, images, Sparrow atlases, animation sidecars, Tiled TMX |
-| [game/](game/) | `libgame` | entity store, collision, camera, level spawn tables |
-| [orchard/](orchard/) | executable | the small game the `game` layer is shaped around |
-| [sprites/](sprites/) | executable | 2D game-path demo — atlas, animation, tilemap |
-| [coppers/](coppers/) | executable | copper-bar cracktro over `gfx::renderer`; also a fill-rate instrument |
-| [skratch/](skratch/) | executable | free camera over a model grid through `gfx::gles2`; needs a GPU |
-| [metaballs/](metaballs/) | executable | full-screen metaballs shaders on `gfx::gles2`, with `emerald-droplets.xm` playing; needs a GPU |
-| [marchingcubes/](marchingcubes/) | executable | metaballs as a 3D surface, extracted on the CPU by marching cubes every frame and drawn through `gfx::gles2` from an orbiting camera, with `emerald-droplets.xm` playing; needs a GPU |
-| [probe/](probe/) | executable | `agnus-probe` — what the device's SDL says it offers |
-| [diag/](diag/) | executable | `agnus-diag` — what the device's SDL actually draws, read back |
-| [tests/](tests/) | CTest suite | doctest, run from repo root against `data/` |
+| [engine/posix/](engine/posix/) | `agnus::posix` | errno → typed C++ exceptions |
+| [engine/util/](engine/util/) | `agnus::util` | file I/O, logging, string/tokenizing, XML; links no SDL |
+| [engine/rig/](engine/rig/) | `agnus::rig` | asset paths, frame timing, input mapping |
+| [engine/audio/](engine/audio/) | `agnus::audio` | sound effects and music — SDL2_mixer |
+| [engine/gfx/](engine/gfx/) | `agnus::gfx` | `gfx::renderer` (SDL_Renderer), `gfx::gles2`, atlases, animation, tilemaps |
+| [engine/loaders/](engine/loaders/) | `agnus::loaders` | OBJ, Sparrow atlases, animation sidecars, Tiled TMX |
+| [engine/loaders/image/](engine/loaders/image/) | `agnus::loaders_image` | image loading through SDL2_image; no `gfx` |
+| [engine/game/](engine/game/) | `agnus::game` | entity store, collision, camera, level spawn tables |
+| [engine/app/](engine/app/) | `agnus::app` | the demo harness: command-line values, log session, exception guard, frame figures, event pump, sheet upload. Links neither `gfx::gles2` nor `audio`, so it builds everywhere |
+| [engine/app/gles2/](engine/app/gles2/) | `agnus::app_gles2` | the shader-demo skeleton `metaballs` and `marchingcubes` share; built only where `gfx::gles2` is |
+| [demos/games/orchard/](demos/games/orchard/) | executable | the small game the `game` layer is shaped around |
+| [demos/games/sprites/](demos/games/sprites/) | executable | 2D game-path demo — atlas, animation, tilemap |
+| [demos/visuals/coppers/](demos/visuals/coppers/) | executable | copper-bar cracktro over `gfx::renderer`; also a fill-rate instrument |
+| [demos/visuals/skratch/](demos/visuals/skratch/) | executable | free camera over a model grid through `gfx::gles2`; needs a GPU |
+| [demos/visuals/metaballs/](demos/visuals/metaballs/) | executable | full-screen metaballs shaders on `gfx::gles2`, with `emerald-droplets.xm` playing; needs a GPU |
+| [demos/visuals/marchingcubes/](demos/visuals/marchingcubes/) | executable | metaballs as a 3D surface, extracted on the CPU by marching cubes every frame and drawn through `gfx::gles2` from an orbiting camera, with `emerald-droplets.xm` playing; needs a GPU |
+| [devices/probe/](devices/probe/) | executable | `agnus-probe` — what the device's SDL says it offers |
+| [devices/diag/](devices/diag/) | executable | `agnus-diag` — what the device's SDL actually draws, read back |
+| [devices/toolchains/](devices/toolchains/) | CMake toolchain files | one per cross target |
+| [devices/docker/](devices/docker/) | Dockerfiles | the `miyoomini` and `h700` build environments |
+| [devices/packaging/](devices/packaging/) | CMake modules, launcher templates | the Onion and PortMaster bundles |
+| [devices/platform/miyoomini/sdl2/](devices/platform/miyoomini/sdl2/) | — | SSD202D SDL2 drivers grafted onto the pinned SDL2 |
+| [tests/](tests/) | CTest suite | doctest, run from repo root against `data/`; the engine's tests, shared fixtures in `tests/support/`, and `tests/consumer/`, the `find_package(agnus)` check. Each demo's tests are in its own `tests/` |
 | [tools/](tools/) | Python scripts | offline asset generators; not part of the build |
-| [platform/miyoomini/sdl2/](platform/miyoomini/sdl2/) | — | SSD202D SDL2 drivers grafted onto the pinned SDL2 |
+| [data/](data/) | assets | one asset root for every demo and test fixture |
+| [cmake/](cmake/) | CMake modules | options, dependencies, testing, the install package |
+| [scripts/](scripts/) | shell | host setup, the offline dependency cache, worktrees, the H700 Docker wrapper |
 
 Two patterns from the original that are worth keeping, and are being kept:
 
 - **Compile-time platform pimpl.** `util::File` swaps
-  [util/posix/fileimpl.cc](util/posix/fileimpl.cc) for
-  [util/mswin/fileimpl.cc](util/mswin/fileimpl.cc) at build time rather than
-  through virtual dispatch — zero overhead, no vtable, no runtime branch.
-- **Errors as types.** [include/posix/errors.hpp](include/posix/errors.hpp)
+  [engine/util/posix/fileimpl.cc](engine/util/posix/fileimpl.cc) for
+  [engine/util/mswin/fileimpl.cc](engine/util/mswin/fileimpl.cc) at build time
+  rather than through virtual dispatch — zero overhead, no vtable, no runtime
+  branch.
+- **Errors as types.**
+  [engine/posix/include/agnus/posix/errors.hpp](engine/posix/include/agnus/posix/errors.hpp)
   macro-generates an exception class per errno value, and `posix::wrap()` turns
   any failing syscall into the matching throw.
+
+### Using the engine from another project
+
+`AGNUS_INSTALL_PACKAGE` (default `OFF`) installs the libraries, their headers and
+a CMake package; with it off, `cmake --install` installs only the runtime bundle.
+Build and install with it on, then:
+
+```cmake
+find_package(agnus CONFIG REQUIRED)
+target_link_libraries(game PRIVATE agnus::gfx agnus::loaders)
+```
+
+with `-DCMAKE_PREFIX_PATH=<prefix>`. The pinned SDL2, its satellites, glm,
+nlohmann_json and pugixml are installed into the same prefix. Steps, the
+component list and the known gaps are in
+[docs/DEVELOPMENT.md § Installing the engine as a package](docs/DEVELOPMENT.md#installing-the-engine-as-a-package).
 
 ## Getting started
 
@@ -121,11 +153,13 @@ and, since 2026-12-30, `h700` again
 - [x] Editor/format configuration
 - [x] Dependencies settled — SDL2, nlohmann/json, pugixml, glm, doctest ([why](docs/TARGETS.md#pinned-dependencies))
 - [x] Modern CMake build with pinned `FetchContent` dependencies
+- [x] Restructured into `engine/`, `demos/` and `devices/` with per-module include
+      directories, and installable as a CMake package (`find_package(agnus)`)
 - [x] Cross-compile toolchain files and `CMakePresets.json` (8 presets)
-- [x] `probe/` → `agnus-probe`, replacing `project1/`
+- [x] `devices/probe/` → `agnus-probe`, replacing `project1/`
 - [x] `gfx::renderer` — the SDL_Renderer path, on every target. `software` or
       `Miyoo Mini` driver on the Miyoo Mini, `opengles2` on the Mali handhelds
-- [x] doctest suite — 28 suites on every target, 31 where `gfx::gles2` is built (`test_gles2`, `test_metaballs` and `test_marchingcubes`; their GL cases return green without asserting if no GLES2 context can be made)
+- [x] doctest suite — 29 suites, 32 where `gfx::gles2` is built (`test_gles2`, `test_metaballs` and `test_marchingcubes`; their GL cases return green without asserting if no GLES2 context can be made). The four coppers and orchard demo suites drop out under `-DAGNUS_BUILD_DEMOS=OFF`
 - [x] Audio as a base requirement — SDL2_mixer, tiered codecs, tracker-first ([why](docs/TARGETS.md#audio))
 - [x] C++17 cleanup of the 2016 sources — **167 warnings to zero**, `AGNUS_WERROR=ON`
 - [x] `util::xml` — pugixml behind a facade, so Sparrow atlases and TMX are read as
@@ -140,7 +174,9 @@ and, since 2026-12-30, `h700` again
 - [ ] Packaging: the OnionOS bundle exists and runs; other firmwares and a Steam
       depot layout do not
 
-What has been run, and where:
+What has been run, and where. Entries dated before 2027-01-02 ran under the
+engine's former name, and the names in them were updated by the rename
+(what moved on disk: [docs/DEVELOPMENT.md § Moving from the former name](docs/DEVELOPMENT.md#moving-from-the-former-name)):
 
 - **Dev box:** `desktop-software` (full compile, ccache disabled) and
   `desktop-debug` both build with zero warnings under `AGNUS_WERROR` and pass
@@ -163,7 +199,7 @@ What has been run, and where:
   2026-07-27 when the suite was 15; and `h700`, on 2026-12-30: compile-check
   build and `ctest` against Debian's glibc 2.36 and its qemu loader, plus a
   PortMaster bundle launched under qemu. The shippable `h700-sysroot` build
-  (bullseye's GCC 10 against glibc 2.31, in the `docker/h700.Dockerfile`
+  (bullseye's GCC 10 against glibc 2.31, in the `devices/docker/h700.Dockerfile`
   container) was built and tested **in the image, under qemu with Debian 11's
   arm64 libc**, by the operator's third run of `scripts/h700-docker.sh` on
   2026-12-30 (exit 0, `ctest` 33/33, highest `GLIBC_` 2.29 against the 2.31
@@ -204,6 +240,15 @@ What has been run, and where:
   not compiled them. The `h700` zip's sha256 is **per run**: run 3 gave
   `3fcf950c…`, this run `0408d64c…`, same binaries
   ([docs/H700.md](docs/H700.md) step 3). Emulators only.
+- **Restructure and rename, 2027-01-02, branch `refactor/agnus-restructure` from
+  `04b302e` (not yet on `master`; figures relayed from the build tasks' results):**
+  `desktop-software` built and passed 29/29 and `desktop-debug` 32/32, both under
+  `-Werror`; `desktop-software` with `-DAGNUS_INSTALL_PACKAGE=ON` passed 30/30,
+  including the `find_package(agnus)` consumer. `h700` and `rk3326` compile-check
+  builds (Debian's GCC 12, not shippable) built and passed 32/32 under qemu.
+  **Not run on this tree:** `miyoomini` (GCC 8.3), `steam` and the `h700-sysroot`
+  Docker route; no task result records a run of the Onion or PortMaster bundle
+  target, and nothing ran on a device.
 - **Never run:** anything on the Mali handhelds (`rk3326`, `h700`; the `h700` device checklist is [docs/H700.md](docs/H700.md)), the `steam`
   preset, the Mini Flip, and `sprites` and `agnus-probe` on any device;
   `metaballs` and `marchingcubes` on a real display or heard through a real audio

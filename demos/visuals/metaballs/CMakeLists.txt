@@ -8,8 +8,8 @@
 #
 # shaders.cc is a separate file so that tests/CMakeLists.txt can compile the
 # same shader text into test_metaballs; the demo is an executable and its
-# sources are not a library, the same arrangement test_bars has with coppers.
-# That tests/ directory is this demo's own.
+# sources are not a library, the same arrangement test_bars has with coppers
+# (demos/visuals/coppers/tests/). That tests/ directory is this demo's own.
 #
 # No AGNUS_BUNDLE_ASSETS: that property fills a *handheld* firmware bundle, and
 # this is not built for any. The desktop install carries all of data/.

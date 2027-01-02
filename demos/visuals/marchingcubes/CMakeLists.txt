@@ -10,7 +10,8 @@
 # mc.cc and shaders.cc are separate files so that tests/CMakeLists.txt can
 # compile the same extraction code and shader text into test_marchingcubes; the
 # demo is an executable and its sources are not a library, the same arrangement
-# test_bars has with coppers. That tests/ directory is this demo's own.
+# test_bars has with coppers (demos/visuals/coppers/tests/). That tests/
+# directory is this demo's own.
 #
 # No AGNUS_BUNDLE_ASSETS: that property fills a *handheld* firmware bundle, and
 # this is not built for any. The desktop install carries all of data/.

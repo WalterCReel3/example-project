@@ -21,8 +21,8 @@
 // player down, so "the geometry is passable" and "it is passable once contact
 // means something" are two claims and only the first was ever checked here.
 //
-// Headless. orchard/player.cc, orchard/actors.cc and orchard/rules.cc are free
-// of gfx and rig, and loaders::load_tmx needs no video subsystem, so all of it
+// Headless. demos/games/orchard/player.cc, actors.cc and rules.cc are free of
+// gfx and rig, and loaders::load_tmx needs no video subsystem, so all of it
 // runs without a window. They are compiled in rather than linked because
 // orchard is an executable and its sources are not a library.
 
@@ -150,8 +150,8 @@ Crossing walk_to_goal(int frame_limit)
 
         box = player.step(level().collision(), box, intent, motion, delta);
 
-        // Exactly where orchard/demo.cc reads them, and off the same two
-        // accessors, so this counts what the demo would have played.
+        // Exactly where demos/games/orchard/demo.cc reads them, and off the
+        // same two accessors, so this counts what the demo would have played.
         const orchard::CueEdges::Fired fired =
             edges.observe(player.on_ground(), player.velocity_y());
         crossing.jump_cues += fired.jump ? 1 : 0;

@@ -17,8 +17,9 @@
 #       device image. Add -DAGNUS_USE_SYSTEM_SDL2=ON to link the firmware's SDL2.
 #       -DAGNUS_SYSROOT=/ is the Debian multiarch layout, for a machine on which
 #       the arm64 -dev packages are installed beside the host's own (the h700
-#       Docker image, docker/h700.Dockerfile): the arm64 files are told apart
-#       from the host's by the aarch64-linux-gnu directory, not by a prefix.
+#       Docker image, devices/docker/h700.Dockerfile): the arm64 files are told
+#       apart from the host's by the aarch64-linux-gnu directory, not by a
+#       prefix.
 #
 # See docs/TARGETS.md § 2 for how to check a device's actual glibc version.
 

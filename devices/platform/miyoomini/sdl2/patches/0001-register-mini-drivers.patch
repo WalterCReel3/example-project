@@ -2,7 +2,7 @@ Register the Miyoo Mini video, render and audio drivers with SDL2.
 
 Generated against SDL release-2.32.10. Additive only: 46 lines inserted,
 no upstream line removed or changed. Regenerate per
-platform/miyoomini/sdl2/README.md if the SDL2 pin moves.
+devices/platform/miyoomini/sdl2/README.md if the SDL2 pin moves.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 index e45b53e2..adbdde7b 100644

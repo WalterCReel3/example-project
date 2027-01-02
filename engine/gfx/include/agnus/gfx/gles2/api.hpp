@@ -38,7 +38,7 @@
 // the prototypes SDL_opengles2.h already declares, so a wrong argument list
 // here is impossible rather than merely unlikely. The names come from one macro
 // list, which is the same generate-from-a-list approach
-// include/posix/errors.hpp uses for its exception types.
+// engine/posix/include/agnus/posix/errors.hpp uses for its exception types.
 //
 // ORDERING: load() needs a current GL context, since that is what
 // SDL_GL_GetProcAddress resolves against on most drivers. gles2::Context calls

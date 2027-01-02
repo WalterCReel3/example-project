@@ -72,12 +72,12 @@ The module is **"emerald droplets" by malmen**, released with the requirement
 that the artist is credited. The credit is drawn at the bottom of the screen,
 set in the window title, and logged at start-up, for as long as the music plays.
 `--mute` plays nothing and so shows no credit. Provenance and licence:
-[data/PROVENANCE.md](../data/PROVENANCE.md).
+[data/PROVENANCE.md](../../../data/PROVENANCE.md).
 
 ## Tests
 
-`tests/test_metaballs.cc` compiles and links every shader in a real GLES2 context
+`tests/test_metaballs.cc` (in this directory) compiles and links every shader in a real GLES2 context
 and draws each, checking that a ball changes the pixels at its centre and not in
-the corner. `tests/test_gles2.cc` covers the `Program` uniform setters it uses.
+the corner. `tests/test_gles2.cc` at the repository root covers the `Program` uniform setters it uses.
 Both open the offscreen driver themselves and return without asserting, with a
 `SKIPPED` line on stderr, if there is no context to be had.

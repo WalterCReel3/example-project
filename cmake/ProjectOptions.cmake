@@ -49,7 +49,7 @@ option(AGNUS_USE_SYSTEM_SDL2
        "Link the sysroot's SDL2 instead of building a pinned copy" OFF)
 
 # The Miyoo Mini's SDL2, built from the pinned upstream with the SSD202D drivers
-# grafted in. Defaulted ON by cmake/toolchains/miyoomini.cmake and meaningless
+# grafted in. Defaulted ON by devices/toolchains/miyoomini.cmake and meaningless
 # elsewhere -- no other target has an MI SDK to compile against.
 #
 # It replaces AGNUS_USE_SYSTEM_SDL2 on that target rather than joining it. The

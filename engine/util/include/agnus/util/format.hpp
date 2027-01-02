@@ -9,8 +9,9 @@ namespace util
 
 // printf-style formatting into a std::string.
 //
-// Used on the error paths of util/posix/fileimpl.cc and util/mswin/fileimpl.cc,
-// so a bug here corrupts exception messages rather than failing visibly.
+// Used on the error paths of engine/util/posix/fileimpl.cc and
+// engine/util/mswin/fileimpl.cc, so a bug here corrupts exception messages
+// rather than failing visibly.
 inline std::string format(const char* fmt, ...)
 {
     va_list args;

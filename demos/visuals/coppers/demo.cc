@@ -75,7 +75,7 @@ Demo::Demo(const Options& options)
     _texture_scroller = make_texture_scroller(*_context, *_glyphs);
 #else
     // Not built for this target, so the option cannot be honoured whatever the
-    // command line said. See coppers/CMakeLists.txt.
+    // command line said. See demos/visuals/coppers/CMakeLists.txt.
     _options.cpu_scroller = true;
 #endif
     _cpu_scroller = make_cpu_scroller(*_glyphs);

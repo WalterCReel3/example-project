@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# The shippable Anbernic H700 build, in Docker: builds docker/h700.Dockerfile
-# (bullseye, GCC 10, glibc 2.31), then inside it configures the `h700-sysroot`
-# preset, builds, runs ctest (including glibc_floor), builds the PortMaster
-# bundle and prints the evidence. Run from anywhere; it works on this worktree.
+# The shippable Anbernic H700 build, in Docker: builds
+# devices/docker/h700.Dockerfile (bullseye, GCC 10, glibc 2.31), then inside it
+# configures the `h700-sysroot` preset, builds, runs ctest (including
+# glibc_floor), builds the PortMaster bundle and prints the evidence. Run from
+# anywhere; it works on this worktree.
 #
 #   scripts/h700-docker.sh            build and test, log to .cache/h700-docker/log.txt
 #   scripts/h700-docker.sh --clean    undo it

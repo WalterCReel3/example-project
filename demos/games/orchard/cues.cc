@@ -59,8 +59,9 @@ Cues::Cues(bool mute)
     }
 
     // One Device for the process. A second one calls Mix_OpenAudio underneath
-    // whatever is already playing, and coppers/greetz.hpp records what that
-    // costs — SDL_mixer survives it only while both ask for the same format.
+    // whatever is already playing, and demos/visuals/coppers/greetz.hpp records
+    // what that costs — SDL_mixer survives it only while both ask for the same
+    // format.
     _device.reset(new audio::Device());
 
     // Device logs the granted spec itself, so there is nothing to repeat here.

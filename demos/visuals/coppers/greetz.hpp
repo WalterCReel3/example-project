@@ -24,10 +24,10 @@ class Context;
 // this is the same information agnus-probe prints, in the form you can read
 // without a serial console — which is the point of putting it in a scroller.
 //
-// Collected here rather than extracted from probe/main.cc. That is a knowing
-// trade recorded in planning/2026-07-26-coppers-cracktro/ § 4: two code paths
-// will report the same facts and can drift, against the risk of refactoring a
-// working validation tool for a demo's convenience.
+// Collected here rather than extracted from devices/probe/main.cc. That is a
+// knowing trade recorded in planning/2026-07-26-coppers-cracktro/ § 4: two code
+// paths will report the same facts and can drift, against the risk of
+// refactoring a working validation tool for a demo's convenience.
 //
 //============================================================================
 namespace coppers

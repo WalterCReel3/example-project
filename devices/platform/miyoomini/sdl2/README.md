@@ -23,7 +23,7 @@ so the import is verifiable byte-for-byte.
 
 ## How it builds
 
-`AGNUS_MINI_SDL2` — defaulted ON by `cmake/toolchains/miyoomini.cmake`, and
+`AGNUS_MINI_SDL2` — defaulted ON by `devices/toolchains/miyoomini.cmake`, and
 meaningless elsewhere, since no other target has an MI SDK to compile against.
 When it is on, `cmake/Dependencies.cmake` declares SDL2 with a `PATCH_COMMAND`
 that runs `graft.cmake` after FetchContent populates the tree:
@@ -44,7 +44,7 @@ already-applied patch.
 `PATCH_COMMAND` runs when the tree is *populated*, and never again — so on its
 own it would graft these sources once and then ignore every later edit, silently
 building the drivers as they were the day the tree was fetched.
-`_agnus_sync_mini_drivers()` in [cmake/Dependencies.cmake](../../../cmake/Dependencies.cmake)
+`_agnus_sync_mini_drivers()` in [cmake/Dependencies.cmake](../../../../cmake/Dependencies.cmake)
 closes that: it copies `src/` into the populated tree at **configure** time, just
 before `FetchContent_MakeAvailable`, with `configure_file(... COPYONLY)`.
 
@@ -123,5 +123,5 @@ back, so a run that cannot read the framebuffer says so instead of quietly
 measuring the other thing.
 
 Findings so far, and the traps that produced wrong ones first, are in
-[planning/2026-07-31-miyoo-sdl2-fork](../../../planning/2026-07-31-miyoo-sdl2-fork/)
+[planning/2026-07-31-miyoo-sdl2-fork](../../../../planning/2026-07-31-miyoo-sdl2-fork/)
 § 8.

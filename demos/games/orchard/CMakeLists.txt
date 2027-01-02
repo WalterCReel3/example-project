@@ -6,9 +6,9 @@
 #
 # It needs no GPU and no gfx::gles2, so it builds on every target including
 # miyoomini. The motion in player.cc and actors.cc and the rules in rules.cc are
-# deliberately free of gfx and rig, which is what lets tests/test_orchard.cc,
-# beside this file, compile them directly and cross the level — under the
-# rules, and reading the shipped spawn table — headlessly.
+# deliberately free of gfx and rig, which is what lets
+# demos/games/orchard/tests/test_orchard.cc compile them directly and cross the
+# level — under the rules, and reading the shipped spawn table — headlessly.
 
 add_executable(orchard
     main.cc

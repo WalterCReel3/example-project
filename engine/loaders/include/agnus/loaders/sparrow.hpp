@@ -21,7 +21,7 @@
 // A parser, and only that. It produces the frame table and the sheet filename
 // the document declares — no Context, no texture, no image load — which is what
 // lets tests/test_sparrow.cc run headlessly and under qemu, the same reason
-// loaders/obj.cc was changed to produce a plain gfx::Mesh.
+// engine/loaders/obj.cc produces a plain gfx::Mesh.
 //
 // The format, as TexturePacker and Adobe Animate emit it:
 //

@@ -1,10 +1,11 @@
 #!/bin/sh
 #
-# Runs the generated survey launcher (cmake/templates/portmaster/survey.sh.in)
-# against the generated program launchers and stand-in programs: one that exits
-# 0 and writes a screenshot, one that crashes, one that hangs (and ignores TERM).
-# Each also writes the program's own log, as the real ones do. No device, no
-# qemu, no build of the programs: only the configure that generates the scripts.
+# Runs the generated survey launcher
+# (devices/packaging/templates/portmaster/survey.sh.in) against the generated
+# program launchers and stand-in programs: one that exits 0 and writes a
+# screenshot, one that crashes, one that hangs (and ignores TERM). Each also
+# writes the program's own log, as the real ones do. No device, no qemu, no
+# build of the programs: only the configure that generates the scripts.
 #
 #   scripts/test-portmaster-survey.sh <build>/portmaster-gen
 #

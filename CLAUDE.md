@@ -8,6 +8,16 @@ forward.
 Start with [README.md](README.md), then [docs/TARGETS.md](docs/TARGETS.md) for the
 constraints that drive every decision here.
 
+Layout: `engine/<module>/` is one static library per module (posix, util, rig,
+audio, gfx, loaders, game, app), each exporting only its own headers from
+`engine/<module>/include/agnus/<module>/`; `demos/games/` and `demos/visuals/`
+hold the programs, each with its tests in `tests/` beside it; `devices/` holds the
+toolchains, Docker files, packaging, Miyoo Mini SDL2 drivers, probe and diag;
+`tools/` the Python asset generators. `data/`, `cmake/`, `scripts/`, `docs/` and
+`planning/` stay at the top level, and engine tests in `tests/`. The engine also
+installs as a CMake package, `find_package(agnus)`, opt-in through
+`AGNUS_INSTALL_PACKAGE`.
+
 ---
 
 ## Who you are working with
@@ -93,7 +103,7 @@ names change. A fresh read of the actual source, header, or upstream docs is wor
 more than a confident recollection.
 
 - Read the header before calling the API. The `TTF_Font` forward declaration in
-  `include/gfx/renderer/context.hpp` was wrong because it was written from memory
+  `engine/gfx/include/agnus/gfx/renderer/context.hpp` was wrong because it was written from memory
   of an older SDL_ttf; SDL_ttf 2.24 uses a different struct tag.
 - Verify package names against `apt-cache policy`, not from memory.
 - Verify upstream versions against the actual tags, not from memory.
@@ -196,9 +206,8 @@ reason.
 
 Standard good hygiene, stated because it's cheaper than re-deriving it:
 
-- **Ownership is explicit.** No raw owning pointers in new code. The legacy tree
-  has `new`/`delete` pairs and one leaked singleton (`gfx::System`); don't add
-  more. `unique_ptr` by default.
+- **Ownership is explicit.** No raw owning pointers in new code, no `new`/`delete`
+  pairs and no singletons. `unique_ptr` by default.
 - **Rule of zero** first. Rule of three/five only when you're actually managing a
   resource, and then completely. The legacy `DISALLOW_COPY_AND_ASSIGN` macro
   predates deleted functions — new code uses `= delete`.
@@ -206,8 +215,9 @@ Standard good hygiene, stated because it's cheaper than re-deriving it:
   `const&` for read-only, return by value and let elision work. Don't `std::move`
   a return value.
 - **`const`-correctness** on members, locals, and parameters.
-- **No `using namespace` in headers.** `include/util/string.hpp` does this inside
-  `namespace util` and it's a tracked defect (D5).
+- **No `using namespace` in headers.** `engine/util/include/agnus/util/string.hpp`
+  used to do this inside `namespace util` (D5, fixed); every standard name in it is
+  spelled `std::`, and new code follows.
 - **Include what you use.** Forward-declare in headers where it's enough — but
   match the upstream declaration *exactly* (see the `TTF_Font` lesson above).
 - **Prefer standard algorithms** to hand-rolled loops where they read better. This
@@ -221,7 +231,7 @@ Standard good hygiene, stated because it's cheaper than re-deriving it:
   `gfx::renderer` and `gfx::gles2` coexist and each executable picks one. Applying
   the pattern where the things being selected are genuinely different jobs was the
   mistake there.
-- **Errors are types.** `include/posix/errors.hpp` macro-generates an exception
+- **Errors are types.** `engine/posix/include/agnus/posix/errors.hpp` macro-generates an exception
   per errno value and `posix::wrap()` throws the matching one. Follow that rather
   than returning error codes.
 - **No iostreams in shipped code.** `<iostream>`, `<fstream>`, `<sstream>` and
@@ -296,7 +306,7 @@ tree's own `window_width` / `bytes_per_sample` and the standard library's own
 lowercase `npos`. Types are `CamelCase`, members carry a leading underscore in the
 2016 classes (`_window`) or a trailing one in `util` (`quote_marker_`); match the
 file you are in. `SCREAMING_SNAKE` appears only for the class-scope constants in
-`skratch/input.cc` and is not a pattern to extend.
+`demos/visuals/skratch/input.cc` and is not a pattern to extend.
 
 ---
 
@@ -351,8 +361,6 @@ The ones most likely to surprise you:
   `data/` beside the executable, then the old working-directory behaviour. Proven
   against an installed bundle launched from `/tmp`. Anything new that opens an
   asset goes through it rather than a literal `"data/..."`.
-- `util/string.hpp` still has `using namespace std;` inside `namespace util` (D5),
-  which is why the rest of that header qualifies everything explicitly.
 
 Two long-standing ones are gone rather than fixed, both by deletion in the renderer
 rework: `math::Vector3::operator+` mutating its left operand (D7 — glm replaced the

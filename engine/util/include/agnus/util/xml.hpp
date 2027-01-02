@@ -48,7 +48,8 @@ namespace util::xml
 
 // Thrown for a malformed document, and by the require_* accessors for an absent
 // or unparseable attribute. Consistent with the rest of the tree, where errors
-// are types rather than return codes — see include/posix/errors.hpp.
+// are types rather than return codes — see
+// engine/posix/include/agnus/posix/errors.hpp.
 class ParseError : public std::runtime_error
 {
 public:

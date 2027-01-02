@@ -24,15 +24,15 @@
 //      exports this for every test, and it is the override for running a build
 //      tree's binary against a source tree's assets.
 //   2. <directory containing the executable>/data/, if it exists. This is the
-//      shipped layout — cmake/Packaging.cmake installs data/ to bin/data/
-//      precisely so this resolves on a device.
+//      shipped layout — devices/packaging/Packaging.cmake installs data/ to
+//      bin/data/ precisely so this resolves on a device.
 //   3. "data/", relative to the working directory. The 2016 behaviour, kept as
 //      the last resort so running from the repository root keeps working.
 //
 // None of this needs configuring to work. Rule 1 is an override and nothing
 // sets it outside ctest; a shipped bundle resolves by rule 2 with no
-// environment at all, which is what cmake/Packaging.cmake's install of data/ to
-// bin/data/ is for.
+// environment at all, which is what devices/packaging/Packaging.cmake's install
+// of data/ to bin/data/ is for.
 //
 // Which rule won is logged. A device reading the wrong assets, or falling back
 // to (3) because its bundle is laid out wrong, is otherwise hard to tell apart

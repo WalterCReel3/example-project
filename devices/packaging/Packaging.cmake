@@ -127,7 +127,8 @@ function(_agnus_onion_drop_gles app_dir libs_var out_command)
         message(STATUS
             "  keeping libGLESv2.so (21.8 MB) — needs readelf and patchelf, and "
             "one of them is missing. The toolchain image carries both; rebuild "
-            "it if it predates docker/miyoomini.Dockerfile's patchelf layer.")
+            "it if it predates devices/docker/miyoomini.Dockerfile's patchelf "
+            "layer.")
         return()
     endif()
 
@@ -414,8 +415,8 @@ endfunction()
 #
 # Unlike the Onion bundle each launcher chooses between the firmware's SDL2 and
 # the bundled one at run time, so the same files serve firmwares that differ in
-# which SDL2 can reach the panel. The launcher is cmake/templates/portmaster/
-# launch.sh.in.
+# which SDL2 can reach the panel. The launcher is
+# devices/packaging/templates/portmaster/launch.sh.in.
 #
 # The zip is named for what it is: a bundle built without a device sysroot links
 # glibc 2.36 and will not load on firmware with an older glibc, so
@@ -601,9 +602,9 @@ function(_agnus_add_portmaster_bundle)
     if(AGNUS_BUILD_IS_SHIPPABLE)
         set(name_suffix "")
         if(AGNUS_TARGET_ID STREQUAL "h700")
-            # The image sets AGNUS_H700_IMAGE (docker/h700.Dockerfile), and its
-            # sysroot is the one its last step checks; any other sysroot is the
-            # caller's, and nothing here knows its glibc.
+            # The image sets AGNUS_H700_IMAGE (devices/docker/h700.Dockerfile),
+            # and its sysroot is the one its last step checks; any other sysroot
+            # is the caller's, and nothing here knows its glibc.
             if(DEFINED ENV{AGNUS_H700_IMAGE})
                 set(_agnus_pm_built "Built with GCC ${CMAKE_CXX_COMPILER_VERSION} against a Debian 11 sysroot (glibc 2.31; scripts/h700-docker.sh).")
             else()

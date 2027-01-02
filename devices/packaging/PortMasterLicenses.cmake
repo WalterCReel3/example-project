@@ -21,8 +21,8 @@
 #
 # What is not here: the programs' own licence (the repository has none), and
 # libstdc++/libgcc, which are linked statically under the GCC Runtime Library
-# Exception. See licenses/NOTICES.txt, which is cmake/templates/portmaster/
-# NOTICES.txt and states both.
+# Exception. See licenses/NOTICES.txt, which is
+# devices/packaging/templates/portmaster/NOTICES.txt and states both.
 
 include_guard(GLOBAL)
 

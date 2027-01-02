@@ -40,8 +40,8 @@ namespace orchard
 {
 
 // Behaviour used as an array subscript. The idiom is already in the tree —
-// tests/test_orchard.cc counts the shipped spawn table this way — and this is
-// the spelling of it, so the cast is written once.
+// demos/games/orchard/tests/test_orchard.cc counts the shipped spawn table this
+// way — and this is the spelling of it, so the cast is written once.
 constexpr std::size_t behaviour_slots =
     static_cast<std::size_t>(Behaviour::Count);
 std::size_t slot_of(Behaviour behaviour);

@@ -6,9 +6,10 @@
 // or deprecated (libstdc++ still provides them, so it compiles today with
 // warnings — but only just).
 //
-// Its only consumer is loaders/obj.cc, so a tokenizer regression surfaces as
-// malformed geometry rather than a compile error. These tests pin down current
-// behaviour first, so the refactor has something to be checked against.
+// Its only consumer is engine/loaders/obj.cc, so a tokenizer regression
+// surfaces as malformed geometry rather than a compile error. These tests pin
+// down current behaviour first, so the refactor has something to be checked
+// against.
 //
 // See docs/TARGETS.md § "Where the test surface actually is".
 
@@ -26,7 +27,7 @@ namespace
 using Tokenizer = util::quoted_whitespace_tokenizer<std::string>;
 using TokenGen = util::token_generator<std::string::const_iterator, Tokenizer>;
 
-// The exact loop loaders/obj.cc runs over each line.
+// The exact loop engine/loaders/obj.cc runs over each line.
 std::vector<std::string> tokenize_line(const std::string& line)
 {
     std::vector<std::string> tokens;
@@ -184,8 +185,8 @@ TEST_CASE("tokenize fills an output iterator and drops empty tokens")
 // ---------------------------------------------------------------------------
 //
 // Lines INCLUDE their trailing newline — _next() advances past the stop
-// sequence and stores [cur, pos). loaders/obj.cc relies on the tokenizer
-// treating that '\n' as whitespace.
+// sequence and stores [cur, pos). engine/loaders/obj.cc relies on the
+// tokenizer treating that '\n' as whitespace.
 
 TEST_CASE("lines retain their trailing newline")
 {

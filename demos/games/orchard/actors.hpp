@@ -18,9 +18,10 @@
 //
 // NO RENDERER AND NO ATLAS, for the reason player.hpp gives: the spawn table's
 // vocabulary and the animals' motion are both arithmetic over supplied state,
-// so tests/test_orchard.cc compiles this in and asks what the shipped map
-// spawns without opening a window. Which sprite each behaviour draws with is
-// orchard/demo.cc's business and is not expressible here.
+// so demos/games/orchard/tests/test_orchard.cc compiles this in and asks what
+// the shipped map spawns without opening a window. Which sprite each behaviour
+// draws with is demos/games/orchard/demo.cc's business and is not expressible
+// here.
 //
 //============================================================================
 namespace orchard
@@ -148,9 +149,10 @@ struct Animal {
 // than away from one.
 //
 // Here rather than at the spawn site because the spawn site is not the only
-// caller: tests/test_orchard.cc starts the same three animals from the same
-// map, and a patrol tested from a different starting state to the one shipped
-// is a patrol tested somewhere else. `entity` is left empty for the caller.
+// caller: demos/games/orchard/tests/test_orchard.cc starts the same three
+// animals from the same map, and a patrol tested from a different starting
+// state to the one shipped is a patrol tested somewhere else. `entity` is left
+// empty for the caller.
 Animal animal_at(Behaviour behaviour, double home_x, const Prowl& prowl);
 
 // Advances one animal and answers where its collision box ended up, in world

@@ -23,7 +23,7 @@
 # The compiler is bullseye's own aarch64 cross GCC. The "sysroot" is the image's
 # own root directory: the arm64 -dev packages are installed beside the amd64
 # ones (Debian multiarch), which is why AGNUS_H700_SYSROOT is "/". See
-# cmake/toolchains/aarch64-handheld.cmake for how that is told apart from the
+# devices/toolchains/aarch64-handheld.cmake for how that is told apart from the
 # host's own files.
 
 # debian:bullseye-20240904, the multi-arch index digest. From
@@ -42,7 +42,8 @@ FROM ${BASE_IMAGE}
 ARG DEBIAN_SNAPSHOT=20240915T000000Z
 
 # CMake is 3.31.6 because the presets need 3.21 and bullseye has 3.18. The
-# official release binary, as docker/miyoomini.Dockerfile takes it. SHA-256 from
+# official release binary, as devices/docker/miyoomini.Dockerfile takes it.
+# SHA-256 from
 #   https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-SHA-256.txt
 # (the cmake-3.31.6-linux-x86_64.tar.gz line).
 ARG CMAKE_VERSION=3.31.6
@@ -132,8 +133,9 @@ ENV PATH="/opt/cmake/bin:${PATH}"
 ENV AGNUS_H700_SYSROOT=/
 ENV AGNUS_H700_TOOLCHAIN=/usr/bin/aarch64-linux-gnu-
 
-# Tells cmake/Packaging.cmake that this configure runs in this image, so the
-# bundle's README may say Debian 11 and glibc 2.31. Only its presence matters.
+# Tells devices/packaging/Packaging.cmake that this configure runs in this
+# image, so the bundle's README may say Debian 11 and glibc 2.31. Only its
+# presence matters.
 ENV AGNUS_H700_IMAGE=1
 
 # Fails the build, rather than a later configure, if the pieces are not what the

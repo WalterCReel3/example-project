@@ -29,7 +29,7 @@ set(AGNUS_TARGET_HAS_GPU OFF)
 # Toolchain location
 # ---------------------------------------------------------------------------
 
-# TWO MODES, matching cmake/toolchains/aarch64-handheld.cmake:
+# TWO MODES, matching devices/toolchains/aarch64-handheld.cmake:
 #
 #   Device toolchain (shippable) — the union-miyoomini-toolchain container, or an
 #       extracted copy pointed at by MIYOOMINI_TOOLCHAIN_ROOT. GCC 8.3 against a
@@ -119,8 +119,8 @@ set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 # Until 2026-08-01 this target instead required AGNUS_USE_SYSTEM_SDL2=ON against
 # a prefix assembled by hand, because upstream SDL2 has no video driver for the
 # SSD202D. That is still true of *unmodified* upstream; what changed is that the
-# drivers now live in platform/miyoomini/sdl2/ and are compiled into the pinned
-# tree. See planning/2026-07-31-miyoo-sdl2-fork/.
+# drivers now live in devices/platform/miyoomini/sdl2/ and are compiled into
+# the pinned tree. See planning/2026-07-31-miyoo-sdl2-fork/.
 if(NOT DEFINED AGNUS_MINI_SDL2)
     set(AGNUS_MINI_SDL2 ON CACHE BOOL
         "Build SDL2 with the Miyoo Mini (SSD202D) drivers grafted in" FORCE)
@@ -162,7 +162,7 @@ endif()
 
 # -L points qemu at the target's dynamic loader, which does not exist at its
 # native path on an x86_64 host. See the equivalent note in
-# cmake/toolchains/aarch64-handheld.cmake.
+# devices/toolchains/aarch64-handheld.cmake.
 find_program(_agnus_qemu_arm qemu-arm-static qemu-arm)
 if(_agnus_qemu_arm)
     set(AGNUS_TEST_EMULATOR "${_agnus_qemu_arm}")

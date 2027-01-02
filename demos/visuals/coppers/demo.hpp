@@ -111,8 +111,8 @@ private:
     // reads its mask. Declared before them because both hold a reference to it.
     std::unique_ptr<GlyphSheet> _glyphs;
     // Absent on targets whose renderer cannot draw a sub-rectangle; see
-    // coppers/CMakeLists.txt. Guarded rather than left null so that a use of it
-    // there is a compile error instead of a crash.
+    // demos/visuals/coppers/CMakeLists.txt. Guarded rather than left null so
+    // that a use of it there is a compile error instead of a crash.
 #ifdef AGNUS_COPPERS_TEXTURE_SCROLLER
     std::unique_ptr<Scroller> _texture_scroller;
 #endif

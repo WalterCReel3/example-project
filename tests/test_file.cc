@@ -1,7 +1,8 @@
 // util::File and the read_all/read_file helpers.
 //
-// util::File selects its backend at compile time — util/posix/fileimpl.cc or
-// util/mswin/fileimpl.cc — so this exercises whichever one was built.
+// util::File selects its backend at compile time —
+// engine/util/posix/fileimpl.cc or engine/util/mswin/fileimpl.cc — so this
+// exercises whichever one was built.
 
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>

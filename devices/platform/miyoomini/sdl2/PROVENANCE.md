@@ -2,12 +2,12 @@
 
 The SSD202D video, render and audio drivers, compiled into the pinned upstream
 SDL2 rather than taken as a prebuilt binary. Companion to
-[THIRD-PARTY.md](../../../THIRD-PARTY.md), which covers binaries we did *not*
+[THIRD-PARTY.md](../../../../THIRD-PARTY.md), which covers binaries we did *not*
 build; this file covers source we did not write.
 
 **Written 2026-08-01**, when the graft first produced a working library.
 Reasoning and alternatives in
-[planning/2026-07-31-miyoo-sdl2-fork](../../../planning/2026-07-31-miyoo-sdl2-fork/).
+[planning/2026-07-31-miyoo-sdl2-fork](../../../../planning/2026-07-31-miyoo-sdl2-fork/).
 
 ## These drivers are also kept on their own
 
@@ -15,7 +15,7 @@ Reasoning and alternatives in
 that produces `libSDL2-2.0.so.0` for anyone shipping SDL2 on this device.
 Started 2026-08-10. **Not yet published:** as of 2026-10-16 it is a separate local
 repository (`~/Source/sdl2-mini`, one commit `7586301`, no remote). See
-[planning/2026-08-08-miyoo-sdl2-public-repo](../../../planning/2026-08-08-miyoo-sdl2-public-repo/)
+[planning/2026-08-08-miyoo-sdl2-public-repo](../../../../planning/2026-08-08-miyoo-sdl2-public-repo/)
 for the scope decision.
 
 **`src/` is the same code in both places and must stay that way.** It is copied,
@@ -27,7 +27,7 @@ Until that is mechanised, the rule is: **a driver change lands in both, in the
 same sitting, or it lands in neither.** The check is a diff:
 
 ```sh
-diff -r platform/miyoomini/sdl2/src /path/to/sdl2-mini/src
+diff -r devices/platform/miyoomini/sdl2/src /path/to/sdl2-mini/src
 ```
 
 `sdl2-mini`'s own `PROVENANCE.md` is the declaration of modification
@@ -85,7 +85,7 @@ plainly, because both are easy to get backwards:
 - **It is why `libSDL2` is linked shared on this target and only this one.** The
   licence requires that a user can relink against a modified copy; dynamic
   linking meets that without shipping object files with every release.
-  `AGNUS_SDL2_LINKAGE` in [cmake/ProjectOptions.cmake](../../../cmake/ProjectOptions.cmake)
+  `AGNUS_SDL2_LINKAGE` in [cmake/ProjectOptions.cmake](../../../../cmake/ProjectOptions.cmake)
   forces SHARED whenever these drivers are in the build, and says so there.
 
 **This is the declaration of modification.** The list below is complete.

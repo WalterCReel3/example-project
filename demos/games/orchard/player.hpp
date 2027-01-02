@@ -13,7 +13,7 @@
 // NO RENDERER, NO PAD, NO LEVEL — a box, a velocity and a tile grid. The whole
 // of it is arithmetic over supplied state, which is what lets the question this
 // demo exists to answer ("can the level be crossed?") be run headlessly in
-// tests/test_orchard.cc rather than watched.
+// demos/games/orchard/tests/test_orchard.cc rather than watched.
 //
 // THE BOX IS THE CALLER'S, and that is the reason step() takes one and hands it
 // back rather than keeping it. An owned rectangle would be a second copy of the
@@ -23,8 +23,8 @@
 // reads it in and Entity::place_box() writes the resolved origin back.
 //
 // The input arrives as an Intent rather than as a rig::Pad for the same reason:
-// a test scripts the intent directly, and orchard/demo.cc is the only place
-// that knows a button was involved.
+// a test scripts the intent directly, and demos/games/orchard/demo.cc is the
+// only place that knows a button was involved.
 //
 //============================================================================
 namespace orchard

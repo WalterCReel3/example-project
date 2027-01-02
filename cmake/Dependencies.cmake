@@ -66,8 +66,9 @@ set(AGNUS_PIN_DOCTEST     "v2.5.3")
 #       miyoomini that means graft.cmake never runs, and
 #       _agnus_sync_mini_drivers below correctly refuses the ungrafted tree. A
 #       cache would need a second, pre-grafted SDL2 to feed it — a copy of the
-#       graft's output that goes stale whenever platform/miyoomini/sdl2/ changes,
-#       and that the guard could no longer tell from a genuinely patched tree.
+#       graft's output that goes stale whenever devices/platform/miyoomini/sdl2/
+#       changes, and that the guard could no longer tell from a genuinely
+#       patched tree.
 #       It also cannot be read-only, since the tree is built in place.
 #   FETCHCONTENT_FULLY_DISCONNECTED does not populate; it needs the trees to
 #       exist already, which is the thing being provided.
@@ -351,7 +352,8 @@ else()
     set(_agnus_sdl_target SDL2::SDL2-static)
 endif()
 
-# Keep an already-populated SDL2 tree in step with platform/miyoomini/sdl2/src/.
+# Keep an already-populated SDL2 tree in step with
+# devices/platform/miyoomini/sdl2/src/.
 #
 # graft.cmake runs from FetchContent's PATCH_COMMAND, and that runs once — when
 # the tree is first populated. Without this, every later edit to a driver source
@@ -410,7 +412,8 @@ endfunction()
 
 if(AGNUS_MINI_SDL2)
     # The Miyoo Mini path: pinned upstream SDL2, with the SSD202D drivers
-    # grafted in and registered. See platform/miyoomini/sdl2/PROVENANCE.md and
+    # grafted in and registered. See
+    # devices/platform/miyoomini/sdl2/PROVENANCE.md and
     # planning/2026-07-31-miyoo-sdl2-fork/.
     message(STATUS "SDL2: building pinned ${AGNUS_PIN_SDL2} with the Miyoo Mini drivers")
 
@@ -805,9 +808,9 @@ FetchContent_MakeAvailable(nlohmann_json)
 # ergonomics rather than size — 24 KB apart on armv7. See docs/TARGETS.md
 # § "XML: why pugixml".
 #
-# Access goes behind the util::xml facade in include/util/xml.hpp; pugi:: does
-# not appear in any project signature, which is why this links PRIVATE to
-# agnus_util rather than PUBLIC.
+# Access goes behind the util::xml facade in
+# engine/util/include/agnus/util/xml.hpp; pugi:: does not appear in any project
+# signature, which is why this links PRIVATE to agnus_util rather than PUBLIC.
 
 # XPath is roughly a third of pugixml's footprint and nothing here needs it:
 # Sparrow is one element type under one root, and TMX is addressed by walking

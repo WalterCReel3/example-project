@@ -3,7 +3,7 @@
 # Run as `cmake -P` from FetchContent's PATCH_COMMAND, whose working directory
 # is the populated SDL2 source directory. Two steps, in order:
 #
-#   1. copy platform/miyoomini/sdl2/src/ over SDL2's src/, adding
+#   1. copy devices/platform/miyoomini/sdl2/src/ over SDL2's src/, adding
 #      {video,render,audio}/mini/ and touching nothing else
 #   2. apply patches/0001-register-mini-drivers.patch, which is the only edit
 #      to code we did not write
@@ -16,7 +16,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 if(NOT DEFINED AGNUS_MINI_DIR)
-    message(FATAL_ERROR "graft.cmake: -DAGNUS_MINI_DIR=<platform/miyoomini/sdl2> is required")
+    message(FATAL_ERROR "graft.cmake: -DAGNUS_MINI_DIR=<devices/platform/miyoomini/sdl2> is required")
 endif()
 
 set(sdl_dir "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -99,7 +99,7 @@ if(NOT applied EQUAL 0)
         "graft.cmake: could not apply ${patch}\n"
         "  ${apply_error}\n"
         "  The SDL2 pin has probably moved. Regenerate the patch against the new\n"
-        "  tag — platform/miyoomini/sdl2/README.md says how — rather than\n"
+        "  tag — devices/platform/miyoomini/sdl2/README.md says how — rather than\n"
         "  loosening this check.")
 endif()
 

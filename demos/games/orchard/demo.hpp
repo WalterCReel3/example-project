@@ -189,8 +189,8 @@ private:
     // the HUD and not the demo, which is the call coppers makes for the same
     // file. Speedy.fon rather than a glyph sheet: gfx::renderer::Context
     // already draws text through SDL_ttf and coppers' GlyphSheet is a
-    // scroller's machinery living in coppers/, so reaching for it would be a
-    // demo depending on another demo.
+    // scroller's machinery living in demos/visuals/coppers/, so reaching for it
+    // would be a demo depending on another demo.
     TTF_Font* _font = nullptr;
 
     game::Entities _entities;

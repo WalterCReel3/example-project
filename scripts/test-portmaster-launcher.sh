@@ -1,9 +1,10 @@
 #!/bin/sh
 #
-# Runs a generated PortMaster launcher (cmake/templates/portmaster/launch.sh.in)
-# against a stand-in program and a stand-in PortMaster, and checks what the
-# program is handed and what log.txt says. No device, no qemu, no build of the
-# program: only the configure that generates the launcher.
+# Runs a generated PortMaster launcher
+# (devices/packaging/templates/portmaster/launch.sh.in) against a stand-in
+# program and a stand-in PortMaster, and checks what the program is handed and
+# what log.txt says. No device, no qemu, no build of the program: only the
+# configure that generates the launcher.
 #
 #   scripts/test-portmaster-launcher.sh <build>/portmaster-gen/coppers/Coppers.sh
 #

@@ -51,7 +51,7 @@ The 256-entry case table is generated at start-up rather than typed in, by
 cutting the inside off each cube face and joining the cuts into loops (the rule
 and its reasoning are at `build_cases()` in `mc.cc`). A face with four crossings
 always separates its inside corners, whichever cube is asking, so two cubes
-sharing a face always agree. `tests/test_marchingcubes.cc` checks that for
+sharing a face always agree. `tests/test_marchingcubes.cc` (in this directory) checks that for
 random fields, and that the extracted mesh is closed, wound outwards, and
 matches the field.
 
@@ -128,7 +128,7 @@ The module is **"emerald droplets" by malmen**, released with the requirement
 that the artist is credited. The credit is drawn at the bottom of the screen,
 set in the window title, and logged at start-up, for as long as the music plays.
 `--mute` plays nothing and so shows no credit. Provenance and licence:
-[data/PROVENANCE.md](../data/PROVENANCE.md).
+[data/PROVENANCE.md](../../../data/PROVENANCE.md).
 
 ## Tests
 
@@ -139,6 +139,6 @@ sphere at the radius its field implies with outward normals and the right area,
 that two balls merging stay closed, finite and of sane size, that the scene the
 demo runs does the same for every frame of a long run, and that an empty or full
 field has no surface. It also compiles and links every shader and draws a ball
-with each. The `TriangleStream` cases are in `tests/test_gles2.cc`. The cases
+with each. The `TriangleStream` cases are in `tests/test_gles2.cc` at the repository root. The cases
 that need a GLES2 context open the offscreen driver themselves and return
 without asserting, with a `SKIPPED` line on stderr, if there is none.

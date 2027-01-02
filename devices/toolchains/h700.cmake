@@ -14,12 +14,13 @@
 #
 # The shippable build is the `h700-sysroot` preset: bullseye's own GCC 10 cross
 # compiler against a Debian 11 arm64 sysroot (glibc 2.31), both of which
-# docker/h700.Dockerfile provides and scripts/h700-docker.sh runs. Debian 12's
-# GCC 12 would drag glibc 2.35/2.36 references in with its static runtime. The
-# preset sets AGNUS_SYSROOT_REQUIRED, which makes a missing sysroot or compiler
-# an error instead of a quiet fall back to compile-check, and takes them from
-# $AGNUS_H700_SYSROOT and $AGNUS_H700_TOOLCHAIN, which the image sets; there is
-# no default outside it. The compile-check configuration keeps the host's GCC 12.
+# devices/docker/h700.Dockerfile provides and scripts/h700-docker.sh runs.
+# Debian 12's GCC 12 would drag glibc 2.35/2.36 references in with its static
+# runtime. The preset sets AGNUS_SYSROOT_REQUIRED, which makes a missing sysroot
+# or compiler an error instead of a quiet fall back to compile-check, and takes
+# them from $AGNUS_H700_SYSROOT and $AGNUS_H700_TOOLCHAIN, which the image sets;
+# there is no default outside it. The compile-check configuration keeps the
+# host's GCC 12.
 # See planning/2026-12-29-h700-handheld/ decisions 1 and 2.
 
 set(AGNUS_TARGET_ID "h700")

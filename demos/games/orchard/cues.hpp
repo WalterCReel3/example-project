@@ -27,9 +27,10 @@ class Sound;
 //
 // NO audio TYPE APPEARS IN THIS HEADER, only three forward declarations behind
 // unique_ptr. That keeps SDL2_mixer's facade out of every translation unit that
-// wants to know what a Cue is — including tests/test_orchard.cc, which uses
-// CueEdges below and links no mixer. It is also what makes --mute honest: a
-// muted run constructs no Device at all, so there is nothing to turn down.
+// wants to know what a Cue is — including
+// demos/games/orchard/tests/test_orchard.cc, which uses CueEdges below and
+// links no mixer. It is also what makes --mute honest: a muted run constructs
+// no Device at all, so there is nothing to turn down.
 //
 //============================================================================
 namespace orchard
@@ -121,10 +122,11 @@ class Cues
 {
 public:
     // `mute` constructs no Device, loads nothing and plays nothing.
-    // include/audio/device.hpp is explicit that a program with no Device does
-    // not initialise the audio subsystem at all, so this is silence by not
-    // existing rather than by a volume of zero — which is what a timed run and
-    // a screenshot run want, since neither is meant to be an audio test.
+    // engine/audio/include/agnus/audio/device.hpp is explicit that a program
+    // with no Device does not initialise the audio subsystem at all, so this is
+    // silence by not existing rather than by a volume of zero — which is what a
+    // timed run and a screenshot run want, since neither is meant to be an
+    // audio test.
     explicit Cues(bool mute);
 
     // Out of line: the unique_ptr members hold incomplete types above.

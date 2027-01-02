@@ -52,8 +52,8 @@ public:
     bool audio_available() const { return _device.available(); }
 
     // Exposed so the scrolling message can report the granted mixer spec
-    // without constructing a second Device — see coppers/greetz.hpp for why
-    // that matters.
+    // without constructing a second Device — see
+    // demos/visuals/coppers/greetz.hpp for why that matters.
     const audio::Device& device() const { return _device; }
     std::size_t size() const { return _names.size(); }
 

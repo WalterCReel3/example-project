@@ -274,7 +274,7 @@ license-clear pixel font — a CC0 or OFL sheet, or one authored for the project
 a data change and not a code change, provided it is done before something depends
 on this specific grid.
 
-It is already in the `coppers` bundle (`coppers/CMakeLists.txt`,
+It is already in the `coppers` bundle (`demos/visuals/coppers/CMakeLists.txt`,
 `AGNUS_BUNDLE_ASSETS`), so any Onion package built from this tree carries it.
 
 ## Unknown

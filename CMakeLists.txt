@@ -5,8 +5,8 @@
 # docs/DEVELOPMENT.md for how to drive it.
 #
 # 3.21 is required for CMakePresets.json schema v3. Note that the Miyoo Mini
-# toolchain container ships CMake 3.13 — docker/miyoomini.Dockerfile layers a
-# current CMake on top for exactly this reason.
+# toolchain container ships CMake 3.13 — devices/docker/miyoomini.Dockerfile
+# layers a current CMake on top for exactly this reason.
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -86,7 +86,9 @@ endif()
 #                   <- audio
 #                   <- gfx <- loaders
 #                          <- game
-#     app  <- rig, gfx
+#                   <- loaders_image (plus SDL2 and SDL2_image)
+#     app        <- rig, gfx; loaders_image privately
+#     app_gles2  <- app, gfx, audio (AGNUS_ENABLE_GLES2 only)
 #     demos link any of the above
 # ---------------------------------------------------------------------------
 

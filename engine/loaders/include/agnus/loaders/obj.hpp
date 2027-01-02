@@ -15,9 +15,9 @@
 //
 // It used to fill a gfx::ObjModel, which held GLuint buffer handles alongside
 // its vertex data. That made this header include SDL_opengl.h transitively,
-// which is why loaders/CMakeLists.txt had to exclude obj.cc unless a GL backend
-// was configured, and why the loader had no tests at all. Uploading a Mesh to
-// the GPU is gfx::gles2::MeshBuffer's job.
+// which is why engine/loaders/CMakeLists.txt had to exclude obj.cc unless a GL
+// backend was configured, and why the loader had no tests at all. Uploading a
+// Mesh to the GPU is gfx::gles2::MeshBuffer's job.
 //
 // Supported subset:
 //
