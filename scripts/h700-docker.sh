@@ -125,7 +125,7 @@ else
 fi
 
 begin "docker build (the first run is slow)"
-docker build -f docker/h700.Dockerfile -t "$image" .
+docker build -f devices/docker/h700.Dockerfile -t "$image" .
 
 # The container's script. It is an argument to `bash -c`, not stdin: a child
 # that read stdin would swallow the rest of a script fed to `bash -s`, and bash

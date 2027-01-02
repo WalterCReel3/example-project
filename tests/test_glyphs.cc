@@ -15,7 +15,7 @@
 
 #include <rig/assets.hpp>
 
-#include "../coppers/glyphs.hpp"
+#include "../demos/visuals/coppers/glyphs.hpp"
 
 namespace
 {

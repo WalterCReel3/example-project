@@ -12,8 +12,8 @@
 /_deps/
 
 # Toolchain container workspace mounts
-/docker/*/workspace/
-/docker/.build-*
+/devices/docker/*/workspace/
+/devices/docker/.build-*
 
 # Editor / tooling
 /.vscode/

@@ -27,6 +27,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
 endif()
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/devices/packaging")
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "" FORCE)
@@ -75,40 +76,40 @@ include(Dependencies)
 #          -> game    -> gfx  -> util
 # ---------------------------------------------------------------------------
 
-add_subdirectory(posix)
-add_subdirectory(util)
-add_subdirectory(rig)
-add_subdirectory(audio)
-add_subdirectory(gfx)
-add_subdirectory(loaders)
-add_subdirectory(game)
+add_subdirectory(engine/posix)
+add_subdirectory(engine/util)
+add_subdirectory(engine/rig)
+add_subdirectory(engine/audio)
+add_subdirectory(engine/gfx)
+add_subdirectory(engine/loaders)
+add_subdirectory(engine/game)
 
 if(WREEL_BUILD_PROBE)
-    add_subdirectory(probe)
+    add_subdirectory(devices/probe)
     # Same switch as the probe: they are the two device tools and there is no
     # case for having one without the other.
-    add_subdirectory(diag)
+    add_subdirectory(devices/diag)
 endif()
 
 # One condition per demo rather than one for all of them: skratch, metaballs and
 # marchingcubes need gfx::gles2, coppers needs nothing beyond gfx::renderer. See
 # WREEL_BUILD_SKRATCH in cmake/ProjectOptions.cmake.
 if(WREEL_BUILD_SKRATCH)
-    add_subdirectory(skratch)
+    add_subdirectory(demos/visuals/skratch)
 endif()
 
 if(WREEL_BUILD_METABALLS)
-    add_subdirectory(metaballs)
+    add_subdirectory(demos/visuals/metaballs)
 endif()
 
 if(WREEL_BUILD_MARCHINGCUBES)
-    add_subdirectory(marchingcubes)
+    add_subdirectory(demos/visuals/marchingcubes)
 endif()
 
 if(WREEL_BUILD_DEMOS)
-    add_subdirectory(coppers)
-    add_subdirectory(sprites)
-    add_subdirectory(orchard)
+    add_subdirectory(demos/visuals/coppers)
+    add_subdirectory(demos/games/sprites)
+    add_subdirectory(demos/games/orchard)
 endif()
 
 if(WREEL_BUILD_TESTS)

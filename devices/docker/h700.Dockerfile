@@ -14,7 +14,7 @@
 # Normally driven by scripts/h700-docker.sh, which builds this image, runs the
 # `h700-sysroot` preset inside it and prints the evidence. By hand:
 #
-#     docker build -f docker/h700.Dockerfile -t wreel-h700 .
+#     docker build -f devices/docker/h700.Dockerfile -t wreel-h700 .
 #     docker run --rm -it --user "$(id -u):$(id -g)" -e HOME=/tmp \
 #         -v "$PWD":/src -w /src wreel-h700 bash
 #     cmake --preset h700-sysroot -B /src/.cache/h700-docker/build \

@@ -202,9 +202,9 @@ if(WREEL_MINI_SDL2 AND WREEL_USE_SYSTEM_SDL2)
         "  See planning/2026-07-31-miyoo-sdl2-fork/.")
 endif()
 
-if(WREEL_MINI_SDL2 AND NOT EXISTS "${CMAKE_SOURCE_DIR}/platform/miyoomini/sdl2/graft.cmake")
+if(WREEL_MINI_SDL2 AND NOT EXISTS "${CMAKE_SOURCE_DIR}/devices/platform/miyoomini/sdl2/graft.cmake")
     message(FATAL_ERROR
-        "WREEL_MINI_SDL2=ON but platform/miyoomini/sdl2/ is not in the tree.")
+        "WREEL_MINI_SDL2=ON but devices/platform/miyoomini/sdl2/ is not in the tree.")
 endif()
 
 # ---------------------------------------------------------------------------

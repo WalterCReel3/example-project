@@ -31,7 +31,7 @@ function(_wreel_licence_file out_dir dest src)
     if(NOT EXISTS "${src}")
         message(FATAL_ERROR
             "Licence file '${src}' (for licenses/${dest}) does not exist. A "
-            "dependency pin changed shape; update cmake/PortMasterLicenses.cmake.")
+            "dependency pin changed shape; update devices/packaging/PortMasterLicenses.cmake.")
     endif()
     file(COPY_FILE "${src}" "${out_dir}/${dest}")
     set_property(GLOBAL APPEND PROPERTY WREEL_PM_STAGED_LICENCE_SOURCES "${src}")
@@ -142,8 +142,8 @@ function(_wreel_licence_sweep name root)
         message(FATAL_ERROR
             "${name}: licence files found in the source tree that no bundle "
             "carries:\n  ${listing}\n"
-            "Stage each with _wreel_licence_file in cmake/PortMasterLicenses.cmake "
-            "and name it in cmake/templates/portmaster/NOTICES.txt, or, if the "
+            "Stage each with _wreel_licence_file in devices/packaging/PortMasterLicenses.cmake "
+            "and name it in devices/packaging/templates/portmaster/NOTICES.txt, or, if the "
             "code it covers is not compiled for a handheld, add it to this "
             "sweep's EXEMPT list with the reason.")
     endif()
@@ -235,8 +235,8 @@ function(_wreel_notice_sweep name root)
             "${name}: source files carry a licence notice that no bundle "
             "carries:\n  ${listing}\n"
             "Copy each notice with _wreel_licence_excerpt (or stage the file "
-            "that holds it) in cmake/PortMasterLicenses.cmake and name it in "
-            "cmake/templates/portmaster/NOTICES.txt, or, if the file is not "
+            "that holds it) in devices/packaging/PortMasterLicenses.cmake and name it in "
+            "devices/packaging/templates/portmaster/NOTICES.txt, or, if the file is not "
             "compiled for a handheld, add its path to this sweep's EXEMPT list "
             "with the reason.")
     endif()
@@ -253,7 +253,7 @@ function(_wreel_wayland_notices out_dir dest sdl)
     if(NOT protocols)
         message(FATAL_ERROR
             "No wayland-protocols/*.xml under ${sdl}. A dependency pin changed "
-            "shape; update cmake/PortMasterLicenses.cmake.")
+            "shape; update devices/packaging/PortMasterLicenses.cmake.")
     endif()
     file(WRITE "${out_dir}/${dest}"
          "Wayland protocol descriptions in SDL2 (wayland-protocols/*.xml)\n"
@@ -522,5 +522,5 @@ function(wreel_stage_portmaster_licenses out_dir)
     # The index. Static: it says which of the above attaches to what, and which
     # obligations are acted on by it.
     _wreel_licence_file("${out_dir}" NOTICES.txt
-        "${CMAKE_SOURCE_DIR}/cmake/templates/portmaster/NOTICES.txt")
+        "${CMAKE_SOURCE_DIR}/devices/packaging/templates/portmaster/NOTICES.txt")
 endfunction()

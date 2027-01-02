@@ -51,7 +51,7 @@
       "inherits": "base",
       "displayName": "Steam on Linux (sniper runtime)",
       "description": "Run this INSIDE the steamrt/sniper/sdk container. See docs/DEVELOPMENT.md.",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/steam-linux.cmake",
+      "toolchainFile": "${sourceDir}/devices/toolchains/steam-linux.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "WREEL_BUILD_TESTS": "ON"
@@ -63,7 +63,7 @@
       "inherits": "base",
       "displayName": "Miyoo Mini / Mini Plus (SSD202D, no GPU)",
       "description": "Run inside union-miyoomini-toolchain, or set MIYOOMINI_TOOLCHAIN_ROOT. GCC 8.3; no GPU, so gfx::renderer with the software driver is the only path.",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/miyoomini.cmake",
+      "toolchainFile": "${sourceDir}/devices/toolchains/miyoomini.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
@@ -74,7 +74,7 @@
       "inherits": "base",
       "displayName": "Anbernic RK3326 (RG351/RG353)",
       "description": "Compile-check by default. Pass -DWREEL_SYSROOT=... for a shippable build.",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/rk3326.cmake",
+      "toolchainFile": "${sourceDir}/devices/toolchains/rk3326.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
@@ -84,7 +84,7 @@
       "inherits": "base",
       "displayName": "Anbernic H700 (RG35XX Plus/H/SP/2024, RG40XX, RG28XX)",
       "description": "Compile-check only: the host's GCC 12, no sysroot. For a shippable build use the h700-sysroot preset, which needs bullseye's GCC 10 and an arm64 sysroot: scripts/h700-docker.sh runs it in a container that has both.",
-      "toolchainFile": "${sourceDir}/cmake/toolchains/h700.cmake",
+      "toolchainFile": "${sourceDir}/devices/toolchains/h700.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
@@ -93,7 +93,7 @@
       "name": "h700-sysroot",
       "inherits": "h700",
       "displayName": "Anbernic H700, shippable (Debian 11 sysroot, glibc 2.31)",
-      "description": "Bullseye's GCC 10 against the arm64 bullseye sysroot, inside the container scripts/h700-docker.sh runs (docker/h700.Dockerfile), where $WREEL_H700_SYSROOT is / and $WREEL_H700_TOOLCHAIN is /usr/bin/aarch64-linux-gnu-. There is no default for either: unset, or a compiler that is missing, is a configure error naming that script, never a silent compile-check build. SDL2 is built shared with its backends dlopen()ed.",
+      "description": "Bullseye's GCC 10 against the arm64 bullseye sysroot, inside the container scripts/h700-docker.sh runs (devices/docker/h700.Dockerfile), where $WREEL_H700_SYSROOT is / and $WREEL_H700_TOOLCHAIN is /usr/bin/aarch64-linux-gnu-. There is no default for either: unset, or a compiler that is missing, is a configure error naming that script, never a silent compile-check build. SDL2 is built shared with its backends dlopen()ed.",
       "binaryDir": "${sourceDir}/build/h700-sysroot",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",

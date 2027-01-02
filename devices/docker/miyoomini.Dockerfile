@@ -12,7 +12,7 @@
 #
 # Then from this repository:
 #
-#     docker build -f docker/miyoomini.Dockerfile -t wreel-miyoomini .
+#     docker build -f devices/docker/miyoomini.Dockerfile -t wreel-miyoomini .
 #     docker run --rm -it -v "$PWD":/src -w /src wreel-miyoomini bash
 #     cmake --preset miyoomini && cmake --build --preset miyoomini
 

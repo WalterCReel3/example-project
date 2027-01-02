@@ -64,13 +64,13 @@ wreel_add_test(test_level   LIBS wreel::game)
 # is an executable and its sources are not a library. Worth a library if a second
 # consumer ever appears; not worth one for a single test.
 wreel_add_test(test_bars
-               SOURCES test_bars.cc ../coppers/bars.cc
+               SOURCES test_bars.cc ../demos/visuals/coppers/bars.cc
                LIBS wreel::gfx)
 
 # Loads the real data/glyphs-16x16.png. Needs no video subsystem: IMG_Load does
 # not require one, so the whole glyph path is covered headlessly and under qemu.
 wreel_add_test(test_glyphs
-               SOURCES test_glyphs.cc ../coppers/glyphs.cc
+               SOURCES test_glyphs.cc ../demos/visuals/coppers/glyphs.cc
                LIBS wreel::loaders wreel::rig wreel::gfx)
 
 # Opens the mixer under the dummy audio driver and loads the real .mod files, so
@@ -78,7 +78,7 @@ wreel_add_test(test_glyphs
 # Without a dummy audio driver (miyoomini) the playback cases skip and a silence
 # case runs in their place.
 wreel_add_test(test_playlist
-               SOURCES test_playlist.cc ../coppers/playlist.cc
+               SOURCES test_playlist.cc ../demos/visuals/coppers/playlist.cc
                LIBS wreel::audio wreel::rig)
 
 # Needs a video subsystem, so it runs under SDL_VIDEODRIVER=dummy like the audio
@@ -125,8 +125,8 @@ wreel_add_test(test_entities LIBS wreel::game)
 # steps and 32 px ground walls are a claim about playability that loading the
 # file cannot check.
 wreel_add_test(test_orchard
-               SOURCES test_orchard.cc ../orchard/player.cc ../orchard/actors.cc
-                       ../orchard/rules.cc
+               SOURCES test_orchard.cc ../demos/games/orchard/player.cc ../demos/games/orchard/actors.cc
+                       ../demos/games/orchard/rules.cc
                LIBS wreel::game wreel::gfx wreel::loaders wreel::rig
                     wreel::posix)
 
@@ -143,7 +143,7 @@ endif()
 # test_bars gives.
 if(WREEL_BUILD_METABALLS)
     wreel_add_test(test_metaballs
-                   SOURCES test_metaballs.cc ../metaballs/shaders.cc
+                   SOURCES test_metaballs.cc ../demos/visuals/metaballs/shaders.cc
                    LIBS wreel::gfx)
 endif()
 
@@ -152,8 +152,8 @@ endif()
 # return without asserting when there is none, like test_metaballs.
 if(WREEL_BUILD_MARCHINGCUBES)
     wreel_add_test(test_marchingcubes
-                   SOURCES test_marchingcubes.cc ../marchingcubes/mc.cc
-                           ../marchingcubes/shaders.cc
+                   SOURCES test_marchingcubes.cc ../demos/visuals/marchingcubes/mc.cc
+                           ../demos/visuals/marchingcubes/shaders.cc
                    LIBS wreel::gfx)
 endif()
 

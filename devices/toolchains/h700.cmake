@@ -26,7 +26,7 @@ set(WREEL_TARGET_ID "h700")
 set(WREEL_SOC_TUNE  "cortex-a53")
 
 string(CONCAT WREEL_SYSROOT_HELP
-    "The shippable build needs bullseye's GCC 10 and a Debian 11 arm64 sysroot, which docker/h700.Dockerfile provides. From the worktree root:\n"
+    "The shippable build needs bullseye's GCC 10 and a Debian 11 arm64 sysroot, which devices/docker/h700.Dockerfile provides. From the worktree root:\n"
     "    scripts/h700-docker.sh\n"
     "builds that image and runs the h700-sysroot preset inside it, where WREEL_H700_SYSROOT is / and WREEL_H700_TOOLCHAIN is /usr/bin/aarch64-linux-gnu-.\n"
     "  To use a sysroot and compiler of your own, set WREEL_H700_SYSROOT to the sysroot and WREEL_H700_TOOLCHAIN to an absolute compiler prefix ending in 'aarch64-linux-gnu-'. With the h700 preset and -DWREEL_SYSROOT=..., pass -DWREEL_TOOLCHAIN_PREFIX=<that prefix> as well; the h700-sysroot preset does both.")

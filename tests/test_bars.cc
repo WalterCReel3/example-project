@@ -12,7 +12,7 @@
 #include <set>
 #include <vector>
 
-#include "../coppers/bars.hpp"
+#include "../demos/visuals/coppers/bars.hpp"
 
 namespace
 {

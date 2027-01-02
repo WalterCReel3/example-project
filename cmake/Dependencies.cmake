@@ -432,13 +432,13 @@ if(WREEL_MINI_SDL2)
         GIT_TAG        ${WREEL_PIN_SDL2}
         GIT_SHALLOW    TRUE
         PATCH_COMMAND  ${CMAKE_COMMAND}
-            -DWREEL_MINI_DIR=${CMAKE_SOURCE_DIR}/platform/miyoomini/sdl2
-            -P ${CMAKE_SOURCE_DIR}/platform/miyoomini/sdl2/graft.cmake)
+            -DWREEL_MINI_DIR=${CMAKE_SOURCE_DIR}/devices/platform/miyoomini/sdl2
+            -P ${CMAKE_SOURCE_DIR}/devices/platform/miyoomini/sdl2/graft.cmake)
 
     # Before MakeAvailable, because SDL's own file(GLOB MINI_SOURCES) runs
     # during add_subdirectory: a driver source added here has to be in place by
     # then or it will not be in the build until the configure after next.
-    _wreel_sync_mini_drivers("${CMAKE_SOURCE_DIR}/platform/miyoomini/sdl2")
+    _wreel_sync_mini_drivers("${CMAKE_SOURCE_DIR}/devices/platform/miyoomini/sdl2")
 
     FetchContent_MakeAvailable(SDL2)
 

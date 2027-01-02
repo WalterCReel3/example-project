@@ -177,9 +177,9 @@ function(_wreel_onion_app out_commands)
     # directory to add one would be overreach. A missing icon is cosmetic.
     set(WREEL_BUNDLE_ICON "../../Icons/Default/app/${APP_TARGET}.png")
 
-    configure_file("${CMAKE_SOURCE_DIR}/cmake/templates/onion/config.json.in"
+    configure_file("${CMAKE_SOURCE_DIR}/devices/packaging/templates/onion/config.json.in"
                    "${app_dir}/config.json" @ONLY)
-    configure_file("${CMAKE_SOURCE_DIR}/cmake/templates/onion/launch.sh.in"
+    configure_file("${CMAKE_SOURCE_DIR}/devices/packaging/templates/onion/launch.sh.in"
                    "${app_dir}/launch.sh" @ONLY)
     file(CHMOD "${app_dir}/launch.sh"
          PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
@@ -450,18 +450,18 @@ function(_wreel_portmaster_app out_commands)
     set(WREEL_BUNDLE_EXTRA       "${APP_EXTRA}")
     set(WREEL_BUNDLE_STATUS      "${WREEL_PM_STATUS}")
 
-    configure_file("${CMAKE_SOURCE_DIR}/cmake/templates/portmaster/launch.sh.in"
+    configure_file("${CMAKE_SOURCE_DIR}/devices/packaging/templates/portmaster/launch.sh.in"
                    "${gen_dir}/${APP_SCRIPT}" @ONLY)
     file(CHMOD "${gen_dir}/${APP_SCRIPT}"
          PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
                      GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
-    configure_file("${CMAKE_SOURCE_DIR}/cmake/templates/portmaster/README.txt.in"
+    configure_file("${CMAKE_SOURCE_DIR}/devices/packaging/templates/portmaster/README.txt.in"
                    "${gen_dir}/README.txt" @ONLY)
 
     # The credits are written by hand, per program, and checked against the
     # program's asset list: a file added to WREEL_BUNDLE_ASSETS without a credit
     # stops the configure instead of shipping uncredited.
-    set(credits "${CMAKE_SOURCE_DIR}/cmake/templates/portmaster/credits/${APP_TARGET}.txt")
+    set(credits "${CMAKE_SOURCE_DIR}/devices/packaging/templates/portmaster/credits/${APP_TARGET}.txt")
     if(NOT EXISTS "${credits}")
         message(FATAL_ERROR "No credits file for '${APP_TARGET}': ${credits}")
     endif()
@@ -723,7 +723,7 @@ function(_wreel_add_portmaster_bundle)
     else()
         set(WREEL_SURVEY_BUILD "COMPILE-CHECK build, which needs glibc 2.36 and is not the shippable one")
     endif()
-    configure_file("${CMAKE_SOURCE_DIR}/cmake/templates/portmaster/survey.sh.in"
+    configure_file("${CMAKE_SOURCE_DIR}/devices/packaging/templates/portmaster/survey.sh.in"
                    "${WREEL_PM_GEN_ROOT}/survey/${survey_script}" @ONLY)
     file(CHMOD "${WREEL_PM_GEN_ROOT}/survey/${survey_script}"
          PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE

@@ -34,10 +34,10 @@
 #include <loaders/tmx.hpp>
 #include <rig/assets.hpp>
 
-#include "../orchard/actors.hpp"
-#include "../orchard/cues.hpp"
-#include "../orchard/player.hpp"
-#include "../orchard/rules.hpp"
+#include "../demos/games/orchard/actors.hpp"
+#include "../demos/games/orchard/cues.hpp"
+#include "../demos/games/orchard/player.hpp"
+#include "../demos/games/orchard/rules.hpp"
 
 #include <algorithm>
 #include <cstddef>
