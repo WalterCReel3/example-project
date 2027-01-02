@@ -67,18 +67,26 @@ if(WREEL_DEP_CACHE)
 
     # The cache is stamped with the pins it was populated for, so a pin bumped
     # here is refused with the remedy rather than failing inside a git checkout
-    # of a tag the mirror never fetched.
+    # of a tag the mirror never fetched. Both sides are reduced to <DEP>=<tag>:
+    # the stamp records full variable names, and a cache filled under one
+    # project prefix stays valid under another, while the set of dependencies
+    # and their tags must still match exactly.
     get_cmake_property(_wreel_vars VARIABLES)
     list(FILTER _wreel_vars INCLUDE REGEX "^WREEL_PIN_")
     set(_wreel_pins "")
     foreach(_var IN LISTS _wreel_vars)
-        list(APPEND _wreel_pins "${_var}=${${_var}}")
+        string(REGEX REPLACE "^[A-Z0-9]+_PIN_" "" _dep "${_var}")
+        list(APPEND _wreel_pins "${_dep}=${${_var}}")
     endforeach()
     list(SORT _wreel_pins)
 
     set(_wreel_stamped "")
     if(EXISTS "${WREEL_DEP_CACHE}/PINS")
-        file(STRINGS "${WREEL_DEP_CACHE}/PINS" _wreel_stamped)
+        file(STRINGS "${WREEL_DEP_CACHE}/PINS" _wreel_lines)
+        foreach(_line IN LISTS _wreel_lines)
+            string(REGEX REPLACE "^[A-Z0-9]+_PIN_" "" _line "${_line}")
+            list(APPEND _wreel_stamped "${_line}")
+        endforeach()
         list(SORT _wreel_stamped)
     endif()
 

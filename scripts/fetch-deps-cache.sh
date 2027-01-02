@@ -11,7 +11,9 @@
 #   <cache>/github.com/libsdl-org/SDL.git        release-2.32.10
 #   <cache>/github.com/libsdl-org/freetype.git   the commit SDL2_ttf's gitlink names
 #   ...
-#   <cache>/PINS                                 the pins it was populated for
+#   <cache>/PINS                                 the pins it was populated for,
+#                                                one <PREFIX>_PIN_<DEP>=<tag> line each;
+#                                                configure ignores the prefix
 #
 # The pins and repositories are read from cmake/Dependencies.cmake, which stays
 # the only place they are written down. Submodules named by GIT_SUBMODULES are
