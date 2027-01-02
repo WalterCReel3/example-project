@@ -589,7 +589,7 @@ build (`-k 0`) completed 674 of 675 steps; the one failure was
 Run 3 (`cmd-20261230T215317Z-a581cb18fc00`, exit 0 in 59.8 s on `038d5f4`): 0
 compiler warnings, `ctest` 33/33 including `glibc_floor` and `glibc_floor_script`
 under qemu 5.2 with Debian 11's arm64 libc, and
-`pkg/agnus-0.2.0-h700-portmaster.zip` (sha256
+`pkg/wreel-0.2.0-h700-portmaster.zip` (sha256
 `3fcf950c56d300e161bedd32297fa024ddc8ab0eb7e3b64e8bcdc163d634f168` **for that run**:
 the zip is not byte-stable, see below). The outcomes are from the command records
 (relayed); run 3's figures were read against its log.
@@ -602,7 +602,7 @@ ninja had no work to do, so **nothing was compiled in that run**; `ctest` passed
 33/33 under qemu 5.2 including `glibc_floor` and `glibc_floor_script`; the highest
 `GLIBC_` is 2.29 (`sprites` 2.17); the zip's sha256 is
 `0408d64c8c13d041b36b5b6717bc3ef9cfbd71b778cbe3bc01271d93f54ec396`. **The
-`miyoomini` preset under GCC 8.3.0** in the `agnus-miyoomini` image, as the caller's
+`miyoomini` preset under GCC 8.3.0** in the `wreel-miyoomini` image, as the caller's
 uid, with the host's static `qemu-arm-static` mounted: the configure reports
 "Tests will run under emulator: /usr/bin/qemu-arm-static;-L;/opt/miyoomini-toolchain/usr/arm-linux-gnueabihf/sysroot",
 the Release build ran 562 steps under `-Werror` with 0 `warning:` lines (only GCC

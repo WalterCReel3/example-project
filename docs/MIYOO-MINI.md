@@ -291,7 +291,7 @@ caller's.
 > paragraph used to end by saying two readings were possible — compensation for
 > an inverted panel, or simply wrong — and that no run distinguished them.
 >
-> `agnus-diag` drew four coloured quadrants and read `/dev/fb0`: the framebuffer
+> `wreel-diag` drew four coloured quadrants and read `/dev/fb0`: the framebuffer
 > holds the image rotated 180°. That is still ambiguous on its own, so it was
 > closed by looking at the panel — `coppers`' HUD text reads left-to-right from
 > the top left. **The panel is mounted inverted and `E_MI_GFX_ROTATE_180`
@@ -362,7 +362,7 @@ backend spends 11–13 ms, and a black panel. **The only route to the display is
 > Measured: `coppers` with `SDL_RENDER_DRIVER=software` runs 2612 frames at the
 > demo's 59.7 fps cap with a present of **9.487 ms** against the 4 µs above, the
 > panel upright and its text legible, and drew its HUD through per-glyph
-> sub-rectangle copies. `agnus-diag` on that path returns **OK on every
+> sub-rectangle copies. `wreel-diag` on that path returns **OK on every
 > conformance check**, including all five this document lists as missing.
 >
 > Two things that did not change. The `mini` backend's gaps are exactly as
@@ -542,7 +542,7 @@ SDL2 and do nothing here, silently. Nothing has caught it because nothing has ye
 drawn a blended sprite on the device.
 
 > **Measured on hardware 2026-08-01**, and the table below is no longer inferred
-> from source. `agnus-diag` draws known content and reads `/dev/fb0` back; the
+> from source. `wreel-diag` draws known content and reads `/dev/fb0` back; the
 > run is in
 > [miyoo-sdl2-fork § 8.3](../planning/2026-07-31-miyoo-sdl2-fork/). Blend mode,
 > colour mod and `SDL_RenderFillRect` all report IGNORED exactly as this table

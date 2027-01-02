@@ -122,8 +122,8 @@ The two consequences the narrowing recorded have both moved:
 
 **`miyoomini` at the end of the branch, 2027-01-01.** The operator's final-gate
 command (`cmd-20270101T150443Z-98fd45d521aa`, on `2c15cf2`) also ran the
-`miyoomini` preset in the `agnus-miyoomini` container: **GCC 8.3.0**
-(`/opt/miyoomini-toolchain`), Release, `AGNUS_WERROR=ON`, printed `miyoomini
+`miyoomini` preset in the `wreel-miyoomini` container: **GCC 8.3.0**
+(`/opt/miyoomini-toolchain`), Release, `WREEL_WERROR=ON`, printed `miyoomini
 exit: 0` (relayed from the lead's reading of the command; the kept log has no
 exit line). The build linked all 562 steps with **0 `warning:` lines** and no
 errors (**run**: counted in the kept log; it does hold 604 GCC "parameter passing
@@ -264,7 +264,7 @@ strings /lib/libc.so.6 | grep -oE 'GLIBC_2\.[0-9]+' | sort -Vu | tail -1
 
 **Miyoo Mini Plus (OnionOS): at least 2.28, exact version not recorded.** That
 is a floor proven by a load, not a reading of the device's libc. The `orchard`
-in `pkg/agnus-0.2.0-onion.tar.gz` (GCC 8.3, 2,287,508 bytes) requires
+in `pkg/wreel-0.2.0-onion.tar.gz` (GCC 8.3, 2,287,508 bytes) requires
 `GLIBC_2.28` — `readelf -V` lists it in `.gnu.version_r`, and `fcntl64` is a
 non-weak undefined symbol at that version — and the same-sized binary loaded and
 exited 0 on the device on 2026-10-06 (root `stdout.log`, untracked;
@@ -482,10 +482,10 @@ showed (2026-12-30; each item is answered by runs 1 to 3 above):
 - that qemu 5.2 runs the 31 tests with `-L /` (it ran 33: 100% passed);
 - that git 2.30 clones from the `file://` cache (configure passed in run 2);
 - the evidence block's values: compiler 10.2.1, highest `GLIBC_` 2.29 for
-  `coppers`, `orchard`, `agnus-probe` and the bundled `libSDL2-2.0.so.0` and 2.17
+  `coppers`, `orchard`, `wreel-probe` and the bundled `libSDL2-2.0.so.0` and 2.17
   for `sprites`, `NEEDED` `libSDL2-2.0.so.0` (bundled), `libm`, `libc`, and
   `libdl` and `libpthread` for SDL, and, for run 3 only, zip
-  `pkg/agnus-0.2.0-h700-portmaster.zip`, SHA-256
+  `pkg/wreel-0.2.0-h700-portmaster.zip`, SHA-256
   `3fcf950c56d300e161bedd32297fa024ddc8ab0eb7e3b64e8bcdc163d634f168`.
 
 **The zip's hash belongs to the run that built it.** The zip is not byte-stable
@@ -542,7 +542,7 @@ a whole does need more than that. **Measured 2026-12-30** on the gate's `h700`
 build (`nm` for the undefined `SDL_*` symbols, then the `\since` tags and the
 dynapi order of the 2.32.10 sources): `SDL_SetTextureScaleMode` in `gfx` sets a
 floor of **SDL 2.0.12**, and with SDL2_image's SVG loader linked (it is, in
-`coppers`, `orchard`, `sprites` and `agnus-probe`), `SDL_roundf` (from
+`coppers`, `orchard`, `sprites` and `wreel-probe`), `SDL_roundf` (from
 `IMG_svg.c`) raises it to exactly **2.0.16**. The method (run): `nm -u` over every
 shipped archive (`lib/lib*.a` other than `libSDL2.a`, `libSDL2main.a` and doctest)
 and every object file outside `_deps` and `tests/`, then the `\since` tags. The four
