@@ -36,6 +36,21 @@ set(WREEL_ENABLE_GLES2 "" CACHE STRING "gfx::gles2: ON, OFF, or empty=auto")
 option(WREEL_BUILD_TESTS  "Build the doctest suite"              ON)
 option(WREEL_BUILD_DEMOS  "Build the demo applications"          ON)
 option(WREEL_BUILD_PROBE  "Build the wreel-probe device tool"    ON)
+# Installs the engine libraries, their headers and a CMake package
+# (find_package(wreel CONFIG)) in the `development` install component, and turns
+# on the install rules of the pinned dependencies the package's targets link, so
+# that a prefix holds everything a consumer needs. Off on handhelds: nothing
+# there consumes the engine as a library, and their SDL2 is a customised build
+# whose install rules have never been exercised.
+if(WREEL_TARGET_IS_HANDHELD)
+    set(_wreel_install_package_default OFF)
+else()
+    set(_wreel_install_package_default ON)
+endif()
+option(WREEL_INSTALL_PACKAGE
+       "Install the engine as a CMake package (development component)"
+       ${_wreel_install_package_default})
+
 option(WREEL_USE_SYSTEM_SDL2
        "Link the sysroot's SDL2 instead of building a pinned copy" OFF)
 
@@ -200,6 +215,13 @@ if(WREEL_MINI_SDL2 AND WREEL_USE_SYSTEM_SDL2)
         "  alternatives: the first builds a pinned SDL2 with the SSD202D drivers\n"
         "  grafted in, the second links a copy somebody else built. Turn one off.\n"
         "  See planning/2026-07-31-miyoo-sdl2-fork/.")
+endif()
+
+if(WREEL_MINI_SDL2 AND WREEL_INSTALL_PACKAGE)
+    message(FATAL_ERROR
+        "WREEL_INSTALL_PACKAGE=ON cannot be combined with WREEL_MINI_SDL2: that\n"
+        "  SDL2 is built with its install rules off, and the SDL2 satellites the\n"
+        "  package exports cannot be installed against it.")
 endif()
 
 if(WREEL_MINI_SDL2 AND NOT EXISTS "${CMAKE_SOURCE_DIR}/devices/platform/miyoomini/sdl2/graft.cmake")
@@ -376,7 +398,8 @@ add_library(wreel::options ALIAS wreel_options)
 target_compile_features(wreel_options INTERFACE cxx_std_17)
 
 set_target_properties(wreel_options PROPERTIES
-    INTERFACE_CXX_EXTENSIONS OFF)
+    INTERFACE_CXX_EXTENSIONS OFF
+    EXPORT_NAME options)
 
 target_compile_definitions(wreel_options INTERFACE
     $<$<CONFIG:Debug>:WREEL_DEBUG=1>
@@ -424,9 +447,15 @@ endif()
 # Convenience: apply both to a target
 # ---------------------------------------------------------------------------
 
+#
+# wreel::options is exported with the libraries and reaches their consumers.
+# wreel::warnings is BUILD_INTERFACE only: a static library's PRIVATE link items
+# are exported as $<LINK_ONLY:...>, which would otherwise name a target the
+# package does not carry, and a consumer has no use for this project's warning
+# set or its -Werror.
 function(wreel_set_target_defaults target)
     target_link_libraries(${target} PUBLIC wreel::options)
-    target_link_libraries(${target} PRIVATE wreel::warnings)
+    target_link_libraries(${target} PRIVATE "$<BUILD_INTERFACE:wreel::warnings>")
 endfunction()
 
 # ---------------------------------------------------------------------------
@@ -465,6 +494,7 @@ function(wreel_print_summary)
     message(STATUS "    metaballs (gles2)  ${WREEL_BUILD_METABALLS}")
     message(STATUS "    marchingcubes (gles2) ${WREEL_BUILD_MARCHINGCUBES}")
     message(STATUS "  wreel-probe ........ ${WREEL_BUILD_PROBE}")
+    message(STATUS "  install package .... ${WREEL_INSTALL_PACKAGE}")
     message(STATUS "  install prefix ..... ${CMAKE_INSTALL_PREFIX}")
     message(STATUS "")
 endfunction()

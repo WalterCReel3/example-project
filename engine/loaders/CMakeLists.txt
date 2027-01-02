@@ -1,4 +1,4 @@
-# libloaders — the asset parsers: animations, obj, sparrow and tmx.
+# wreel::loaders — the asset parsers: animations, obj, sparrow and tmx.
 #
 # They are not util-only. Each one fills a gfx type (gfx::Mesh, gfx::Atlas,
 # gfx::TileLayer, gfx::AnimationSet) that its header names, so wreel::loaders
@@ -30,7 +30,9 @@ target_link_libraries(wreel_loaders
     PRIVATE wreel::posix)
 
 set_target_properties(wreel_loaders PROPERTIES
-    OUTPUT_NAME loaders
+    OUTPUT_NAME wreel_loaders
     EXPORT_NAME loaders)
+
+wreel_install_library(wreel_loaders)
 
 add_subdirectory(image)

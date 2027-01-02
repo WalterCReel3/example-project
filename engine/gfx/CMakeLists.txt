@@ -1,4 +1,4 @@
-# libgfx — windowing and rendering.
+# wreel::gfx — windowing and rendering.
 #
 # The renderers are additive, not alternatives:
 #
@@ -77,5 +77,7 @@ if(WREEL_ENABLE_GLES2)
 endif()
 
 set_target_properties(wreel_gfx PROPERTIES
-    OUTPUT_NAME gfx
+    OUTPUT_NAME wreel_gfx
     EXPORT_NAME gfx)
+
+wreel_install_library(wreel_gfx)

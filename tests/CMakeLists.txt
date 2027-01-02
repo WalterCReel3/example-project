@@ -129,3 +129,21 @@ endif()
 #   test_errors   — posix::wrap() errno dispatch across the generated types
 #
 # See docs/TARGETS.md § "Where the test surface actually is".
+
+# --- Installed package -------------------------------------------------------
+#
+# Installs the development components to a scratch prefix and builds a consumer
+# that find_package()s it. Uses the build tree's own compiler and generator, so it
+# is native-only: a cross build's consumer could not run.
+if(WREEL_INSTALL_PACKAGE AND NOT CMAKE_CROSSCOMPILING)
+    add_test(NAME find_package_consumer
+        COMMAND "${CMAKE_COMMAND}"
+            "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
+            "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/consumer"
+            "-DWORK_DIR=${CMAKE_BINARY_DIR}/consumer-test"
+            "-DGENERATOR=${CMAKE_GENERATOR}"
+            "-DBUILD_TYPE=${CMAKE_BUILD_TYPE}"
+            "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}"
+            "-DCOMPONENTS=${WREEL_PACKAGE_COMPONENTS}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/consumer/run.cmake")
+endif()

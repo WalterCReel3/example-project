@@ -1,4 +1,4 @@
-# librig — the services a realtime program needs from its surroundings.
+# wreel::rig — the services a realtime program needs from its surroundings.
 #
 # A game, a demo or a live-visuals patch all need the same handful of things
 # that are neither drawing, nor sound, nor parsing a file format: where its
@@ -58,5 +58,7 @@ target_link_libraries(wreel_rig
             ${WREEL_SDL2_TARGET})
 
 set_target_properties(wreel_rig PROPERTIES
-    OUTPUT_NAME rig
+    OUTPUT_NAME wreel_rig
     EXPORT_NAME rig)
+
+wreel_install_library(wreel_rig)

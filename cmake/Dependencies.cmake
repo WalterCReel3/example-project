@@ -10,6 +10,28 @@
 include_guard(GLOBAL)
 include(FetchContent)
 
+# Whether the dependencies' own install rules are on. The engine's exported
+# targets link SDL2, its satellites, glm, nlohmann_json and pugixml, and CMake
+# refuses to export a target whose link interface names one that is in no export
+# set; an installed wreelConfig.cmake then find_dependency()s each of them. None
+# of these projects is installed from a system package on any target (every one
+# is pinned and built from source), so installing the pinned copies beside the
+# engine is what makes the package usable. Their rules use components of their
+# own (Unspecified, devel, library, ...), never `runtime`: the runtime install and
+# the handheld bundles are unchanged. See WREEL_INSTALL_PACKAGE and
+# WREEL_PACKAGE_COMPONENTS in cmake/Package.cmake.
+#
+# The Miyoo Mini branch below keeps SDL2's install off whatever this says, and
+# the satellites cannot be installed against an SDL2 that is not, so
+# WREEL_INSTALL_PACKAGE is not available there (it defaults OFF on handhelds).
+if(WREEL_INSTALL_PACKAGE)
+    set(_wreel_dep_install ON)
+    set(_wreel_dep_install_off OFF)
+else()
+    set(_wreel_dep_install OFF)
+    set(_wreel_dep_install_off ON)
+endif()
+
 # Pins. Verified against upstream release tags.
 set(WREEL_PIN_SDL2        "release-2.32.10")
 set(WREEL_PIN_SDL2_IMAGE  "release-2.8.12")
@@ -470,7 +492,10 @@ else()
     set(SDL_SHARED  ${_wreel_sdl_shared} CACHE BOOL "" FORCE)
     set(SDL_STATIC  ${_wreel_sdl_static} CACHE BOOL "" FORCE)
     set(SDL_TEST    OFF CACHE BOOL "" FORCE)
-    set(SDL2_DISABLE_INSTALL ON CACHE BOOL "" FORCE)
+    set(SDL2_DISABLE_INSTALL ${_wreel_dep_install_off} CACHE BOOL "" FORCE)
+    # SDL2 and glm each add a custom target named `uninstall` when their install
+    # rules are on, and the second to do so is an error. glm keeps its.
+    set(SDL2_DISABLE_UNINSTALL ON CACHE BOOL "" FORCE)
 
     # KMSDRM is how the handhelds actually reach the display.
     set(SDL_KMSDRM  ON  CACHE BOOL "" FORCE)
@@ -604,7 +629,7 @@ set(SDL2TTF_SHARED     OFF CACHE BOOL "" FORCE)
 
 set(SDL2IMAGE_VENDORED    OFF CACHE BOOL "" FORCE)
 set(SDL2IMAGE_SAMPLES     OFF CACHE BOOL "" FORCE)
-set(SDL2IMAGE_INSTALL     OFF CACHE BOOL "" FORCE)
+set(SDL2IMAGE_INSTALL     ${_wreel_dep_install} CACHE BOOL "" FORCE)
 set(SDL2IMAGE_DEPS_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL2IMAGE_PNG  ON  CACHE BOOL "" FORCE)
 set(SDL2IMAGE_JPG  ON  CACHE BOOL "" FORCE)
@@ -633,7 +658,7 @@ FetchContent_Declare(SDL2_image
 
 set(SDL2TTF_VENDORED ON  CACHE BOOL "" FORCE)
 set(SDL2TTF_SAMPLES  OFF CACHE BOOL "" FORCE)
-set(SDL2TTF_INSTALL  OFF CACHE BOOL "" FORCE)
+set(SDL2TTF_INSTALL  ${_wreel_dep_install} CACHE BOOL "" FORCE)
 set(SDL2TTF_HARFBUZZ OFF CACHE BOOL "" FORCE)
 
 FetchContent_Declare(SDL2_ttf
@@ -687,7 +712,7 @@ message(STATUS "SDL2 satellite targets: ${WREEL_SDL2_IMAGE_TARGET}, "
 
 set(SDL2MIXER_DEPS_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL2MIXER_SAMPLES     OFF CACHE BOOL "" FORCE)
-set(SDL2MIXER_INSTALL     OFF CACHE BOOL "" FORCE)
+set(SDL2MIXER_INSTALL     ${_wreel_dep_install} CACHE BOOL "" FORCE)
 set(SDL2MIXER_VENDORED    ON  CACHE BOOL "" FORCE)
 
 # Uncompressed WAV for sound effects: no decode cost at all. Always on.
@@ -761,7 +786,7 @@ message(STATUS "SDL2_mixer target: ${WREEL_SDL2_MIXER_TARGET}")
 # spans this project's GCC 8.3 floor. See docs/TARGETS.md § "JSON".
 
 set(JSON_BuildTests   OFF CACHE INTERNAL "")
-set(JSON_Install      OFF CACHE INTERNAL "")
+set(JSON_Install      ${_wreel_dep_install} CACHE INTERNAL "")
 set(JSON_MultipleHeaders OFF CACHE INTERNAL "")
 
 FetchContent_Declare(nlohmann_json
@@ -801,10 +826,10 @@ set(PUGIXML_NO_EXCEPTIONS OFF CACHE BOOL "" FORCE)
 set(PUGIXML_NO_STL       OFF CACHE BOOL "" FORCE)
 set(PUGIXML_WCHAR_MODE   OFF CACHE BOOL "" FORCE)
 
-# pugixml's install rules default ON, unlike nlohmann/json's. Left alone they
-# would add pugixml's headers and static library to this project's install
-# component and therefore to the CPack bundles.
-set(PUGIXML_INSTALL      OFF CACHE BOOL "" FORCE)
+# pugixml's install rules default ON, unlike nlohmann/json's, so this sets them
+# explicitly (see _wreel_dep_install above). None uses the `runtime` component the
+# bundles are built from.
+set(PUGIXML_INSTALL      ${_wreel_dep_install} CACHE BOOL "" FORCE)
 
 FetchContent_Declare(pugixml
     GIT_REPOSITORY https://github.com/zeux/pugixml.git
@@ -834,7 +859,7 @@ FetchContent_MakeAvailable(pugixml)
 # See planning/2026-07-26-gfx-renderer-and-gles2/.
 
 set(GLM_BUILD_TESTS   OFF CACHE BOOL "" FORCE)
-set(GLM_BUILD_INSTALL OFF CACHE BOOL "" FORCE)
+set(GLM_BUILD_INSTALL ${_wreel_dep_install} CACHE BOOL "" FORCE)
 
 FetchContent_Declare(glm
     GIT_REPOSITORY https://github.com/g-truc/glm.git

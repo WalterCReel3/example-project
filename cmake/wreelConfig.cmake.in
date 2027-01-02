@@ -1,0 +1,27 @@
+@PACKAGE_INIT@
+
+# wreel engine libraries, static. Targets: wreel::posix, util, rig, audio, gfx,
+# loaders, loaders_image, game, app and, where built, app_gles2.
+
+include(CMakeFindDependencyMacro)
+
+# The pinned dependencies are installed beside this package, in the same prefix,
+# and nowhere a default search would look. Restored afterwards so a consumer's own
+# search path is not widened for the rest of its configure.
+set(_wreel_saved_prefix_path "${CMAKE_PREFIX_PATH}")
+list(PREPEND CMAKE_PREFIX_PATH "${PACKAGE_PREFIX_DIR}")
+
+find_dependency(SDL2 CONFIG)
+find_dependency(SDL2_image CONFIG)
+find_dependency(SDL2_ttf CONFIG)
+find_dependency(SDL2_mixer CONFIG)
+find_dependency(glm CONFIG)
+find_dependency(nlohmann_json CONFIG)
+find_dependency(pugixml CONFIG)
+
+set(CMAKE_PREFIX_PATH "${_wreel_saved_prefix_path}")
+unset(_wreel_saved_prefix_path)
+
+include("${CMAKE_CURRENT_LIST_DIR}/wreelTargets.cmake")
+
+check_required_components(wreel)

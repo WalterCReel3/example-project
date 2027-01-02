@@ -1,4 +1,4 @@
-# libaudio — sound effects and music.
+# wreel::audio — sound effects and music.
 #
 # A base requirement, so this is unconditional: every target builds it. Depends
 # on wreel::util for logging only, NOT on wreel::gfx — audio must work on a
@@ -49,5 +49,7 @@ if(WREEL_AUDIO_CODECS STREQUAL "full")
 endif()
 
 set_target_properties(wreel_audio PROPERTIES
-    OUTPUT_NAME audio
+    OUTPUT_NAME wreel_audio
     EXPORT_NAME audio)
+
+wreel_install_library(wreel_audio)

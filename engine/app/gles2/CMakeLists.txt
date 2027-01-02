@@ -1,5 +1,6 @@
-# libapp_gles2 — what the GLES2 shader demos share. Split from libapp because it
-# needs wreel::audio and gfx::gles2; only configured under WREEL_ENABLE_GLES2.
+# wreel::app_gles2 — what the GLES2 shader demos share. Split from wreel::app
+# because it needs wreel::audio and gfx::gles2; only configured under
+# WREEL_ENABLE_GLES2.
 
 add_library(wreel_app_gles2 STATIC
     options.cc
@@ -19,5 +20,7 @@ target_link_libraries(wreel_app_gles2
             wreel::audio)
 
 set_target_properties(wreel_app_gles2 PROPERTIES
-    OUTPUT_NAME app_gles2
+    OUTPUT_NAME wreel_app_gles2
     EXPORT_NAME app_gles2)
+
+wreel_install_library(wreel_app_gles2)

@@ -1,4 +1,4 @@
-# libloaders_image — load_image(): a file to an ABGR8888 SDL_Surface.
+# wreel::loaders_image — load_image(): a file to an ABGR8888 SDL_Surface.
 #
 # Separate from wreel::loaders because it needs SDL2 and SDL2_image and nothing
 # from gfx, so a consumer that only loads images (coppers' glyph sheet) does not
@@ -21,5 +21,7 @@ target_link_libraries(wreel_loaders_image
     PRIVATE ${WREEL_SDL2_IMAGE_TARGET})
 
 set_target_properties(wreel_loaders_image PROPERTIES
-    OUTPUT_NAME loaders_image
+    OUTPUT_NAME wreel_loaders_image
     EXPORT_NAME loaders_image)
+
+wreel_install_library(wreel_loaders_image)

@@ -1,4 +1,4 @@
-# libgame — the rules layer that sits between the engine modules and a demo.
+# wreel::game — the rules layer that sits between the engine modules and a demo.
 #
 # gfx draws, rig tells a program about its surroundings, loaders parse. None of
 # them know what a level is, what is solid, or what the camera should be looking
@@ -46,5 +46,7 @@ target_link_libraries(wreel_game
             wreel::util)
 
 set_target_properties(wreel_game PROPERTIES
-    OUTPUT_NAME game
+    OUTPUT_NAME wreel_game
     EXPORT_NAME game)
+
+wreel_install_library(wreel_game)

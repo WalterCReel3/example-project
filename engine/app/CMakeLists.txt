@@ -1,4 +1,4 @@
-# libapp — the scaffolding a demo's main() repeats: command-line values, the log
+# wreel::app — the scaffolding a demo's main() repeats: command-line values, the log
 # session, the exception guard, frame and tile figures, the event pump, and the
 # renderer-driver, render-to-file and sheet-upload helpers for programs built on
 # wreel::gfx's SDL_Renderer context.
@@ -30,8 +30,10 @@ target_link_libraries(wreel_app
     PRIVATE wreel::loaders_image)
 
 set_target_properties(wreel_app PROPERTIES
-    OUTPUT_NAME app
+    OUTPUT_NAME wreel_app
     EXPORT_NAME app)
+
+wreel_install_library(wreel_app)
 
 if(WREEL_ENABLE_GLES2)
     add_subdirectory(gles2)

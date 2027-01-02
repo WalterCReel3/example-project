@@ -1,4 +1,4 @@
-# libutil — file I/O, logging, string tokenizing, JSON.
+# wreel::util — file I/O, logging, string tokenizing, JSON.
 #
 # The platform backend is selected at *compile time* rather than through virtual
 # dispatch: util::File holds a FileImpl by value, and which FileImpl that is
@@ -43,5 +43,7 @@ target_link_libraries(wreel_util
     PRIVATE pugixml::pugixml)
 
 set_target_properties(wreel_util PROPERTIES
-    OUTPUT_NAME util
+    OUTPUT_NAME wreel_util
     EXPORT_NAME util)
+
+wreel_install_library(wreel_util)

@@ -65,6 +65,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 include(ProjectOptions)
 include(Dependencies)
+include(Package)
 
 # Before any add_subdirectory below: a demo registers its own tests from a
 # tests/ directory of its own, and wreel_add_test() has to exist by then.
@@ -132,5 +133,7 @@ endif()
 
 include(Packaging)
 wreel_add_handheld_bundle()
+
+wreel_install_package()
 
 wreel_print_summary()

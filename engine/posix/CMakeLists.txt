@@ -1,4 +1,4 @@
-# libposix — errno translated into typed C++ exceptions.
+# wreel::posix — errno translated into typed C++ exceptions.
 #
 # No dependencies beyond libc. This is the bottom of the stack.
 
@@ -13,5 +13,7 @@ target_include_directories(wreel_posix PUBLIC
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 
 set_target_properties(wreel_posix PROPERTIES
-    OUTPUT_NAME posix
+    OUTPUT_NAME wreel_posix
     EXPORT_NAME posix)
+
+wreel_install_library(wreel_posix)
